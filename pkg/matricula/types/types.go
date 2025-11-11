@@ -1,0 +1,73 @@
+// Package types defines central data types used
+package types
+
+// ChurchRegister represents a single church register as listed
+// on a parish page.
+type ChurchRegister struct {
+	URL        string `json:"url"`
+	Notes      string `json:"notes"`
+	ArchivalID string `json:"archival_id"`
+	Type       string `json:"type"`
+	Date       string `json:"date"`
+}
+
+// Coordinates can be extracted for (most?) parishes from the embedded map
+// on the parish page.
+type Coordinates struct {
+	Latitude  float64 `json:"lat"`
+	Longitude float64 `json:"lon"`
+}
+
+// ParishMetadata holds basic information about a parish, as extracted
+// from the parish page.
+type ParishMetadata struct {
+	Name            string      `json:"name"`
+	Description     string      `json:"description"`
+	Diocese         string      `json:"diocese"`
+	Country         string      `json:"country"`
+	URL             string      `json:"url"`
+	Coordinates     Coordinates `json:"coordinates"`
+	IsReferenceOnly bool        `json:"reference_only"`
+}
+
+// Parish represents the full information about a parish, including metadata,
+// church registers and possibly an external reference, if no registers are
+// listed directly on the parish page but an external link is provided instead.
+type Parish struct {
+	Metadata          ParishMetadata   `json:"parish"`
+	ExternalReference string           `json:"external_reference"`
+	ChurchRegisters   []ChurchRegister `json:"church_registers"`
+}
+
+// SearchOptions defines options for searching parishes via the search page.
+// This basically mimics the search form on the website.
+type SearchOptions struct {
+	Place      string // free text search for place names
+	Diocese    int    // dropdown selection of diocese ID
+	DateFilter bool   // must be true to enable date range filtering
+	DateRange  [2]int // (from, to) based filtering for years
+}
+
+func WithPlace(place string) SearchOptions  { return SearchOptions{Place: place} }
+func WithDiocese(diocese int) SearchOptions { return SearchOptions{Diocese: diocese} }
+func WithDateFilter(dateRange [2]int) SearchOptions {
+	return SearchOptions{DateFilter: true, DateRange: dateRange}
+}
+
+// SearchYield contains metadata about the search results page.
+// For example https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000,
+// will show the results for everything, and includes metadata about how many
+// results there are and how many pages of results.
+type SearchYield struct {
+	Results int // how many results in total the search yielded
+	Pages   int // how many pages of results there are
+}
+
+// SearchResult represents a single search result entry, as shown in the list
+// of results on the search results page.
+type SearchResult struct {
+	Name     string // name of the parish
+	URL      string // URL to the parish page
+	Location string // combination of parish and diocese or broader region
+	Index    int    // index number of the parish in the search results
+}

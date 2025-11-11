@@ -1,0 +1,193 @@
+package extract
+
+// This file contains functions to extracts various pieces of information from
+// the *search page*, i.e. https://data.matricula-online.eu/en/suchen
+
+import (
+	"fmt"
+	"matricula-online/internal/util"
+	"matricula-online/pkg/matricula/types"
+	"net/url"
+
+	"github.com/PuerkitoBio/goquery"
+)
+
+// SearchMetadata extracts metadata about the search results from the given
+// goquery selection, which should point to the main content of the search
+// results page.
+func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
+	var meta types.SearchYield
+
+	headline := s.Find("div.search h4")
+	if headline.Length() != 1 {
+		return meta, fmt.Errorf("expected exactly one headline in the search, found %d", headline.Length())
+	}
+
+	resultsStr := util.DirectText(headline)
+	numResults, err := util.SanitizeInt(resultsStr)
+	if err != nil {
+		return meta, fmt.Errorf("failed to parse number of results from headline %q: %w", resultsStr, err)
+	}
+	meta.Results = numResults
+
+	pagination := s.Find("div.search ul.pagination li")
+	// The last page number is in the second last <li>
+	lastPageLi := pagination.Eq(pagination.Length() - 2)
+	pagesStr := lastPageLi.First().Text()
+	if pagesStr == "" {
+		return meta, fmt.Errorf("failed to get number of pages from pagination: %q", pagination.Text())
+	}
+	numPages, err := util.SanitizeInt(pagesStr)
+	if err != nil {
+		return meta, fmt.Errorf("failed to parse number of pages from pagination %q: %w", pagesStr, err)
+	}
+	meta.Pages = numPages
+
+	return meta, nil
+}
+
+// searchDioceseOptions maps diocese names to their IDs, as used in the search
+// URL query `&diocese=ID`. It's basically an enum, rendered as a dropdown in the
+// search form.
+type searchDioceseOptions map[string]int
+
+// SearchDioceseOptions extracts the diocese options from the given goquery
+// selection, which should point to the main content of the search results page.
+// The search page can either be blank (no search performed yet), or show search
+// results. In both cases, the diocese dropdown is present. The function returns
+// as much information as it could extract, and a list of errors that occurred
+// during the extraction.
+func SearchDioceseOptions(s *goquery.Selection) (searchDioceseOptions, []error) {
+	var errs []error
+	options := make(searchDioceseOptions)
+
+	selection := s.Find("#id_diocese option")
+	if selection.Length() == 0 {
+		// fail fast
+		return nil, []error{fmt.Errorf("no diocese options found in selection %q", s.Text())}
+	}
+	selection.Each(func(_ int, option *goquery.Selection) {
+		name := util.DirectText(option)
+		if name == "" {
+			return
+		}
+		value, exists := option.Attr("value")
+		if !exists || value == "" {
+			// not an error, usually the "Any" or "Alle" option has no value
+			return
+		}
+		id, err := util.SanitizeInt(value)
+		if err != nil {
+			errs = append(errs, fmt.Errorf("failed to parse diocese ID from option value %q: %w", value, err))
+			return
+		}
+		options[name] = id
+	})
+	if len(options) == 0 {
+		return nil, []error{fmt.Errorf("no diocese options could be extracted from selection %q", s.Text())}
+	}
+
+	return options, errs
+}
+
+// SearchResults extracts the list of search results from the given goquery
+// selection, which should point to the main content of the search results page.
+// Each search result page must be parsed separately, as the results are
+// paginated. The function tries to extract as many results as possible, and
+// returns a list of errors that occurred during the extraction.
+func SearchResults(s *goquery.Selection) ([]*types.SearchResult, []error) {
+	var errs []error
+	var results []*types.SearchResult
+	base, err := url.Parse("https://data.matricula-online.eu")
+	if err != nil {
+		// fail fast
+		return nil, []error{fmt.Errorf("failed to parse base URL: %w", err)}
+	}
+
+	list := s.Find("div.results a")
+	if list.Length() == 0 {
+		// fail fast
+		return nil, []error{fmt.Errorf("no search results found in selection %q", s.Text())}
+	}
+	list.Each(func(i int, anchor *goquery.Selection) {
+		var result types.SearchResult
+		href, exists := anchor.Attr("href")
+		if !exists || href == "" {
+			// do not skip, leave blank, but return the error
+			errs = append(errs, fmt.Errorf("search result %d has no href attribute", i+1))
+		} else {
+			url, err := base.Parse(href)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("failed to parse URL %q for search result %d: %w", href, i+1, err))
+			}
+			result.URL = base.JoinPath(url.Path).String()
+		}
+
+		idx := anchor.Children().Eq(0).Text()
+		if idx == "" {
+			errs = append(errs, fmt.Errorf("search result %d has no index number", i+1))
+		} else {
+			numIdx, err := util.SanitizeInt(idx)
+			if err != nil {
+				errs = append(errs, fmt.Errorf("failed to parse index number %q for search result %d: %w", idx, i+1, err))
+			}
+			result.Index = numIdx
+		}
+
+		name := anchor.Children().Eq(1).Text()
+		if name == "" {
+			errs = append(errs, fmt.Errorf("search result %d has no name", i+1))
+		}
+		result.Name = name
+
+		location := anchor.Children().Eq(3).Text()
+		if location == "" {
+			errs = append(errs, fmt.Errorf("search result %d has no location", i+1))
+		}
+		result.Location = location
+
+		results = append(results, &result)
+	})
+
+	return results, errs
+}
+
+// ErrEndOfPagination is returned by [SearchPagination] when no further
+// pagination page could be found.
+var ErrEndOfPagination = fmt.Errorf("end of pagination reached")
+
+// SearchPagination extracts the URL of the next page of search results from
+// the given goquery selection, which should point to whole page.
+// If no further page could be found, it returns [ErrEndOfPagination].
+// Other errors are returned as well, if the extraction could not be completed.
+//
+// Note:
+//   - The returned URL is relative, as found in the pagination link's `href`
+//
+// Example output:
+//
+//	"?place=&amp;diocese=&amp;date_range=1500%2C2000&amp;page=2"
+func SearchPagination(s *goquery.Selection) (string, error) {
+
+	active := s.Find("ul.pagination li.page-item.active")
+	if active.Length() == 0 {
+		return "", fmt.Errorf("no active pagination item found: %v", active.Text())
+	}
+
+	next := active.Next()
+	if next.Length() == 0 {
+		return "", ErrEndOfPagination
+	}
+
+	anchor := next.Find("a.page-link")
+	if anchor.Length() == 0 {
+		return "", fmt.Errorf("no anchor found in next pagination item")
+	}
+
+	href, exists := anchor.Attr("href")
+	if !exists || href == "" {
+		return "", fmt.Errorf("no href attribute found in next pagination anchor")
+	}
+
+	return href, nil
+}
