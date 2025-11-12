@@ -37,6 +37,13 @@ specific things. Use --url to list specific parishes by their URL.`,
 			Required: true,
 			Category: "filter",
 			Flags: [][]cli.Flag{
+				{
+					&cli.BoolFlag{
+						Name:   "diocese-ids",
+						Usage:  "show available diocese IDs for filtering and exit",
+						Action: showDioceseIDs,
+					},
+				},
 				// group 1
 				{
 					&cli.StringFlag{
@@ -45,21 +52,17 @@ specific things. Use --url to list specific parishes by their URL.`,
 					},
 					&cli.IntFlag{
 						Name:        "diocese",
-						Usage:       "filter by diocese ID (see --show-filter-options for IDs)",
+						Usage:       "filter by diocese ID",
 						HideDefault: true,
 					},
-					&cli.StringFlag{
-						Name:  "country",
-						Usage: "filter by country (only filters after scraping all data)",
-					},
 					&cli.IntFlag{
-						Name:        "start-year",
+						Name:        "year-start",
 						Usage:       "filter by start year of available church books",
 						HideDefault: true,
 						Validator:   v.WrapExit(v.ValidateYear, 1),
 					},
 					&cli.IntFlag{
-						Name:        "end-year",
+						Name:        "year-end",
 						Usage:       "filter by end year of available church books",
 						HideDefault: true,
 						Validator:   v.WrapExit(v.ValidateYear, 1),
@@ -92,6 +95,10 @@ specific things. Use --url to list specific parishes by their URL.`,
 			Value:     "-",
 			Validator: v.WrapExit(v.Or(v.ValidateSTDIN, v.ValidateFilepath), 1),
 		},
+		&cli.BoolFlag{
+			Name:  "details",
+			Usage: "include ",
+		},
 		&cli.StringFlag{
 			Name:        "format",
 			Aliases:     []string{"f"},
@@ -107,13 +114,6 @@ specific things. Use --url to list specific parishes by their URL.`,
 				}
 				return nil
 			},
-		},
-		&cli.BoolFlag{
-			Name:        "filter-options",
-			Usage:       "show available filter options (e.g., diocese IDs) and exit",
-			HideDefault: true,
-			Action:      showFilterOptions,
-			Category:    "utility",
 		},
 	},
 }
@@ -131,9 +131,8 @@ func list(ctx context.Context, cmd *cli.Command) error {
 		// --- filter options ---
 		filterPlace     = cmd.String("place")
 		filterDiocese   = cmd.Int("diocese")
-		filterCountry   = cmd.String("country")
-		filterStartYear = cmd.Int("start-year")
-		filterEndYear   = cmd.Int("end-year")
+		filterStartYear = cmd.Int("year-start")
+		filterEndYear   = cmd.Int("year-end")
 
 		filterAll  = cmd.Bool("all")
 		filterURLs = cmd.StringSlice("url")
@@ -168,6 +167,8 @@ func list(ctx context.Context, cmd *cli.Command) error {
 					resultsCh = nil
 					continue
 				}
+
+				// add a `--details` flag for the second step?
 
 				// TODO: first, get the search results pages
 				// then, for each result, scrape the parish details
@@ -240,7 +241,7 @@ func list(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	// --- case 3: free search RESTRICTED by filters ---
-	if filterPlace == "" && filterDiocese == 0 && filterCountry == "" && filterStartYear == 0 && filterEndYear == 0 {
+	if filterPlace == "" && filterDiocese == 0 && filterStartYear == 0 && filterEndYear == 0 {
 		return cli.Exit(fmt.Errorf("no filter provided"), 1)
 	}
 

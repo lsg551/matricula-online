@@ -8,6 +8,8 @@ import (
 	"matricula-online/internal/util"
 	"matricula-online/pkg/matricula/types"
 	"net/url"
+	"strconv"
+	"strings"
 
 	"github.com/PuerkitoBio/goquery"
 )
@@ -190,4 +192,40 @@ func SearchPagination(s *goquery.Selection) (string, error) {
 	}
 
 	return href, nil
+}
+
+// SearchDioceseMap extracts a mapping of diocese IDs to their names from the
+// given goquery selection, which should point to the main content of the search
+// results page. This "enum" is required for search filters, because the search
+// URL uses diocese IDs, but users see diocese names in the dropdown.
+func SearchDioceseMap(s *goquery.Selection) (map[int]string, error) {
+	options := s.Find("#id_diocese option")
+
+	mapping := make(map[int]string)
+
+	for _, option := range options.EachIter() {
+		name := strings.TrimSpace(option.Text())
+		if name == "" {
+			// this should not happen
+			return nil, fmt.Errorf("empty diocese name: %v", name)
+		}
+		idStr, exists := option.Attr("value")
+		if !exists {
+			// should not happen, although the "Any" option has an
+			// empty string value
+			return nil, fmt.Errorf("diocese %q has no value attribute", name)
+		}
+		if idStr == "" {
+			// this is the "Any" option
+			continue
+		}
+		id, err := strconv.Atoi(idStr)
+		if err != nil {
+			return nil, fmt.Errorf("invalid diocese ID %q for name %q: %w", idStr, name, err)
+		}
+
+		mapping[id] = name
+	}
+
+	return mapping, nil
 }
