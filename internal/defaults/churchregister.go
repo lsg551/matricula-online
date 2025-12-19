@@ -64,7 +64,7 @@ func ParseOutDirStructure(value string) (OutDirStructure, error) {
 // Example:
 //
 //	filename := defaults.ChurchRegisterFilename(
-func ChurchRegisterFilename(url matricula.URL)
+func ChurchRegisterFilename(url matricula.URL) {}
 
 func ChurchRegisterOutDir(url matricula.URL) string {
 	CWD, err := os.Getwd()

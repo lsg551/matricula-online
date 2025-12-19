@@ -32,16 +32,16 @@ allows to download these images, either a few, complete books, volumes etc.`,
 		&cli.StringFlag{
 			Name:        "output",
 			Aliases:     []string{"o"},
-			Usage:       "directory to save downloaded files to; use '-' to write to STDOUT",
+			Usage:       "directory to save downloaded files to",
 			Value:       "matricula-data",
 			DefaultText: "in the current directory, based on the church register",
 			TakesFile:   true,
 			Validator: func(s string) error {
 				if s == "" {
-					return cli.Exit(fmt.Errorf("output directory cannot be empty"), exit.CLI_MISUSE)
+					return cli.Exit("option 'output' not set, expected directory path", exit.CLI_MISUSE)
 				}
 				if err := os.MkdirAll(s, 0o755); err != nil {
-					return cli.Exit(fmt.Errorf("could not create the output directory: %w", err), exit.ERR)
+					return cli.Exit(fmt.Errorf("create output directory: %w", err), exit.ERR)
 				}
 				return nil
 			},
@@ -85,7 +85,7 @@ func validateURL(url string) (matricula.URL, error) {
 		return zero, err
 	}
 	if !u.IsChurchRegister() {
-		return zero, fmt.Errorf("the provided arg for 'URL' %v is not a valid church register URL", url)
+		return zero, fmt.Errorf("%v is not a valid church register URL", url)
 	}
 	return u, nil
 }

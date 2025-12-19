@@ -97,7 +97,7 @@ specific things. Use --url to list specific parishes by their URL.`,
 		},
 		&cli.BoolFlag{
 			Name:  "details",
-			Usage: "include ",
+			Usage: "include church register details for each parish",
 		},
 		&cli.StringFlag{
 			Name:        "format",
@@ -128,14 +128,15 @@ func list(ctx context.Context, cmd *cli.Command) error {
 		out    = cmd.String("output")
 		format = cmd.String("format")
 
-		// --- filter options ---
+		// --- case 1 ---
+		filterURLs = cmd.StringSlice("url")
+
+		// --- case 2 ---
+		filterAll       = cmd.Bool("all")
 		filterPlace     = cmd.String("place")
 		filterDiocese   = cmd.Int("diocese")
 		filterStartYear = cmd.Int("year-start")
 		filterEndYear   = cmd.Int("year-end")
-
-		filterAll  = cmd.Bool("all")
-		filterURLs = cmd.StringSlice("url")
 	)
 
 	w, err := util.OutWriter(out)
@@ -145,7 +146,29 @@ func list(ctx context.Context, cmd *cli.Command) error {
 
 	s := scraper.New(&scraper.Options{})
 
-	// --- case 1: free search NOT restricted, i.e. all ---
+	// --- case 1: scrape parish via `--url` flag ---
+	if len(filterURLs) > 0 {
+		for _, u := range filterURLs {
+			parish, err := s.Parish(ctx, u)
+			if err != nil {
+				return cli.Exit(fmt.Errorf("scraping parish %q: %w", u, err), 1)
+			}
+
+			// export parish
+			exp, ok := exporters[format]
+			if !ok {
+				return cli.Exit(fmt.Errorf("unknown exporter format: %v", format), 1)
+			}
+			if err := exp.Export(w, *parish); err != nil {
+				return cli.Exit(fmt.Errorf("exporting parish %q: %w", u, err), 1)
+			}
+		}
+
+		// Finished processing URLs; nothing else to do.
+		return nil
+	}
+
+	// --- case 2: either `--all` or some filter has been provided ---
 	if filterAll {
 		statusCh, resultsCh, errsCh := s.SearchResults(ctx, types.SearchOptions{})
 
@@ -218,32 +241,7 @@ func list(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
-	// --- case 2: exact URLs provided ---
-	if len(filterURLs) > 0 {
-		for _, u := range filterURLs {
-			parish, err := s.Parish(ctx, u)
-			if err != nil {
-				return cli.Exit(fmt.Errorf("scraping parish %q: %w", u, err), 1)
-			}
-
-			// export parish
-			exp, ok := exporters[format]
-			if !ok {
-				return cli.Exit(fmt.Errorf("unknown exporter format: %v", format), 1)
-			}
-			if err := exp.Export(w, *parish); err != nil {
-				return cli.Exit(fmt.Errorf("exporting parish %q: %w", u, err), 1)
-			}
-		}
-
-		// Finished processing URLs; nothing else to do.
-		return nil
-	}
-
-	// --- case 3: free search RESTRICTED by filters ---
-	if filterPlace == "" && filterDiocese == 0 && filterStartYear == 0 && filterEndYear == 0 {
-		return cli.Exit(fmt.Errorf("no filter provided"), 1)
-	}
+	// --- if `--details` is set, include church register details for each parish ---
 
 	return cli.Exit(fmt.Errorf("not implemented"), 1)
 }

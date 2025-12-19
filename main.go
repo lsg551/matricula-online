@@ -36,6 +36,7 @@ func main() {
 	cli.VersionPrinter = cmd.VersionPrinter // set custom version printer
 
 	if err := cmd.CLI.Run(context.Background(), os.Args); err != nil {
+		// TODO: when err is nil and exit code 0, don't print anything
 		cli.HandleExitCoder(err)
 	}
 }

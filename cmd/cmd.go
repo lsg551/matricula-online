@@ -25,7 +25,7 @@ var CLI = &cli.Command{
 		sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
 		go func() {
 			<-sigCtx.Done()
-			fmt.Fprintln(os.Stderr, "Signal received (Ctrl+C/TERM). Shutting down gracefully…")
+			fmt.Fprintln(os.Stderr, "Signal received (SIGINT/SIGTERM). Shutting down gracefully…")
 		}()
 		return context.WithValue(sigCtx, stopFuncKey{}, stop), nil
 	},
