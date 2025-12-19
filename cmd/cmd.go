@@ -16,17 +16,14 @@ import (
 type stopFuncKey struct{}
 
 var CLI = &cli.Command{
-	Name:     "matricula",
-	Usage:    "CLI to download data from data.matricula-online.eu",
-	Commands: []*cli.Command{getCmd, listCmd},
-	Version:  config.Version,
+	Name:        "matricula",
+	Usage:       "download data from data.matricula-online.eu",
+	Version:     config.Version,
+	Commands:    []*cli.Command{getCmd, listCmd},
+	HideVersion: true,
 	Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
 		// NOTE: os.Interrupt == syscall.SIGINT (but cross-platform)
 		sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
-		go func() {
-			<-sigCtx.Done()
-			fmt.Fprintln(os.Stderr, "Signal received (SIGINT/SIGTERM). Shutting down gracefully…")
-		}()
 		return context.WithValue(sigCtx, stopFuncKey{}, stop), nil
 	},
 	After: func(ctx context.Context, cmd *cli.Command) error {

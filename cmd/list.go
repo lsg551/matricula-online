@@ -125,18 +125,19 @@ var exporters = exporter.Registry{
 func list(ctx context.Context, cmd *cli.Command) error {
 
 	var (
-		out    = cmd.String("output")
-		format = cmd.String("format")
+		out            = cmd.String("output")
+		format         = cmd.String("format")
+		includeDetails = cmd.Bool("details")
 
 		// --- case 1 ---
 		filterURLs = cmd.StringSlice("url")
 
 		// --- case 2 ---
-		filterAll       = cmd.Bool("all")
-		filterPlace     = cmd.String("place")
-		filterDiocese   = cmd.Int("diocese")
-		filterStartYear = cmd.Int("year-start")
-		filterEndYear   = cmd.Int("year-end")
+		filterAll = cmd.Bool("all")
+		// filterPlace     = cmd.String("place")
+		// filterDiocese   = cmd.Int("diocese")
+		// filterStartYear = cmd.Int("year-start")
+		// filterEndYear   = cmd.Int("year-end")
 	)
 
 	w, err := util.OutWriter(out)
@@ -168,6 +169,12 @@ func list(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
+	// warn if --details is set with --url, because it only makes sense to be
+	// used with case 1
+	if len(filterURLs) > 0 && includeDetails {
+		slog.Warn("the --details flag is ignored when used with --url")
+	}
+
 	// --- case 2: either `--all` or some filter has been provided ---
 	if filterAll {
 		statusCh, resultsCh, errsCh := s.SearchResults(ctx, types.SearchOptions{})
@@ -183,7 +190,7 @@ func list(ctx context.Context, cmd *cli.Command) error {
 					statusCh = nil
 					continue
 				}
-				fmt.Printf("Found: %#v\n", status)
+				slog.Debug("Found", "search_result", fmt.Sprintf("%#v\n", status))
 
 			case result, ok := <-resultsCh:
 				if !ok {

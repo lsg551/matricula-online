@@ -19,29 +19,34 @@ import (
 var getCmd = &cli.Command{
 	Name:  "get",
 	Usage: "download church registers",
-	Description: `At the heart of Matricula Online lay the scanned church registers. This command
-allows to download these images, either a few, complete books, volumes etc.`,
+	Description: `Download scanned church registers as image files. Either provide the URL of a
+church register as an argument or use '-' to read multiple URLs from STDIN
+(one URL per line).`,
 	Action: get,
 	Arguments: []cli.Argument{
 		&cli.StringArg{
-			Name:      "URL",
-			UsageText: "url of a church register to download; reads from STDIN if no URL is provided",
+			Name:      "url",
+			UsageText: "url of a church register",
 		},
 	},
 	Flags: []cli.Flag{
 		&cli.StringFlag{
-			Name:        "output",
-			Aliases:     []string{"o"},
-			Usage:       "directory to save downloaded files to",
-			Value:       "matricula-data",
-			DefaultText: "in the current directory, based on the church register",
-			TakesFile:   true,
+			Name:      "output",
+			Aliases:   []string{"o"},
+			Usage:     "directory to save downloaded files to",
+			Value:     ".",
+			TakesFile: true,
 			Validator: func(s string) error {
 				if s == "" {
-					return cli.Exit("option 'output' not set, expected directory path", exit.CLI_MISUSE)
+					return cli.Exit("'output' empty, expected directory", exit.CLI_MISUSE)
 				}
-				if err := os.MkdirAll(s, 0o755); err != nil {
-					return cli.Exit(fmt.Errorf("create output directory: %w", err), exit.ERR)
+				if info, err := os.Stat(s); err != nil {
+					if errors.Is(err, os.ErrNotExist) {
+						return cli.Exit(fmt.Errorf("%q does not exist", s), exit.CLI_MISUSE)
+					}
+					return cli.Exit(fmt.Errorf("cannot access %q: %w", s, err), exit.ERR)
+				} else if !info.IsDir() {
+					return cli.Exit(fmt.Errorf("%q is not a directory", s), exit.CLI_MISUSE)
 				}
 				return nil
 			},
@@ -94,19 +99,16 @@ func validateURL(url string) (matricula.URL, error) {
 // For simplicity, it expects either a single URL as an argument or '-' to read
 // multiple URLs from STDIN (one URL per line).
 func get(ctx context.Context, cmd *cli.Command) error {
-
-	// --- arguments and flags ---
 	var (
-		arg = cmd.StringArg("URL")
+		url = cmd.StringArg("url")
 		out = cmd.String("out")
 		// pages = cmd.IntArgs("pages")
 	)
 
-	// --- validate arguments and flags ---
 	var urls []matricula.URL
 
 	// read from STDIN and/or evaluate URLs
-	if arg == "-" {
+	if url == "-" {
 		scanner := bufio.NewScanner(os.Stdin)
 		for scanner.Scan() {
 			if u, err := validateURL(scanner.Text()); err != nil {
@@ -119,17 +121,17 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			return err
 		}
 	} else {
-		if u, err := validateURL(arg); err != nil {
+		if u, err := validateURL(url); err != nil {
 			return cli.Exit(err, exit.CLI_MISUSE)
 		} else {
 			urls = append(urls, u)
 		}
 	}
 
-	// replace the default placerholder value
-	// if out == "matricula" {
-	// 	out = defaultOutDir()
-	// }
+	// replace default with
+	if out == "." {
+
+	}
 
 	// --- start scraping ---
 

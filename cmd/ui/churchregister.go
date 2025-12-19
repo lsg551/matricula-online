@@ -129,10 +129,7 @@ func (m *ChurchRegisterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 		return m, cmd
 	case DoneSignal:
 		m.done = true
-		return m, tea.Sequence(
-			tea.Printf("queue stopped"),
-			tea.Quit,
-		)
+		return m, tea.Quit
 	case scraper.ImageResult:
 		m.state.Upate(msg)
 		state, _ := m.state.churchRegister[msg.RequestURL]
@@ -164,7 +161,7 @@ func (m *ChurchRegisterModel) View() (ui string) {
 
 		// processed := m.state.downloaded + m.state.failed
 
-		return doneStyle.Render(fmt.Sprintf("Done! Downloaded %d church registers.\n", len(m.startURLs)))
+		return fmt.Sprintf("Done. Downloaded %d church registers.\n", len(m.startURLs))
 	}
 
 	spin := m.spinner.View() + " "

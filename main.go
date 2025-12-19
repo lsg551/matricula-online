@@ -12,6 +12,7 @@ import (
 )
 
 func main() {
+	slog.SetLogLoggerLevel(slog.LevelDebug)
 	// write everything except actual data to stderr
 	w := os.Stderr
 
