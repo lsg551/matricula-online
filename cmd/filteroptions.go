@@ -3,9 +3,10 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"matricula-online/internal/util"
-	"matricula-online/pkg/matricula/extract"
 	"net/http"
+
+	"github.com/lsg551/matricula-online/internal/util"
+	"github.com/lsg551/matricula-online/pkg/matricula/extract"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/urfave/cli/v3"

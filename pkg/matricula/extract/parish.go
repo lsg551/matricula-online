@@ -8,9 +8,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
-	"matricula-online/pkg/matricula/types"
 	"net/url"
 	"regexp"
+
+	"github.com/lsg551/matricula-online/pkg/matricula/types"
 
 	"github.com/PuerkitoBio/goquery"
 )

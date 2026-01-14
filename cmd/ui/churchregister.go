@@ -3,8 +3,9 @@ package ui
 import (
 	"errors"
 	"fmt"
-	"matricula-online/pkg/matricula"
-	"matricula-online/pkg/matricula/scraper"
+
+	"github.com/lsg551/matricula-online/pkg/matricula"
+	"github.com/lsg551/matricula-online/pkg/matricula/scraper"
 
 	"github.com/charmbracelet/bubbles/progress"
 	"github.com/charmbracelet/bubbles/spinner"

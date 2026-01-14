@@ -5,12 +5,13 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"matricula-online/cmd/ui"
-	"matricula-online/internal/exit"
-	"matricula-online/pkg/matricula"
-	"matricula-online/pkg/matricula/scraper"
 	"os"
 	"path/filepath"
+
+	"github.com/lsg551/matricula-online/cmd/ui"
+	"github.com/lsg551/matricula-online/internal/exit"
+	"github.com/lsg551/matricula-online/pkg/matricula"
+	"github.com/lsg551/matricula-online/pkg/matricula/scraper"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/urfave/cli/v3"

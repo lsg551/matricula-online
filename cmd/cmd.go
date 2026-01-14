@@ -3,11 +3,12 @@ package cmd
 import (
 	"context"
 	"fmt"
-	"matricula-online/internal/config"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/lsg551/matricula-online/internal/config"
 
 	"github.com/urfave/cli/v3"
 )

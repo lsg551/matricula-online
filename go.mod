@@ -1,4 +1,4 @@
-module matricula-online
+module github.com/lsg551/matricula-online
 
 go 1.25
 

@@ -1,9 +1,10 @@
 package extract
 
 import (
-	"matricula-online/pkg/matricula/types"
 	"os"
 	"testing"
+
+	"github.com/lsg551/matricula-online/pkg/matricula/types"
 
 	"github.com/PuerkitoBio/goquery"
 )

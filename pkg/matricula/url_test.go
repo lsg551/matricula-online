@@ -1,9 +1,10 @@
 package matricula
 
 import (
-	"matricula-online/pkg/matricula/types"
 	"net/url"
 	"testing"
+
+	"github.com/lsg551/matricula-online/pkg/matricula/types"
 )
 
 var pos = []string{

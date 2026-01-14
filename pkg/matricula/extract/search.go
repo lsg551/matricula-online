@@ -5,11 +5,12 @@ package extract
 
 import (
 	"fmt"
-	"matricula-online/internal/util"
-	"matricula-online/pkg/matricula/types"
 	"net/url"
 	"strconv"
 	"strings"
+
+	"github.com/lsg551/matricula-online/internal/util"
+	"github.com/lsg551/matricula-online/pkg/matricula/types"
 
 	"github.com/PuerkitoBio/goquery"
 )

@@ -8,7 +8,7 @@ import (
 	"reflect"
 	"testing"
 
-	"matricula-online/pkg/matricula/types"
+	"github.com/lsg551/matricula-online/pkg/matricula/types"
 )
 
 var mock1 = types.Parish{

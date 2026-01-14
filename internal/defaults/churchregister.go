@@ -2,9 +2,10 @@ package defaults
 
 import (
 	"fmt"
-	"matricula-online/pkg/matricula"
 	"os"
 	"path/filepath"
+
+	"github.com/lsg551/matricula-online/pkg/matricula"
 )
 
 // OutDirStructure defines how the output directory for downloaded

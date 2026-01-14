@@ -4,13 +4,14 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
-	"matricula-online/internal/exporter"
-	"matricula-online/internal/util"
-	v "matricula-online/internal/validators"
-	"matricula-online/pkg/matricula/extract"
-	"matricula-online/pkg/matricula/scraper"
-	"matricula-online/pkg/matricula/types"
 	"strings"
+
+	"github.com/lsg551/matricula-online/internal/exporter"
+	"github.com/lsg551/matricula-online/internal/util"
+	v "github.com/lsg551/matricula-online/internal/validators"
+	"github.com/lsg551/matricula-online/pkg/matricula/extract"
+	"github.com/lsg551/matricula-online/pkg/matricula/scraper"
+	"github.com/lsg551/matricula-online/pkg/matricula/types"
 
 	"github.com/urfave/cli/v3"
 )

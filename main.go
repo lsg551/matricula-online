@@ -3,8 +3,9 @@ package main
 import (
 	"context"
 	"log/slog"
-	"matricula-online/cmd"
 	"os"
+
+	"github.com/lsg551/matricula-online/cmd"
 
 	"github.com/lmittmann/tint"
 	"github.com/mattn/go-isatty"

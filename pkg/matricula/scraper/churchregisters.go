@@ -4,8 +4,9 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"matricula-online/pkg/matricula"
-	"matricula-online/pkg/matricula/extract"
+
+	"github.com/lsg551/matricula-online/pkg/matricula"
+	"github.com/lsg551/matricula-online/pkg/matricula/extract"
 
 	"github.com/gocolly/colly/v2"
 )
