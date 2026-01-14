@@ -1,4 +1,4 @@
-package cmd
+package main
 
 import (
 	"context"
@@ -16,7 +16,7 @@ import (
 // stopFuncKey is a context key type to avoid collisions
 type stopFuncKey struct{}
 
-var CLI = &cli.Command{
+var cmd = &cli.Command{
 	Name:        "matricula",
 	Usage:       "download data from data.matricula-online.eu",
 	Version:     config.Version,
@@ -40,8 +40,8 @@ var CLI = &cli.Command{
 	},
 }
 
-// VersionPrinter is a custom version printer for the CLI application.
-func VersionPrinter(cmd *cli.Command) {
+// versionPrinter is a custom version printer for the CLI application.
+func versionPrinter(cmd *cli.Command) {
 	var build string
 
 	date, err := time.Parse(time.RFC3339, config.Date)

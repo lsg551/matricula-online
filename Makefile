@@ -9,4 +9,4 @@ help:	## Show this help and exit.
 
 .PHONY: matricula
 matricula:	## Build matricula binary for the local OS/ARCH
-	go build -o matricula $(LDFLAGS) main.go
+	go build -o matricula $(LDFLAGS) ./cmd
