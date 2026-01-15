@@ -9,7 +9,6 @@ import (
 	"path/filepath"
 
 	"github.com/lsg551/matricula-online"
-	"github.com/lsg551/matricula-online/internal/exit"
 	"github.com/lsg551/matricula-online/internal/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
@@ -38,15 +37,15 @@ church register as an argument or use '-' to read multiple URLs from STDIN
 			TakesFile: true,
 			Validator: func(s string) error {
 				if s == "" {
-					return cli.Exit("'output' empty, expected directory", exit.CLI_MISUSE)
+					return cli.Exit("'output' empty, expected directory", 1)
 				}
 				if info, err := os.Stat(s); err != nil {
 					if errors.Is(err, os.ErrNotExist) {
-						return cli.Exit(fmt.Errorf("%q does not exist", s), exit.CLI_MISUSE)
+						return cli.Exit(fmt.Errorf("%q does not exist", s), 1)
 					}
-					return cli.Exit(fmt.Errorf("cannot access %q: %w", s, err), exit.ERR)
+					return cli.Exit(fmt.Errorf("cannot access %q: %w", s, err), 1)
 				} else if !info.IsDir() {
-					return cli.Exit(fmt.Errorf("%q is not a directory", s), exit.CLI_MISUSE)
+					return cli.Exit(fmt.Errorf("%q is not a directory", s), 1)
 				}
 				return nil
 			},
@@ -70,10 +69,10 @@ church register as an argument or use '-' to read multiple URLs from STDIN
 		// 	Value: defaults.FlatOutDir.String(),
 		// 	Validator: func(s string) error {
 		// 		if s == "" {
-		// 			return cli.Exit(fmt.Errorf("output directory structure cannot be empty"), exit.CLI_MISUSE)
+		// 			return cli.Exit(fmt.Errorf("output directory structure cannot be empty"), 1)
 		// 		}
 		// 		if _, err := ParseOutDirStructure(s); err != nil {
-		// 			return cli.Exit(err, exit.CLI_MISUSE)
+		// 			return cli.Exit(err, 1)
 		// 		}
 		// 		return nil
 		// 	},
@@ -112,7 +111,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		scanner := bufio.NewScanner(os.Stdin)
 		for scanner.Scan() {
 			if u, err := validateURL(scanner.Text()); err != nil {
-				return cli.Exit(err, exit.CLI_MISUSE)
+				return cli.Exit(err, 1)
 			} else {
 				urls = append(urls, u)
 			}
@@ -122,7 +121,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		}
 	} else {
 		if u, err := validateURL(url); err != nil {
-			return cli.Exit(err, exit.CLI_MISUSE)
+			return cli.Exit(err, 1)
 		} else {
 			urls = append(urls, u)
 		}
@@ -203,7 +202,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	tui := ui.NewChurchRegisterModel(urls, msgBufConsumer)
 	program := tea.NewProgram(tui)
 	if _, err := program.Run(); err != nil {
-		return cli.Exit(fmt.Errorf("TUI error: %w", err), exit.ERR)
+		return cli.Exit(fmt.Errorf("TUI error: %w", err), 1)
 	}
 
 	// TODO: if the TUI exits early, cancel the scraping
