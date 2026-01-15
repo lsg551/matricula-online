@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/lsg551/matricula-online/pkg/matricula"
+	"github.com/lsg551/matricula-online"
 )
 
 // OutDirStructure defines how the output directory for downloaded

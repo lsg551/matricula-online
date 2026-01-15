@@ -10,7 +10,7 @@ import (
 	"strings"
 
 	"github.com/lsg551/matricula-online/internal/util"
-	"github.com/lsg551/matricula-online/pkg/matricula/types"
+	"github.com/lsg551/matricula-online/types"
 
 	"github.com/PuerkitoBio/goquery"
 )

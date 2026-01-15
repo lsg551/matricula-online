@@ -1,12 +1,11 @@
-package scraper
+package matricula
 
 import (
 	"context"
 
-	"github.com/lsg551/matricula-online/pkg/matricula/extract"
-	"github.com/lsg551/matricula-online/pkg/matricula/types"
-
 	"github.com/gocolly/colly/v2"
+	"github.com/lsg551/matricula-online/extract"
+	"github.com/lsg551/matricula-online/types"
 )
 
 // BASE_PATH is the base URL for search queries. It does not yield any results.
@@ -26,10 +25,10 @@ func applySearchOptions(options types.SearchOptions) string {
 // SearchResults scrapes the search results page at the given URL (including
 // paginated results) and returns channels for status, results, and errors.
 //
-//   - [types.SearchYield] is returned once via a channel after the first page
+//   - [SearchYield] is returned once via a channel after the first page
 //     has been downloaded and parsed. It contains the approximate total of the
 //     scrape and should be used for progress reporting.
-//   - [types.SearchResult] are returned via a buffered channel as they arrive.
+//   - [SearchResult] are returned via a buffered channel as they arrive.
 //     The channel will be closed once all results have been scraped.
 //   - errors are returned via a buffered channel as they occur. The channel
 //     will be closed once the scrape is complete.

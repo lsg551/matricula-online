@@ -8,10 +8,9 @@ import (
 	"os"
 	"path/filepath"
 
+	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/cmd/ui"
 	"github.com/lsg551/matricula-online/internal/exit"
-	"github.com/lsg551/matricula-online/pkg/matricula"
-	"github.com/lsg551/matricula-online/pkg/matricula/scraper"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/urfave/cli/v3"
@@ -156,7 +155,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	// it wouldn't be updated based on progress, but dependent on when bubbletea's
 	// runtime decides to invoke these methods.
 
-	var msgBuf = make(chan scraper.ImageResult, 128)
+	var msgBuf = make(chan matricula.ImageResult, 128)
 
 	// implements [tea.Cmd] – although not as intended by bubbletea
 	msgBufConsumer := func() tea.Msg {
@@ -168,7 +167,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		return val
 	}
 
-	s := scraper.New(&scraper.Options{})
+	s := matricula.NewScraper(&matricula.ScraperOptions{})
 
 	go func() {
 		defer close(msgBuf)
@@ -182,13 +181,13 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			// and actually writing the files to disk
 
 			// no source URLs => fatal error for this church register
-			if img.Err != nil && errors.Is(img.Err, scraper.ErrNoSourceURLs) {
+			if img.Err != nil && errors.Is(img.Err, matricula.ErrNoSourceURLs) {
 				fmt.Fprintf(os.Stderr, "Fatal error downloading church register: %v\n", img.Err)
 				continue
 			}
 
 			// (likely) non-fatal error for this specific image
-			if img.Err != nil && !errors.Is(img.Err, scraper.ErrNoSourceURLs) {
+			if img.Err != nil && !errors.Is(img.Err, matricula.ErrNoSourceURLs) {
 				fmt.Fprintf(os.Stderr, "Error downloading image %q: %v\n", img.Name, img.Err)
 				continue
 			}

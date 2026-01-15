@@ -6,12 +6,12 @@ import (
 	"log/slog"
 	"strings"
 
+	"github.com/lsg551/matricula-online"
+	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/exporter"
 	"github.com/lsg551/matricula-online/internal/util"
 	v "github.com/lsg551/matricula-online/internal/validators"
-	"github.com/lsg551/matricula-online/pkg/matricula/extract"
-	"github.com/lsg551/matricula-online/pkg/matricula/scraper"
-	"github.com/lsg551/matricula-online/pkg/matricula/types"
+	"github.com/lsg551/matricula-online/types"
 
 	"github.com/urfave/cli/v3"
 )
@@ -146,7 +146,7 @@ func list(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(fmt.Errorf("creating output file for %q: %w", out, err), 1)
 	}
 
-	s := scraper.New(&scraper.Options{})
+	s := matricula.NewScraper(&matricula.ScraperOptions{})
 
 	// --- case 1: scrape parish via `--url` flag ---
 	if len(filterURLs) > 0 {

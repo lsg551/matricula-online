@@ -1,12 +1,11 @@
-package scraper
+package matricula
 
 import (
 	"context"
 	"errors"
 	"fmt"
 
-	"github.com/lsg551/matricula-online/pkg/matricula"
-	"github.com/lsg551/matricula-online/pkg/matricula/extract"
+	"github.com/lsg551/matricula-online/extract"
 
 	"github.com/gocolly/colly/v2"
 )
@@ -14,7 +13,7 @@ import (
 // sourceURLs is a helper function that pre-scrapes the first page of the
 // church register in order to obtain a list of all image source URLs.
 // There are then used to actually download the images.
-func (s *Scraper) sourceURLs(url matricula.URL) (urls []extract.ImageSource, err error) {
+func (s *Scraper) sourceURLs(url URL) (urls []extract.ImageSource, err error) {
 	c := colly.NewCollector()
 
 	c.OnHTML("body", func(element *colly.HTMLElement) {
@@ -40,12 +39,12 @@ func (s *Scraper) sourceURLs(url matricula.URL) (urls []extract.ImageSource, err
 // ImageResult represents the result of downloading a single image from a
 // church register.
 type ImageResult struct {
-	Name       string        // label of the specific page in the church register
-	RequestURL matricula.URL // URL of the church register
-	SourceURL  string        // URL of the image
-	Data       []byte        // raw image data
-	Max        int           // number of images in the church register
-	Current    int           // this image's number (starting at 1)
+	Name       string // label of the specific page in the church register
+	RequestURL URL    // URL of the church register
+	SourceURL  string // URL of the image
+	Data       []byte // raw image data
+	Max        int    // number of images in the church register
+	Current    int    // this image's number (starting at 1)
 	// Error, if any. If [ErrNoSourceURLs] is sent, expect that scraping for
 	// the entire church register has failed and no more data will be sent
 	// for the same church register.
@@ -61,7 +60,7 @@ var ErrNoSourceURLs = errors.New("failed to extract source URLs for church regis
 // It returns a channel of ImageResult, which will receive results as they
 // are downloaded. The channel will be closed when all downloads are complete
 // or if a fatal error occurs.
-func (s *Scraper) ChurchRegister(ctx context.Context, urls ...matricula.URL) <-chan ImageResult {
+func (s *Scraper) ChurchRegister(ctx context.Context, urls ...URL) <-chan ImageResult {
 	resultChan := make(chan ImageResult, 128)
 
 	go func() {
@@ -72,7 +71,7 @@ func (s *Scraper) ChurchRegister(ctx context.Context, urls ...matricula.URL) <-c
 			name := r.Ctx.Get("name")
 			max := r.Ctx.GetAny("max").(int)
 			current := r.Ctx.GetAny("current").(int)
-			requestURL := r.Ctx.GetAny("church-register").(matricula.URL)
+			requestURL := r.Ctx.GetAny("church-register").(URL)
 			url := r.Request.URL
 
 			resultChan <- ImageResult{

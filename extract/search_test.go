@@ -5,9 +5,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/lsg551/matricula-online/pkg/matricula/types"
-
 	"github.com/PuerkitoBio/goquery"
+	"github.com/lsg551/matricula-online/types"
 )
 
 var mockSearch = "testdata/search.html"

@@ -4,7 +4,7 @@ import (
 	"net/url"
 	"testing"
 
-	"github.com/lsg551/matricula-online/pkg/matricula/types"
+	"github.com/lsg551/matricula-online/types"
 )
 
 var pos = []string{

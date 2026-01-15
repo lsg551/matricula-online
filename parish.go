@@ -1,12 +1,12 @@
-package scraper
+package matricula
 
 import (
 	"context"
 	"errors"
 	"fmt"
 
-	"github.com/lsg551/matricula-online/pkg/matricula/extract"
-	"github.com/lsg551/matricula-online/pkg/matricula/types"
+	"github.com/lsg551/matricula-online/extract"
+	"github.com/lsg551/matricula-online/types"
 
 	"github.com/gocolly/colly/v2"
 )
@@ -17,7 +17,7 @@ import (
 // the above mentioned
 
 // Parish scrapes a parish page by its URL and returns the parish metadata,
-// its church registers, its coordinates etc. (see [types.Parish] for details).
+// its church registers, its coordinates etc. (see [Parish] for details).
 // Example: https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/
 func (s *Scraper) Parish(ctx context.Context, url string) (*types.Parish, error) {
 	c := colly.NewCollector(colly.StdlibContext(ctx))

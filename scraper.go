@@ -1,10 +1,10 @@
-package scraper
+package matricula
 
 import (
 	"log/slog"
 )
 
-type Options struct {
+type ScraperOptions struct {
 	Logger *slog.Logger
 }
 
@@ -12,7 +12,7 @@ type Scraper struct {
 	log *slog.Logger
 }
 
-func New(options *Options) *Scraper {
+func NewScraper(options *ScraperOptions) *Scraper {
 	var logger *slog.Logger
 	if options != nil && options.Logger != nil {
 		logger = options.Logger

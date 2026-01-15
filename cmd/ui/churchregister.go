@@ -4,8 +4,7 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/lsg551/matricula-online/pkg/matricula"
-	"github.com/lsg551/matricula-online/pkg/matricula/scraper"
+	"github.com/lsg551/matricula-online"
 
 	"github.com/charmbracelet/bubbles/progress"
 	"github.com/charmbracelet/bubbles/spinner"
@@ -23,7 +22,7 @@ type churchRegisterDownload struct {
 	Downloaded    int
 	Failed        int
 	BytesReceived int64
-	// true if [scraper.ErrNoSourceURLs] was encountered, then Failed == Total
+	// true if [matricula.ErrNoSourceURLs] was encountered, then Failed == Total
 	Unrecoverable bool
 }
 
@@ -40,7 +39,7 @@ type downloadState struct {
 	churchRegister map[matricula.URL]churchRegisterDownload
 }
 
-func (s *downloadState) Upate(img scraper.ImageResult) {
+func (s *downloadState) Upate(img matricula.ImageResult) {
 	state, ok := s.churchRegister[img.RequestURL]
 	if !ok {
 		state = churchRegisterDownload{
@@ -50,10 +49,10 @@ func (s *downloadState) Upate(img scraper.ImageResult) {
 		s.total += img.Max
 	}
 	if img.Err != nil {
-		// NOTE: it's not possible that [scraper.ImageResult] ran into
-		// [scraper.ErrNoSourceURLs] but also has already scraped something;
+		// NOTE: it's not possible that [matricula.ImageResult] ran into
+		// [matricula.ErrNoSourceURLs] but also has already scraped something;
 		// a mismatch is therefore not possible...
-		if errors.Is(img.Err, scraper.ErrNoSourceURLs) {
+		if errors.Is(img.Err, matricula.ErrNoSourceURLs) {
 			state.Unrecoverable = true
 			state.Failed = state.Total
 		} else {
@@ -131,7 +130,7 @@ func (m *ChurchRegisterModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	case DoneSignal:
 		m.done = true
 		return m, tea.Quit
-	case scraper.ImageResult:
+	case matricula.ImageResult:
 		m.state.Upate(msg)
 		state, _ := m.state.churchRegister[msg.RequestURL]
 		hasCompleted := state.Downloaded+state.Failed == state.Total // has finished with this update?

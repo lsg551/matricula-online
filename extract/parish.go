@@ -11,7 +11,7 @@ import (
 	"net/url"
 	"regexp"
 
-	"github.com/lsg551/matricula-online/pkg/matricula/types"
+	"github.com/lsg551/matricula-online/types"
 
 	"github.com/PuerkitoBio/goquery"
 )
@@ -87,7 +87,7 @@ func ExternalRef(page *goquery.Selection) (string, error) {
 var ErrNoChurchRegisters = errors.New("no church registers table found")
 
 // ChurchRegisters extracts the church registers table from a parish page,
-// parses the rows and returns a slice of [types.ChurchRegister] structs.
+// parses the rows and returns a slice of [matricula.ChurchRegister] structs.
 // If the page does not contain a church registers table, it returns
 // [ErrNoChurchRegisters]. Try to extract an external reference instead
 // via [ExternalRef] in that case. If any other error occurs, it is returned
@@ -185,9 +185,9 @@ func ParishDescription(page *goquery.Selection) (string, error) {
 // the data from [ParishDescription] and [Coordinates].
 //
 // Notes:
-//   - This function does NOT set URL for [types.ParishMetadata], as it does
+//   - This function does NOT set URL for [matricula.ParishMetadata], as it does
 //     not have access to the HTTP request.
-//   - It also does NOT set IsReferenceOnly for [types.ParishMetadata], as this
+//   - It also does NOT set IsReferenceOnly for [matricula.ParishMetadata], as this
 //     must be checked externally through [ChurchRegisters]. [ExternalRef] will
 //     then try to extract the external reference URL if needed.
 func ParishMetadata(page *goquery.Selection) (types.ParishMetadata, error) {

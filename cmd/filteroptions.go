@@ -5,8 +5,8 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/util"
-	"github.com/lsg551/matricula-online/pkg/matricula/extract"
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/urfave/cli/v3"
