@@ -44,7 +44,7 @@ var cmd = &cli.Command{
 func versionPrinter(cmd *cli.Command) {
 	var build string
 
-	date, err := time.Parse(time.RFC3339, config.Date)
+	date, err := time.Parse(time.RFC3339, config.BuildDate)
 	if err != nil {
 		build = "parsing error"
 		fmt.Printf("failed to parse build date: %v", err)
@@ -55,7 +55,7 @@ func versionPrinter(cmd *cli.Command) {
 	fmt.Printf(
 		"matricula %s (rev %s, built %s)\n",
 		cmd.Root().Version,
-		config.Commit,
+		config.Revision,
 		build,
 	)
 }
