@@ -9,8 +9,8 @@ import (
 	"path/filepath"
 
 	"github.com/lsg551/matricula-online"
-	"github.com/lsg551/matricula-online/cmd/ui"
 	"github.com/lsg551/matricula-online/internal/exit"
+	"github.com/lsg551/matricula-online/internal/ui"
 
 	tea "github.com/charmbracelet/bubbletea"
 	"github.com/urfave/cli/v3"
