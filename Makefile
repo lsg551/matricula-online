@@ -1,7 +1,7 @@
 VERSION = $(shell git describe --tags --abbrev=0 2> /dev/null || echo "n/a")
 COMMIT = $(shell git rev-parse --short HEAD)
 DATE = $(shell date -u +'%Y-%m-%dT%H:%M:%SZ')
-LDFLAGS = -ldflags "-X 'matricula-online/internal/config.Version=$(VERSION)' -X 'matricula-online/internal/config.Commit=$(COMMIT)' -X 'matricula-online/internal/config.Date=$(DATE)'"
+LDFLAGS = -ldflags "-X 'github.com/lsg551/matricula-online/internal/config.Version=$(VERSION)' -X 'github.com/lsg551/matricula-online/internal/config.Revision=$(COMMIT)' -X 'github.com/lsg551/matricula-online/internal/config.BuildDate=$(DATE)'"
 
 
 help:	## Show this help and exit.
