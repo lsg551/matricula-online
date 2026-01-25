@@ -1,15 +1,7 @@
 # matricula-online
 
-Inofficial CLI & scraper for [data.matricula-online.eu](https://data.matricula-online.eu).
-
-## Features
-
-- [ ] Download church registers (=images) from Matricula Online
-- [ ] Download metadata for available parishes and their church registers
-- [ ] Full Windows support
-- [ ] Use the dedicated `backup` command to create a full backup of all
-        available data, including automated sync tasks
-- [ ] Integrations for sites not hosted on Matricula Online directly
+Scraper for [data.matricula-online.eu](https://data.matricula-online.eu). Can
+be used as a command line application as well as a Go library.
 
 ## Installation
 

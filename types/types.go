@@ -1,4 +1,5 @@
-// Package types defines central data types used
+// Package types declares common and shared types. This mostly includes
+// typed representations of data that is scraped from Matricula Online.
 package types
 
 // ChurchRegister represents a single church register as listed

@@ -14,14 +14,19 @@ var pos = []string{
 }
 
 func TestIsChurchRegister(t *testing.T) {
-	for _, u := range pos {
-		url, err := NewURL(u)
+	for _, input := range pos {
+		u, err := NewURL(input)
 		if err != nil {
-			t.Errorf("expected %v to be a valid Matricula URL, got error: %v", u, err)
+			t.Errorf("expected %v to be a valid Matricula URL, got error: %v", input, err)
 			continue
 		}
-		if !url.IsChurchRegister() {
-			t.Errorf("expected %v to be a parish register URL", u)
+		r, err := u.Resource()
+		if err != nil {
+			t.Errorf("could not get resource for URL %v: %v", input, err)
+			continue
+		}
+		if r != UrlResourceRegister {
+			t.Errorf("expected %v to be a parish register URL", input)
 		}
 	}
 }
@@ -48,7 +53,7 @@ func eqParams(a, b url.Values) bool {
 	return true
 }
 
-// TestSeaerchURL tests the [NewSearchURL] function and its options.
+// TestSeaerchURL tests the [NewSearch] function and its options.
 func TestSearchURL(t *testing.T) {
 
 	// NOTE: this test is obviously not tolerant against position changes of
@@ -60,28 +65,28 @@ func TestSearchURL(t *testing.T) {
 	}{
 		{
 			options:  nil,
-			expected: SEARCH_URL,
+			expected: searchUrl,
 		},
 		{
 			options:  []types.SearchOptions{types.WithPlace("Aachen")},
-			expected: SEARCH_URL + "?place=Aachen",
+			expected: searchUrl + "?place=Aachen",
 		},
 		{
 			options:  []types.SearchOptions{types.WithDiocese(4)},
-			expected: SEARCH_URL + "?diocese=4",
+			expected: searchUrl + "?diocese=4",
 		},
 		{
 			options:  []types.SearchOptions{types.WithDateFilter([2]int{1800, 1900})},
-			expected: SEARCH_URL + "?date_filter=on&date_range=1800%2C1900",
+			expected: searchUrl + "?date_filter=on&date_range=1800%2C1900",
 		},
 		{
 			options:  []types.SearchOptions{types.WithPlace("Aachen"), types.WithDiocese(4), types.WithDateFilter([2]int{1800, 1900})},
-			expected: SEARCH_URL + "?place=Aachen&diocese=4&date_filter=on&date_range=1800%2C1900",
+			expected: searchUrl + "?place=Aachen&diocese=4&date_filter=on&date_range=1800%2C1900",
 		},
 	}
 
 	for _, test := range tests {
-		result := NewSearchURL(test.options...)
+		result := NewSearch(test.options...)
 		resultUrl, err := url.Parse(result)
 		if err != nil {
 			t.Fatalf("could not parse generated URL %q: %v", result, err)
@@ -105,25 +110,26 @@ func TestSearchURL(t *testing.T) {
 func TestParts(t *testing.T) {
 	u, err := NewURL("https://data.matricula-online.eu/en/deutschland/eichstaett/batzhausen/1-01/?pg=1")
 	if err != nil {
-		t.Fatalf("could not parse URL: %v", err)
+		t.Fatalf("parse url: %v", err)
 	}
-	parts := u.Parts()
-	if parts.locale != "en" {
-		t.Errorf("expected locale 'en', got %q", parts.locale)
+	parts, err := u.Parts()
+	if err != nil {
+		t.Fatalf("extract parts: %v", err)
 	}
-	if parts.country != "deutschland" {
-		t.Errorf("expected country 'deutschland', got %q", parts.country)
+
+	if parts.Locale != "en" {
+		t.Errorf("expected locale 'en', got %q", parts.Locale)
 	}
-	if parts.diocese != "eichstaett" {
-		t.Errorf("expected diocese 'eichstaett', got %q", parts.diocese)
+	if parts.Country != "deutschland" {
+		t.Errorf("expected country 'deutschland', got %q", parts.Country)
 	}
-	if parts.parish != "batzhausen" {
-		t.Errorf("expected parish 'batzhausen', got %q", parts.parish)
+	if parts.Diocese != "eichstaett" {
+		t.Errorf("expected diocese 'eichstaett', got %q", parts.Diocese)
 	}
-	if parts.churchRegister != "1-01" {
-		t.Errorf("expected church register '1-01', got %q", parts.churchRegister)
+	if parts.Parish != "batzhausen" {
+		t.Errorf("expected parish 'batzhausen', got %q", parts.Parish)
 	}
-	if parts.churchRegisterPage != "1" {
-		t.Errorf("expected church register page '1', got %q", parts.churchRegisterPage)
+	if parts.Register != "1-01" {
+		t.Errorf("expected church register '1-01', got %q", parts.Register)
 	}
 }

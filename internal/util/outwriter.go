@@ -11,7 +11,7 @@ func OutWriter(path string) (io.Writer, error) {
 	if path == "-" {
 		return io.Writer(os.Stdout), nil
 	}
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0644)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_RDWR|os.O_APPEND, 0o644)
 	if err != nil {
 		return nil, err
 	}

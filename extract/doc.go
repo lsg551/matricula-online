@@ -1,6 +1,9 @@
-// Package extract provides functions to extract and process data from scraped
-// HTML for Matricula Online.
+// Package extract provides functions to process and extract data from scraped
+// HTML pages.
 //
-// The functions do not scrape the data themselves, but only parse HTML and
-// extract the relevant information.
+// These functions do not scrape the HTML themselves, but parse it and extract
+// the relevant information.
+//
+// Users usually do not need to call these functions directly, but are exposed
+// nonetheless for advanced use cases.
 package extract

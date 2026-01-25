@@ -3,29 +3,57 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
 
+	"github.com/lmittmann/tint"
 	"github.com/lsg551/matricula-online/internal/config"
+	"github.com/mattn/go-isatty"
 
 	"github.com/urfave/cli/v3"
 )
 
-// stopFuncKey is a context key type to avoid collisions
 type stopFuncKey struct{}
+type loggerCtxKey struct{}
+
+func defaultLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
+	return slog.New(
+		tint.NewHandler(w, &tint.Options{
+			NoColor: !color,
+			ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+				if a.Value.Kind() == slog.KindAny {
+					if _, ok := a.Value.Any().(error); ok {
+						return tint.Attr(9, a)
+					}
+				}
+				return a
+			},
+			Level: level,
+		}),
+	)
+}
 
 var cmd = &cli.Command{
-	Name:        "matricula",
-	Usage:       "download data from data.matricula-online.eu",
-	Version:     config.Version,
-	Commands:    []*cli.Command{getCmd, listCmd},
-	HideVersion: true,
+	Name:     "matricula",
+	Usage:    "download data from data.matricula-online.eu",
+	Version:  config.Version,
+	Commands: []*cli.Command{getCmd, listCmd},
 	Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
 		// NOTE: os.Interrupt == syscall.SIGINT (but cross-platform)
 		sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
-		return context.WithValue(sigCtx, stopFuncKey{}, stop), nil
+		ctx = context.WithValue(sigCtx, stopFuncKey{}, stop)
+
+		if cmd.Bool("debug") {
+			w := os.Stderr
+			logger := defaultLogger(w, slog.LevelDebug, isatty.IsTerminal(w.Fd()))
+			ctx = context.WithValue(ctx, loggerCtxKey{}, logger)
+		}
+
+		return ctx, nil
 	},
 	After: func(ctx context.Context, cmd *cli.Command) error {
 		// call the stop func returned by signal.NotifyContext to clean up
@@ -38,24 +66,40 @@ var cmd = &cli.Command{
 		}
 		return nil
 	},
+	Flags: []cli.Flag{
+		&cli.BoolFlag{
+			Name:  "debug",
+			Usage: "Prints log message with severity DEBUG",
+			Value: false,
+		},
+	},
 }
 
-// versionPrinter is a custom version printer for the CLI application.
+// versionPrinter is a custom version printer for the --version flag.
 func versionPrinter(cmd *cli.Command) {
-	var build string
+	var buildDateStr string
 
-	date, err := time.Parse(time.RFC3339, config.BuildDate)
-	if err != nil {
-		build = "parsing error"
-		fmt.Printf("failed to parse build date: %v", err)
+	if date, err := time.Parse(time.RFC3339, config.BuildDate); err != nil {
+		buildDateStr = "n/a"
 	} else {
-		build = date.Format("2006-01-02 15:04:05 MST")
+		buildDateStr = date.Format("2006-01-02 15:04:05 MST")
 	}
 
 	fmt.Printf(
 		"matricula %s (rev %s, built %s)\n",
 		cmd.Root().Version,
 		config.Revision,
-		build,
+		buildDateStr,
 	)
+}
+
+// loggerFromCtx retrieves a logger from the context, if available.
+// If no logger is found, it returns a [slog.DiscardHandler].
+func loggerFromCtx(ctx context.Context) *slog.Logger {
+	if v := ctx.Value(loggerCtxKey{}); v != nil {
+		if logger, ok := v.(*slog.Logger); ok {
+			return logger
+		}
+	}
+	return slog.New(slog.DiscardHandler)
 }

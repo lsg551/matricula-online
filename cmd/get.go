@@ -1,97 +1,175 @@
 package main
 
 import (
-	"bufio"
 	"context"
 	"errors"
 	"fmt"
+	"net/url"
 	"os"
 	"path/filepath"
+	"sync/atomic"
+	"time"
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/ui"
-
-	tea "github.com/charmbracelet/bubbletea"
+	"github.com/lsg551/matricula-online/internal/util"
+	"github.com/schollz/progressbar/v3"
 	"github.com/urfave/cli/v3"
 )
 
 var getCmd = &cli.Command{
 	Name:  "get",
-	Usage: "download church registers",
-	Description: `Download scanned church registers as image files. Either provide the URL of a
-church register as an argument or use '-' to read multiple URLs from STDIN
-(one URL per line).`,
+	Usage: "download a church register",
+	Description: `Download one or more church registers as images. Provide the URL of a church
+register as an argument or leave empty to read multiple urls from STDIN (new-
+line separated).`,
 	Action: get,
 	Arguments: []cli.Argument{
-		&cli.StringArg{
+		&cli.StringArg{ // TODO: make this StringArgs (slice)?
 			Name:      "url",
 			UsageText: "url of a church register",
+			Value:     "",
 		},
 	},
 	Flags: []cli.Flag{
 		&cli.StringFlag{
 			Name:      "output",
 			Aliases:   []string{"o"},
-			Usage:     "directory to save downloaded files to",
-			Value:     ".",
+			Usage:     "directory to save downloaded files in",
+			Required:  false,
 			TakesFile: true,
 			Validator: func(s string) error {
 				if s == "" {
-					return cli.Exit("'output' empty, expected directory", 1)
+					// accept empty values => set default later
+					return nil
 				}
 				if info, err := os.Stat(s); err != nil {
 					if errors.Is(err, os.ErrNotExist) {
-						return cli.Exit(fmt.Errorf("%q does not exist", s), 1)
+						return cli.Exit(fmt.Errorf("path does not exist: %s", s), 1)
 					}
-					return cli.Exit(fmt.Errorf("cannot access %q: %w", s, err), 1)
+					return cli.Exit(fmt.Errorf("stat %q: %w", s, err), 1)
 				} else if !info.IsDir() {
-					return cli.Exit(fmt.Errorf("%q is not a directory", s), 1)
+					return cli.Exit(fmt.Errorf("not a directory: %s", s), 1)
 				}
 				return nil
 			},
 		},
-		// &cli.IntSliceFlag{
-		// 	Name:    "pages",
-		// 	Aliases: []string{"p"},
-		// 	Usage:   "only download specified page numbers",
-		// 	Validator: func(v []int) error {
-		// 		for _, i := range v {
-		// 			if i < 1 {
-		// 				return fmt.Errorf("page numbers must be >= 1")
-		// 			}
-		// 		}
-		// 		return nil
-		// 	},
-		// },
-		// &cli.StringFlag{
-		// 	Name:  "structure",
-		// 	Usage: "how the output directory should be structured; available ",
-		// 	Value: defaults.FlatOutDir.String(),
-		// 	Validator: func(s string) error {
-		// 		if s == "" {
-		// 			return cli.Exit(fmt.Errorf("output directory structure cannot be empty"), 1)
-		// 		}
-		// 		if _, err := ParseOutDirStructure(s); err != nil {
-		// 			return cli.Exit(err, 1)
-		// 		}
-		// 		return nil
-		// 	},
-		// },
 	},
 }
 
-// validateURL is a convenience function to validate that the provided URL
-// is a valid church register URL.
-func validateURL(url string) (matricula.URL, error) {
+// validateUrl checks that the url is valid and if of resource type t.
+func validateUrl(url string, t matricula.UrlResource) (matricula.URL, error) {
 	u, err := matricula.NewURL(url)
-	var zero matricula.URL
 	if err != nil {
-		return zero, err
+		return matricula.URL{}, err
 	}
-	if !u.IsChurchRegister() {
-		return zero, fmt.Errorf("%v is not a valid church register URL", url)
+	if r, err := u.Resource(); err != nil {
+		return matricula.URL{}, err
+	} else if r != t {
+		return matricula.URL{}, fmt.Errorf("url not a %s: %s", t.String(), url)
 	}
 	return u, nil
+}
+
+// readInput reads either from the provided argument or from STDIN if the
+// argument is empty. It returns a slice of validated church register URLs.
+// If any URL is invalid, an error is returned.
+func readInput(arg string) ([]matricula.URL, error) {
+	var args []string
+	if arg == "" {
+		urls, err := util.StdinLines()
+		if err != nil {
+			return nil, err
+		}
+		args = urls
+	} else {
+		args = []string{arg}
+	}
+
+	var urls []matricula.URL
+	for _, raw := range args {
+		u, err := validateUrl(raw, matricula.UrlResourceRegister)
+		if err != nil {
+			return nil, err
+		}
+		urls = append(urls, u)
+	}
+
+	return urls, nil
+}
+
+// designatedOutputDir determines the output directory (minus the filename) for
+// the given image. It uses the church register's url hierarchy to create a
+// suitable directory structure in the current working directory.
+func designatedOutputDir(churchRegister matricula.URL) (string, error) {
+	segments, err := churchRegister.Parts()
+	if err != nil {
+		return "", err
+	}
+	outdir := filepath.Join(".", segments.Country, segments.Diocese, segments.Parish, segments.Register)
+	return outdir, nil
+}
+
+// designatedFilename determines the filename for the given image.
+//
+// Heuristic:
+//  1. Use the image's URL if it includes a filename
+//  2. Use the Content-Disposition header if it includes a filename
+//  3. Use the image's title if available
+//  4. Fallback to hash + Content-Type extension
+func designatedFilename(
+	result *matricula.Image,
+) (string, error) {
+
+	imgUrl, err := url.Parse(result.Url)
+	if err != nil {
+		return "", fmt.Errorf("parse url %q: %v", result.Url, err)
+	}
+
+	u, err := util.UrlFilename(*imgUrl)
+	if err != nil {
+		return "", fmt.Errorf("extract filename from url %q: %v", result.Url, err)
+	}
+
+	// TODO: implement other heuristics
+
+	return u, nil
+
+}
+
+func designatedPath(
+	churchRegister matricula.URL,
+	result *matricula.Image,
+	userPreference string, // potentially empty flag
+) (string, error) {
+	var outdir string
+	if userPreference != "" {
+		outdir = userPreference
+	} else {
+		o, err := designatedOutputDir(churchRegister)
+		if err != nil {
+			return "", fmt.Errorf("determine output dir: %w", err)
+		}
+		outdir = o
+	}
+	if err := os.MkdirAll(outdir, 0o755); err != nil {
+		return "", fmt.Errorf("create directory %q: %v", outdir, err)
+	}
+	filename, err := designatedFilename(result)
+	if err != nil {
+		return "", fmt.Errorf("determine filename: %w", err)
+	}
+	path := filepath.Join(outdir, filename)
+	return path, nil
+}
+
+type imageDownloadStats struct {
+	start     time.Time     // time of first request
+	stop      time.Time     // time of last completed request
+	requested atomic.Uint64 // number of requested images
+	succeeded atomic.Uint64 // number of successfully downloaded images
+	failed    atomic.Uint64 // number of failed downloads
+	bytes     atomic.Uint64 // total bytes downloaded
 }
 
 // get is a subcommand that scrapes a church register page by its URL.
@@ -100,113 +178,96 @@ func validateURL(url string) (matricula.URL, error) {
 func get(ctx context.Context, cmd *cli.Command) error {
 	var (
 		url = cmd.StringArg("url")
-		out = cmd.String("out")
+		out = cmd.String("output")
 		// pages = cmd.IntArgs("pages")
+		logger = loggerFromCtx(ctx)
 	)
 
-	var urls []matricula.URL
-
-	// read from STDIN and/or evaluate URLs
-	if url == "-" {
-		scanner := bufio.NewScanner(os.Stdin)
-		for scanner.Scan() {
-			if u, err := validateURL(scanner.Text()); err != nil {
-				return cli.Exit(err, 1)
-			} else {
-				urls = append(urls, u)
-			}
-		}
-		if err := scanner.Err(); err != nil {
-			return err
-		}
-	} else {
-		if u, err := validateURL(url); err != nil {
-			return cli.Exit(err, 1)
-		} else {
-			urls = append(urls, u)
-		}
+	urls, err := readInput(url)
+	if err != nil {
+		return cli.Exit(fmt.Errorf("parse input: %w", err), 1)
 	}
 
-	// replace default with
-	if out == "." {
+	total := len(urls)
+	s := matricula.NewScraper(&matricula.ScraperOptions{
+		Logger: logger,
+	})
 
+	stats := &imageDownloadStats{
+		start: time.Now(),
 	}
 
-	// --- start scraping ---
+	for idx, register := range urls {
 
-	// NOTE: The TUI is built on charmbracelet's bubbletea, which relies on
-	// the ELM architecture. The implementation dictates that any I/O method
-	// must run inside [tea.Cmd] methods. These run concurrently as goroutines
-	// in bubbletea's own "runtime" – but still need to be wrapped here to be
-	// compatible with the API.
-	//
-	// I definitely do not want to implement everything after bubbletea's UI
-	// rendering method. I would prefer to decouple these two parts. The idea
-	// is to, against charmbracelet's recommendation, use these [tea.Cmd] methods
-	// solely as consumers, which read a buffer of new messages, created by the
-	// independent scraping goroutine(s).
-	//
-	// I.e., the scraper runs, this method (get) reads from the channel to a
-	// buffer of messages for the TUI, and whenever the bubbletea runtime likes
-	// to update, it can consume these messages and update the TUI accordingly.
-	//
-	// The drawback is that the TUI – in theory – looses its responsiveness, as
-	// it wouldn't be updated based on progress, but dependent on when bubbletea's
-	// runtime decides to invoke these methods.
-
-	var msgBuf = make(chan matricula.ImageResult, 128)
-
-	// implements [tea.Cmd] – although not as intended by bubbletea
-	msgBufConsumer := func() tea.Msg {
-		// TODO: pass more than one message at a time?
-		val, ok := <-msgBuf
-		if !ok {
-			return ui.DoneSignal{}
+		sources, err := s.ChurchRegisterSources(ctx, register)
+		if err != nil {
+			fmt.Fprintf(os.Stderr, "fetch sourcea urls for %q: %v\n", register.String(), err)
+			continue
 		}
-		return val
-	}
+		totalReqs := len(sources)
+		stats.requested.Add(uint64(totalReqs))
 
-	s := matricula.NewScraper(&matricula.ScraperOptions{})
+		fmt.Printf("[%d/%d] Downloading %s\n", idx+1, total, register.String())
+		bar := progressbar.Default(int64(totalReqs), "downloading")
 
-	go func() {
-		defer close(msgBuf)
+		imagesCh, errCh := s.ChurchRegisterImages(ctx, sources)
 
-		for img := range s.ChurchRegister(ctx, urls...) {
-
-			// feed the TUI for its own handling
-			msgBuf <- img
-
-			// and then just take care of logging errors (to the logfile)
-			// and actually writing the files to disk
-
-			// no source URLs => fatal error for this church register
-			if img.Err != nil && errors.Is(img.Err, matricula.ErrNoSourceURLs) {
-				fmt.Fprintf(os.Stderr, "Fatal error downloading church register: %v\n", img.Err)
-				continue
+		for {
+			if imagesCh == nil && errCh == nil {
+				break
 			}
 
-			// (likely) non-fatal error for this specific image
-			if img.Err != nil && !errors.Is(img.Err, matricula.ErrNoSourceURLs) {
-				fmt.Fprintf(os.Stderr, "Error downloading image %q: %v\n", img.Name, img.Err)
-				continue
-			}
+			select {
+			case <-ctx.Done():
+				return ctx.Err()
 
-			filename := img.Name + ".jpg"
-			path := filepath.Join(out, filename)
-			if err := os.WriteFile(path, img.Data, 0o644); err != nil {
-				fmt.Fprintf(os.Stderr, "Error writing image %q to disk: %v\n", img.SourceURL, err)
+			case img, ok := <-imagesCh:
+				if !ok {
+					imagesCh = nil
+					continue
+				}
+				path, err := designatedPath(register, &img, out)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
+					continue
+				}
+				f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o644)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "open file %q: %v\n", path, err)
+					continue
+				}
+				defer f.Close()
+				b, err := f.Write(img.Data)
+				if err != nil {
+					fmt.Fprintf(os.Stderr, "write file %q: %v\n", path, err)
+					continue
+				}
+				bar.Add(1)
+				stats.succeeded.Add(1)
+				stats.bytes.Add(uint64(b))
+
+			case err, ok := <-errCh:
+				if !ok {
+					errCh = nil
+					continue
+				}
+				stats.failed.Add(1)
+				fmt.Fprintf(os.Stderr, "download image %q: %v\n", err.Url, err.Err)
 			}
 		}
-	}()
 
-	tui := ui.NewChurchRegisterModel(urls, msgBufConsumer)
-	program := tea.NewProgram(tui)
-	if _, err := program.Run(); err != nil {
-		return cli.Exit(fmt.Errorf("TUI error: %w", err), 1)
+		bar.Exit()
+		fmt.Println()
 	}
 
-	// TODO: if the TUI exits early, cancel the scraping
-	ctx.Done()
+	stats.stop = time.Now()
+
+	fmt.Printf("\nDownload of %d church registers completed.\n", total)
+	fmt.Printf("  Images requested: %d\n", stats.requested.Load())
+	fmt.Printf("  Images succeeded: %d\n", stats.succeeded.Load())
+	fmt.Printf("  Images failed:    %d\n", stats.failed.Load())
+	fmt.Printf("  Bytes downloaded: %s\n", ui.HumanBytes(stats.bytes.Load()))
+	fmt.Printf("  Time taken:       %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
 
 	return nil
 }

@@ -3,128 +3,169 @@ package matricula
 import (
 	"fmt"
 
-	"github.com/lsg551/matricula-online/types"
-
 	"net/url"
 	"strings"
+
+	"github.com/lsg551/matricula-online/types"
 )
-
-const HOST = "data.matricula-online.eu"
-
-type URLLevel int
 
 const (
-	ParishLevel = iota
-	ChurchRegisterLevel
+	host      = "data.matricula-online.eu"
+	searchUrl = "https://data.matricula-online.eu/en/suchen/"
 )
 
-// Example:
-// https://data.matricula-online.eu/en/deutschland/eichstaett/batzhausen/1-01/?pg=1.
-type URLParts struct {
-	locale             string // e.g. "en"
-	country            string // e.g. "deutschland"
-	diocese            string // e.g. "eichstaett"
-	parish             string // e.g. "batzhausen"
-	churchRegister     string // e.g. "1-01", may be empty
-	churchRegisterPage string // e.g. "1" (from `?pg=1`), may be empty
+var (
+	// ErrInvalidURL is returned when a URL is not a valid Matricula Online URL.
+	ErrInvalidURL = fmt.Errorf("invalid Matricula Online URL")
+	// ErrUnknownResource is returned when the resource level of a URL cannot
+	// be determined.
+	ErrUnknownResource = fmt.Errorf("undetermined resource level")
+)
+
+// UrlResource denotes the level of the resource hierarchy in a Matricula [URL].
+//
+// The hierarchy is as follows: [UrlResourceRegister] > [UrlResourceParish],
+// meaning URLs with the [ResearchParish] level are below those with the
+// [UrlResourceRegister] level.
+type UrlResource int
+
+const (
+	// UrlResourceParish is the resource level of URLs pointing to a parish's
+	// homepage, listing all available church registers.
+	UrlResourceParish UrlResource = iota
+	// UrlResourceRegister is the resource level of URLs pointing to a specific
+	// church register, optionally with a page number.
+	UrlResourceRegister
+)
+
+func (r UrlResource) String() string {
+	switch r {
+	case UrlResourceParish:
+		return "parish"
+	case UrlResourceRegister:
+		return "church register"
+	default:
+		return "unknown"
+	}
 }
 
-// URL is a utility to parse and validate Matricula URLs. Specifically, to
-// deduce whether certain strings are semantically valid Matricula URLs, i.e.
-// of certain types such as URLs pointing to church registers.
+// UrlParts are the components of a Matricula [URL].
+// Not all [URL]s will have all parts set, depending on the [UrlResource] level.
+type UrlParts struct {
+	Locale   string // ISO 639-1 language code, e.g. "en"
+	Country  string // e.g. "deutschland"
+	Diocese  string // Diocese or broader region, e.g. "eichstaett"
+	Parish   string // Parish or archive, e.g. "batzhausen"
+	Register string // Church register ID, e.g. "1-01"
+}
+
+// URL parses and validates Matricula URLs. It allows to extract structured
+// information from each URL string.
 //
-// WARNING: This does not validate whether the URL actually points to a valid
-// resource. Instead, this method works lexically, so a lot of false positives
-// are possible.
+// Note that this does not validate whether the URL actually points to a valid
+// resource. Instead, this method works lexically, false positives are possible.
 type URL struct {
 	raw    string
 	parsed url.URL
 }
 
-// String returns the original raw URL string.
-func (u URL) String() string { return u.raw }
-
-// NewURL parses and validates a Matricula [URL].
-// It returns an error if the URL is invalid or not a Matricula URL.
-func NewURL(value string) (URL, error) {
-	parsed, err := url.Parse(value)
+// NewURL parses and validates a Matricula [URL]. If the URL is not valid,
+// [ErrInvalidURL] is returned.
+//
+// Note that the URL is only validated superficially up to the host name.
+// To further validate the URL for specific use cases, use the [UrlResource]
+// and [UrlParts] methods.
+func NewURL(u string) (URL, error) {
 	var zero URL
+
+	parsed, err := url.Parse(u)
 	if err != nil {
-		return zero, fmt.Errorf("failed to parse %v as Matricula URL : %w", value, err)
+		return zero, ErrInvalidURL
 	}
-	if parsed.Host != HOST {
-		return zero, fmt.Errorf("invalid host %q, expected %q", parsed.Host, HOST)
+	if parsed.Host != host {
+		return zero, ErrInvalidURL
 	}
+
 	return URL{
-		raw:    value,
+		raw:    u,
 		parsed: *parsed,
 	}, nil
 }
 
-// IsChurchRegister returns true if the URL is a valid church register URL.
-//
-// Example of a church register URL:
-// https://data.matricula-online.eu/en/deutschland/eichstaett/batzhausen/1-01/?pg=1.
-// Such URLs follow the pattern:
-//
-//	"https://data.matricula-online.eu/<lang>/<country>/<diocese>/<parish>/<register>/?pg=<page>"
-//
-// However, the URL parameter `pg` is optional and may be omitted.
-func (u URL) IsChurchRegister() bool {
+// String returns the original URL string.
+func (u URL) String() string { return u.raw }
+
+// Resource determines the resource level of the url.
+func (u URL) Resource() (UrlResource, error) {
 	path := strings.Trim(u.parsed.Path, "/")
-	parts := strings.Split(path, "/")
-	return len(parts) == 5
+	segments := strings.Split(path, "/")
+	numSegments := len(segments)
+
+	if numSegments == 4 {
+		return UrlResourceParish, nil
+	} else if numSegments == 5 {
+		return UrlResourceRegister, nil
+	}
+
+	return -1, ErrUnknownResource
 }
 
-func (u URL) IsParish() bool {
+// Parts extracts the components of the url. Not all parts will be set,
+// depending on the [UrlResource] level.
+func (u URL) Parts() (UrlParts, error) {
 	path := strings.Trim(u.parsed.Path, "/")
-	parts := strings.Split(path, "/")
-	return len(parts) == 4
+	segments := strings.Split(path, "/")
+	numSegments := len(segments)
+
+	p := UrlParts{}
+
+	if numSegments > 0 {
+		p.Locale = segments[0]
+		if len(p.Locale) != 2 {
+			return p, ErrInvalidURL
+		}
+	}
+	if numSegments > 1 {
+		p.Country = segments[1]
+	}
+	if numSegments > 2 {
+		p.Diocese = segments[2]
+	}
+	if numSegments > 3 {
+		p.Parish = segments[3]
+	}
+	if numSegments > 4 {
+		p.Register = segments[4]
+	}
+
+	return p, nil
 }
 
-func (u URL) Parts() URLParts {
-	path := strings.Trim(u.parsed.Path, "/")
-	parts := strings.Split(path, "/")
-	var up URLParts
-	if len(parts) > 0 {
-		up.locale = parts[0]
+// PrettyName returns a human-readable name for the url.
+func (u URL) PrettyName() string {
+	level, err := u.Resource()
+	if err != nil {
+		return u.String()
 	}
-	if len(parts) > 1 {
-		up.country = parts[1]
+	parts, err := u.Parts()
+	if err != nil {
+		return u.String()
 	}
-	if len(parts) > 2 {
-		up.diocese = parts[2]
-	}
-	if len(parts) > 3 {
-		up.parish = parts[3]
-	}
-	if len(parts) > 4 {
-		up.churchRegister = parts[4]
-	}
-	q := u.parsed.Query()
-	up.churchRegisterPage = q.Get("pg")
-	return up
-}
 
-func (u URL) PrettyName(level URLLevel) string {
 	switch level {
-	case ParishLevel:
-		parts := u.Parts()
-		return fmt.Sprintf("%s", parts.parish)
-	case ChurchRegisterLevel:
-		parts := u.Parts()
-		return fmt.Sprintf("%s > %s", parts.parish, parts.churchRegister)
+	case UrlResourceParish:
+		return fmt.Sprintf("%s", parts.Parish)
+
+	case UrlResourceRegister:
+		return fmt.Sprintf("%s > %s", parts.Parish, parts.Register)
+
 	default:
 		return u.String()
 	}
 }
 
-const (
-	SEARCH_URL = "https://data.matricula-online.eu/en/suchen/"
-)
-
-func NewSearchURL(options ...types.SearchOptions) string {
-	u, _ := url.Parse(SEARCH_URL)
+func NewSearch(options ...types.SearchOptions) string {
+	u, _ := url.Parse(searchUrl)
 	q := u.Query()
 	for _, opt := range options {
 		if opt.Place != "" {

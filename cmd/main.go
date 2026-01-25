@@ -2,36 +2,15 @@ package main
 
 import (
 	"context"
-	"log/slog"
 	"os"
 
-	"github.com/lmittmann/tint"
-	"github.com/mattn/go-isatty"
 	"github.com/urfave/cli/v3"
 )
 
 func main() {
-	slog.SetLogLoggerLevel(slog.LevelDebug)
-	// write everything except actual data to stderr
-	w := os.Stderr
-
-	slog.New(
-		tint.NewHandler(w, &tint.Options{
-			NoColor: !isatty.IsTerminal(w.Fd()),
-			ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
-				if a.Value.Kind() == slog.KindAny {
-					if _, ok := a.Value.Any().(error); ok {
-						return tint.Attr(9, a)
-					}
-				}
-				return a
-			},
-		}),
-	)
-
 	// write everything to stderr except actual data
-	cmd.Writer = w
-	cmd.ErrWriter = w
+	cmd.Writer = os.Stderr
+	cmd.ErrWriter = os.Stderr
 
 	cli.VersionPrinter = versionPrinter // set custom version printer
 

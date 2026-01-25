@@ -44,5 +44,5 @@ func showDioceseIDs(ctx context.Context, cmd *cli.Command, val bool) error {
 		fmt.Printf("\t%3d\t%s\n", id, name)
 	}
 
-	return cli.Exit(nil, 0) // exit early
+	return nil
 }
