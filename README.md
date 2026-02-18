@@ -36,7 +36,7 @@ cd matricula-online
 
 # run the Makefile's build target to compile the
 # binary for your OS and architecture
-make build
+make
 
 # test the binary
 ./matricula --version

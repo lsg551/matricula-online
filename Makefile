@@ -3,10 +3,19 @@ COMMIT = $(shell git rev-parse --short HEAD)
 DATE = $(shell date -u +'%Y-%m-%dT%H:%M:%SZ')
 LDFLAGS = -ldflags "-X 'github.com/lsg551/matricula-online/internal/config.Version=$(VERSION)' -X 'github.com/lsg551/matricula-online/internal/config.Revision=$(COMMIT)' -X 'github.com/lsg551/matricula-online/internal/config.BuildDate=$(DATE)'"
 
+all: matricula
 
 help:	## Show this help and exit.
 	@egrep -h '\s##\s' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m  %-30s\033[0m %s\n", $$1, $$2}'
 
+# TODO: add production flags to LDFLAGS for optimised binary (e.g. -s -w)
+# TODO: add cross-compilation targets
+
 .PHONY: matricula
-matricula:	## Build matricula binary for the local OS/ARCH
+matricula:	## Build an optimised matricula binary for the local OS/ARCH
 	go build -o matricula $(LDFLAGS) ./cmd
+
+.PHONY: dev
+dev: 	## Build the development matricula binary for the local OS/ARCH
+	go build -o matricula $(LDFLAGS) ./cmd
+	
