@@ -16,7 +16,8 @@ var listCmd = &cli.Command{
 	Action: handleListCmd,
 	Usage:  "list church registers of a parish",
 	Description: `List all church registers available for the specified parish URL(s). Or leave
-empty to read from STDIN (separated by newline).
+empty to read from STDIN (separated by newline). Output is written to STDOUT by
+default unless --output is specified.
 	
 Example:
 	matricula list https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/

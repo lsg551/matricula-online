@@ -21,7 +21,8 @@ var findCmd = &cli.Command{
 	Usage:  "list parishes matching the search criteria",
 	Description: `Find parishes matching the search criteria, or just list all parishes known to
 Matricula Online if no search criteria is provided. This command scrapes the
-search results page at https://data.matricula-online.eu/en/suchen/.
+search results page at https://data.matricula-online.eu/en/suchen/. Output is
+written to STDOUT by default unless --output is specified.
 
 Example:
 	matricula find --place "Chemnitz" --year-end 1871
@@ -102,10 +103,10 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		select {
 		case <-ctx.Done():
 			if errors.Is(ctx.Err(), context.Canceled) {
-				fmt.Fprintf(os.Stderr, "operation canceled by user\n")
+				fmt.Fprintf(os.Stderr, "\noperation canceled by user\n")
 			}
 			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-				fmt.Fprintf(os.Stderr, "operation timed out\n")
+				fmt.Fprintf(os.Stderr, "\noperation timed out\n")
 			}
 			return nil // exit gracefully
 
