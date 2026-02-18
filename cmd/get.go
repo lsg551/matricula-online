@@ -44,48 +44,25 @@ Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
 			Name:        "output-dir",
 			Aliases:     []string{"o"},
 			Usage:       "output directory to save church registers to",
-			DefaultText: ".",
+			DefaultText: "./matricula-online",
 		},
 	},
 }
 
-// readInput reads either from the provided argument or from STDIN if the
-// argument is empty. It returns a slice of validated church register URLs.
-// If any URL is invalid, an error is returned.
-func readInput(arg string) ([]matricula.URL, error) {
-	var args []string
-	if arg == "" {
-		urls, err := util.StdinLines()
-		if err != nil {
-			return nil, err
-		}
-		args = urls
-	} else {
-		args = []string{arg}
-	}
-
-	var urls []matricula.URL
-	for _, raw := range args {
-		u, err := validateUrl(raw, matricula.UrlResourceRegister)
-		if err != nil {
-			return nil, err
-		}
-		urls = append(urls, u)
-	}
-
-	return urls, nil
-}
-
 // designatedOutputDir determines the output directory (minus the filename) for
 // the given image. It uses the church register's url hierarchy to create a
-// suitable directory structure in the current working directory.
-func designatedOutputDir(churchRegister matricula.URL) (string, error) {
+// suitable directory structure in the current working directory. If prefix is
+// provided, it is joined at the beginning of the path.
+func designatedOutputDir(churchRegister matricula.URL, prefix string) (string, error) {
 	segments, err := churchRegister.Parts()
 	if err != nil {
 		return "", err
 	}
-	outdir := filepath.Join(".", segments.Country, segments.Diocese, segments.Parish, segments.Register)
-	return outdir, nil
+	if prefix != "" {
+		return filepath.Join(".", prefix, segments.Country, segments.Diocese, segments.Parish, segments.Register), nil
+	} else {
+		return filepath.Join(".", segments.Country, segments.Diocese, segments.Parish, segments.Register), nil
+	}
 }
 
 // designatedFilename determines the filename for the given image.
@@ -124,7 +101,7 @@ func designatedPath(
 	if userPreference != "" {
 		outdir = userPreference
 	} else {
-		o, err := designatedOutputDir(churchRegister)
+		o, err := designatedOutputDir(churchRegister, "matricula-online")
 		if err != nil {
 			return "", fmt.Errorf("determine output dir: %w", err)
 		}
@@ -142,12 +119,28 @@ func designatedPath(
 }
 
 type imageDownloadStats struct {
+	total     uint64        // total number of images to download
 	start     time.Time     // time of first request
 	stop      time.Time     // time of last completed request
 	requested atomic.Uint64 // number of requested images
 	succeeded atomic.Uint64 // number of successfully downloaded images
 	failed    atomic.Uint64 // number of failed downloads
 	bytes     atomic.Uint64 // total bytes downloaded
+}
+
+// formatRegisterUrl formats the church register URL into a human-readable
+// string for display purposes.
+//
+// Example:
+//
+//	formatRegisterUrl("https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/02/?pg=1")
+//	"/deutschland/dresden/chemnitz/02"
+func formatRegisterUrl(u matricula.URL) string {
+	segments, err := u.Parts()
+	if err != nil {
+		return u.String()
+	}
+	return fmt.Sprintf("/%s/%s/%s/%s/", segments.Country, segments.Diocese, segments.Parish, segments.Register)
 }
 
 // get is a subcommand that scrapes a church register page by its URL.
@@ -160,8 +153,8 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		outdir = cmd.String("output-dir")
 		logger = loggerFromCtx(ctx)
 
-		// populate later; used to guide the user to their final output location
-		finalDirPath string
+		// used to guide the user to their final output location
+		finalDirPath, _ = filepath.Abs(filepath.Join(".", "matricula-online"))
 	)
 
 	if len(input) == 0 {
@@ -192,6 +185,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	})
 
 	stats := &imageDownloadStats{
+		total: uint64(total),
 		start: time.Now(),
 	}
 
@@ -205,8 +199,27 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		totalReqs := len(sources)
 		stats.requested.Add(uint64(totalReqs))
 
-		fmt.Printf("[%d/%d] Downloading %s\n", idx+1, total, register.String())
-		bar := progressbar.Default(int64(totalReqs), "downloading")
+		// TODO: add an option for non-interactive mode where only status
+		// messages are printed instead
+		bar := progressbar.NewOptions(
+			totalReqs,
+			progressbar.OptionSetWriter(os.Stderr),
+			progressbar.OptionEnableColorCodes(true), // TODO: disable dynamically via isatty?
+			progressbar.OptionSetDescription(
+				fmt.Sprintf("[[cyan]%d/%d[reset]] %s", idx+1, total, formatRegisterUrl(register)),
+			),
+			progressbar.OptionSetRenderBlankState(true),
+			progressbar.OptionShowCount(),
+			progressbar.OptionShowElapsedTimeOnFinish(),
+			progressbar.OptionFullWidth(),
+			progressbar.OptionSetTheme(progressbar.Theme{
+				Saucer:        "[green]=[reset]",
+				SaucerHead:    "[green]>[reset]",
+				SaucerPadding: " ",
+				BarStart:      "[",
+				BarEnd:        "]",
+			}),
+		)
 
 		imagesCh, errCh := s.ChurchRegisterImages(ctx, sources)
 
@@ -218,11 +231,13 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			select {
 			case <-ctx.Done():
 				if errors.Is(ctx.Err(), context.Canceled) {
-					fmt.Fprintf(os.Stderr, "operation canceled by user\n")
+					fmt.Fprintf(os.Stderr, "\noperation canceled by user\n")
 				}
 				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-					fmt.Fprintf(os.Stderr, "operation timed out\n")
+					fmt.Fprintf(os.Stderr, "\noperation timed out\n")
 				}
+				stats.stop = time.Now()
+				printGetStats(stats, finalDirPath)
 				return nil // exit gracefully
 
 			case img, ok := <-imagesCh:
@@ -233,23 +248,20 @@ func get(ctx context.Context, cmd *cli.Command) error {
 				path, err := designatedPath(register, &img, outdir)
 				if err != nil {
 					fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
+					stats.failed.Add(1)
 					continue
-				}
-				if finalDirPath == "" {
-					// TODO: handle errors
-					if d, err := designatedOutputDir(register); err == nil {
-						finalDirPath, _ = filepath.Abs(d)
-					}
 				}
 				f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o644)
 				if err != nil {
 					fmt.Fprintf(os.Stderr, "open file %q: %v\n", path, err)
+					stats.failed.Add(1)
 					continue
 				}
 				defer f.Close()
 				b, err := f.Write(img.Data)
 				if err != nil {
 					fmt.Fprintf(os.Stderr, "write file %q: %v\n", path, err)
+					stats.failed.Add(1)
 					continue
 				}
 				bar.Add(1)
@@ -271,15 +283,21 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	stats.stop = time.Now()
+	printGetStats(stats, finalDirPath)
 
-	fmt.Printf("\nDownload of %d church registers completed.\n", total)
+	return nil
+}
+
+func printGetStats(stats *imageDownloadStats, finalDirPath string) {
+	var plural string
+	if stats.total == 1 {
+		plural = "s"
+	}
+	fmt.Printf("\nDownload of %d church register%s completed.\n", stats.total, plural)
 	fmt.Printf("  Images requested: %d\n", stats.requested.Load())
 	fmt.Printf("  Images succeeded: %d\n", stats.succeeded.Load())
 	fmt.Printf("  Images failed:    %d\n", stats.failed.Load())
 	fmt.Printf("  Bytes downloaded: %s\n", ui.HumanBytes(stats.bytes.Load()))
 	fmt.Printf("  Time taken:       %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
-
 	fmt.Printf("\nImages have been saved to %s.\n", finalDirPath)
-
-	return nil
 }
