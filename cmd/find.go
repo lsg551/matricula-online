@@ -41,10 +41,6 @@ filters may not be accurate or result in undefined behaviour.`,
 	Flags: []cli.Flag{
 		formatFlag,
 		outputFlag,
-		// &cli.BoolFlag{
-		// 	Name:  "cooordinates",
-		// 	Usage: "include coordinates for each parish (doubles http requests)",
-		// },
 		&cli.BoolFlag{
 			Name:   "diocese-ids",
 			Usage:  "show available diocese IDs for filtering and exit",
@@ -87,9 +83,6 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 	defer outWriter.Close()
 
 	var (
-		// TODO: implement flag
-		// includeCoords = cmd.Bool("coordinates")
-
 		// --- filters ---
 		filterPlace     = cmd.String("place")
 		filterDiocese   = cmd.Int("diocese")
