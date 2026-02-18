@@ -77,5 +77,5 @@ to achieve more complex tasks, please refer to the [documentation](https://lsg55
 
 ## License
 
-This project is licensed under the terms of the MIT license. See the
+This project is licensed under the terms of the GPL v3 license. See the
 [LICENSE](LICENSE) file for details.
