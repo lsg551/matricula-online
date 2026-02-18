@@ -8,19 +8,8 @@ import (
 	"github.com/lsg551/matricula-online/types"
 )
 
-// BASE_PATH is the base URL for search queries. It does not yield any results.
-const BASE_PATH = "https://data.matricula-online.eu/de/suchen/"
-
-// ALL_SEARCH_URL is a search URL that returns all parishes and church registers.
-// It might take a few seconds to load.
-const ALL_SEARCH_URL = BASE_PATH + "?place=&diocese=&date_range=1500%2C2000"
-
-func applySearchOptions(options types.SearchOptions) string {
-
-	// TODO: Merge ALL_SEARCH_URL and the options into a single URL construction
-
-	return ALL_SEARCH_URL
-}
+// search_base_url is the base URL for search queries. It does not yield any results.
+const search_base_url = "https://data.matricula-online.eu/de/suchen/"
 
 // SearchResults scrapes the search results page at the given URL (including
 // paginated results) and returns channels for status, results, and errors.
@@ -42,28 +31,28 @@ func (s *Scraper) SearchResults(ctx context.Context, options types.SearchOptions
 	results := make(chan types.SearchResult, 100)
 	errs := make(chan error, 10)
 
+	// TODO: remove colly, use go-retryable by default, use an errgroup instead
+
 	go func() {
 		defer close(status)
 		defer close(results)
 		defer close(errs)
 
+		// statusSent is true when the initial status has been sent exactly
+		// once. This is needed to avoid sending multiple statuses when scraping
+		// multiple pages.
 		var statusSent bool
 
 		c := colly.NewCollector(colly.StdlibContext(ctx))
 
-		// If the context is canceled, abort any in-flight requests.
-		// Colly uses the stdlib Context for HTTP requests, but this also
-		// aborts early here to avoid handler work.
 		c.OnRequest(func(r *colly.Request) {
-			if ctx.Err() != nil {
+			if ctx.Done() != nil {
 				r.Abort()
 			}
 		})
-
 		c.OnError(func(r *colly.Response, err error) {
 			errs <- err
 		})
-
 		c.OnHTML("html", func(e *colly.HTMLElement) {
 			// Exit early if the context was canceled before parsing this page.
 			if ctx.Err() != nil {
@@ -106,20 +95,19 @@ func (s *Scraper) SearchResults(ctx context.Context, options types.SearchOptions
 				return
 			}
 
-			// guard: respect cancellation before visiting next page
 			select {
 			case <-ctx.Done():
 				return
 			default:
 				// visit next page
-				if err := c.Visit(BASE_PATH + nextPageURL); err != nil && ctx.Err() == nil {
+				if err := c.Visit(search_base_url + nextPageURL); err != nil && ctx.Err() == nil {
 					errs <- err
 				}
 			}
 
 		})
 
-		searchUrl := applySearchOptions(options)
+		searchUrl := NewSearchUrl(options)
 
 		if ctx.Err() == nil {
 			if err := c.Visit(searchUrl); err != nil && ctx.Err() == nil {

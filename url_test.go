@@ -53,7 +53,7 @@ func eqParams(a, b url.Values) bool {
 	return true
 }
 
-// TestSeaerchURL tests the [NewSearch] function and its options.
+// TestSeaerchURL tests the [NewSearchUrl] function and its options.
 func TestSearchURL(t *testing.T) {
 
 	// NOTE: this test is obviously not tolerant against position changes of
@@ -86,7 +86,7 @@ func TestSearchURL(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		result := NewSearch(test.options...)
+		result := NewSearchUrl(test.options...)
 		resultUrl, err := url.Parse(result)
 		if err != nil {
 			t.Fatalf("could not parse generated URL %q: %v", result, err)

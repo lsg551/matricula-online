@@ -101,13 +101,14 @@ func (u URL) Resource() (UrlResource, error) {
 	segments := strings.Split(path, "/")
 	numSegments := len(segments)
 
-	if numSegments == 4 {
+	switch numSegments {
+	case 4:
 		return UrlResourceParish, nil
-	} else if numSegments == 5 {
+	case 5:
 		return UrlResourceRegister, nil
+	default:
+		return -1, ErrUnknownResource
 	}
-
-	return -1, ErrUnknownResource
 }
 
 // Parts extracts the components of the url. Not all parts will be set,
@@ -164,7 +165,9 @@ func (u URL) PrettyName() string {
 	}
 }
 
-func NewSearch(options ...types.SearchOptions) string {
+// NewSearchUrl constructs a search URL (https://data.matricula-online.eu/en/suchen/)
+// with the given search options.
+func NewSearchUrl(options ...types.SearchOptions) string {
 	u, _ := url.Parse(searchUrl)
 	q := u.Query()
 	for _, opt := range options {

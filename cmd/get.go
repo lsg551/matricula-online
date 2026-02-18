@@ -20,55 +20,33 @@ import (
 var getCmd = &cli.Command{
 	Name:  "get",
 	Usage: "download a church register",
-	Description: `Download one or more church registers as images. Provide the URL of a church
-register as an argument or leave empty to read multiple urls from STDIN (new-
-line separated).`,
-	Action: get,
+	Description: `Download one or more church registers. Provide the URL(s) of a church register
+as an argument(s) or leave empty to read from STDIN (separated by newline). The
+images will be saved to disk.
+
+Example:
+  matricula get https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/02/
+
+This will download all images of the specified church register called "02" from
+Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
+	Suggest: true,
+	Action:  get,
 	Arguments: []cli.Argument{
-		&cli.StringArg{ // TODO: make this StringArgs (slice)?
+		&cli.StringArgs{
 			Name:      "url",
-			UsageText: "url of a church register",
-			Value:     "",
+			Min:       0,
+			Max:       -1,
+			UsageText: "url(s) of church register(s) to download",
 		},
 	},
 	Flags: []cli.Flag{
 		&cli.StringFlag{
-			Name:      "output",
-			Aliases:   []string{"o"},
-			Usage:     "directory to save downloaded files in",
-			Required:  false,
-			TakesFile: true,
-			Validator: func(s string) error {
-				if s == "" {
-					// accept empty values => set default later
-					return nil
-				}
-				if info, err := os.Stat(s); err != nil {
-					if errors.Is(err, os.ErrNotExist) {
-						return cli.Exit(fmt.Errorf("path does not exist: %s", s), 1)
-					}
-					return cli.Exit(fmt.Errorf("stat %q: %w", s, err), 1)
-				} else if !info.IsDir() {
-					return cli.Exit(fmt.Errorf("not a directory: %s", s), 1)
-				}
-				return nil
-			},
+			Name:        "output-dir",
+			Aliases:     []string{"o"},
+			Usage:       "output directory to save church registers to",
+			DefaultText: ".",
 		},
 	},
-}
-
-// validateUrl checks that the url is valid and if of resource type t.
-func validateUrl(url string, t matricula.UrlResource) (matricula.URL, error) {
-	u, err := matricula.NewURL(url)
-	if err != nil {
-		return matricula.URL{}, err
-	}
-	if r, err := u.Resource(); err != nil {
-		return matricula.URL{}, err
-	} else if r != t {
-		return matricula.URL{}, fmt.Errorf("url not a %s: %s", t.String(), url)
-	}
-	return u, nil
 }
 
 // readInput reads either from the provided argument or from STDIN if the
@@ -177,15 +155,35 @@ type imageDownloadStats struct {
 // multiple URLs from STDIN (one URL per line).
 func get(ctx context.Context, cmd *cli.Command) error {
 	var (
-		url = cmd.StringArg("url")
-		out = cmd.String("output")
-		// pages = cmd.IntArgs("pages")
+		input  = cmd.StringArgs("url")
+		urls   []matricula.URL
+		outdir = cmd.String("output-dir")
 		logger = loggerFromCtx(ctx)
+
+		// populate later; used to guide the user to their final output location
+		finalDirPath string
 	)
 
-	urls, err := readInput(url)
-	if err != nil {
-		return cli.Exit(fmt.Errorf("parse input: %w", err), 1)
+	if len(input) == 0 {
+		stdin, err := readStdin()
+		if err != nil {
+			return cli.Exit(err, 1)
+		}
+		input = stdin
+	}
+
+	for i, u := range input {
+		url, err := validateUrl(u, matricula.UrlResourceRegister)
+		if err != nil && errors.Is(err, matricula.ErrInvalidURL) {
+			return cli.Exit(fmt.Sprintf("invalid matricula url (#%d): %s", i+1, u), 1)
+		}
+		if err != nil && errors.Is(err, matricula.ErrUnknownResource) {
+			return cli.Exit(fmt.Sprintf("url not a church register (#%d): %s", i+1, u), 1)
+		}
+		if err != nil {
+			return cli.Exit(fmt.Errorf("parsing url (#%d): %s: %w", i+1, u, err), 1)
+		}
+		urls = append(urls, url)
 	}
 
 	total := len(urls)
@@ -219,17 +217,29 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 			select {
 			case <-ctx.Done():
-				return ctx.Err()
+				if errors.Is(ctx.Err(), context.Canceled) {
+					fmt.Fprintf(os.Stderr, "operation canceled by user\n")
+				}
+				if errors.Is(ctx.Err(), context.DeadlineExceeded) {
+					fmt.Fprintf(os.Stderr, "operation timed out\n")
+				}
+				return nil // exit gracefully
 
 			case img, ok := <-imagesCh:
 				if !ok {
 					imagesCh = nil
 					continue
 				}
-				path, err := designatedPath(register, &img, out)
+				path, err := designatedPath(register, &img, outdir)
 				if err != nil {
 					fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
 					continue
+				}
+				if finalDirPath == "" {
+					// TODO: handle errors
+					if d, err := designatedOutputDir(register); err == nil {
+						finalDirPath, _ = filepath.Abs(d)
+					}
 				}
 				f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o644)
 				if err != nil {
@@ -268,6 +278,8 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	fmt.Printf("  Images failed:    %d\n", stats.failed.Load())
 	fmt.Printf("  Bytes downloaded: %s\n", ui.HumanBytes(stats.bytes.Load()))
 	fmt.Printf("  Time taken:       %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
+
+	fmt.Printf("\nImages have been saved to %s.\n", finalDirPath)
 
 	return nil
 }

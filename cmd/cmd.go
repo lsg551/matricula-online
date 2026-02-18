@@ -20,6 +20,9 @@ import (
 type stopFuncKey struct{}
 type loggerCtxKey struct{}
 
+// defaultLogger creates a new [slog.Logger] with the specified level, writing
+// to the provided [io.Writer]. If color is enabled, log messages will be
+// colorised.
 func defaultLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
 	return slog.New(
 		tint.NewHandler(w, &tint.Options{
@@ -38,10 +41,20 @@ func defaultLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
 }
 
 var cmd = &cli.Command{
-	Name:     "matricula",
-	Usage:    "download data from data.matricula-online.eu",
-	Version:  config.Version,
-	Commands: []*cli.Command{getCmd, listCmd},
+	Name:    "matricula",
+	Usage:   "download data from data.matricula-online.eu",
+	Version: config.Version,
+	Suggest: true, // TODO: what does this do?
+	Description: `matricula is a command line interface to scrape data from data.matricula-online.eu,
+a website hosting digitised church registers from various central European regions.
+
+The source code is available at https://github.com/lsg551/matricula-online.
+Please report any issues there, including seeking help. For more detailed
+documentation, including usage examples, please see the docs at:
+
+	Docs: https://lsg551.github.io/matricula-online`,
+	Commands: []*cli.Command{getCmd, listCmd, findCmd},
+
 	Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
 		// NOTE: os.Interrupt == syscall.SIGINT (but cross-platform)
 		sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
@@ -69,9 +82,11 @@ var cmd = &cli.Command{
 	Flags: []cli.Flag{
 		&cli.BoolFlag{
 			Name:  "debug",
-			Usage: "Prints log message with severity DEBUG",
+			Usage: "print log message with DEBUG severity",
 			Value: false,
 		},
+		// TODO: add a --ci flag that does not print color or progress bars
+		// should also be set automatically via isatty (true|false|auto)
 	},
 }
 

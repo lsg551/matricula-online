@@ -1,27 +1,31 @@
 package matricula
 
 import (
-	"fmt"
 	"log/slog"
 	"net/http"
 
 	"github.com/gocolly/colly/v2"
-	"github.com/lsg551/matricula-online/internal/config"
-	"github.com/lsg551/matricula-online/internal/scraper"
+	"github.com/hashicorp/go-retryablehttp"
 )
 
 // ScraperOptions allows users to customize the behavior of the [Scraper].
 // Use [NewScraper] to create a new [Scraper] with the desired options.
 type ScraperOptions struct {
-	Logger           *slog.Logger            // Optional custom logger. If nil, logs are discarded.
-	DefaultCollector func() *colly.Collector // Optional function to customize the default Colly collector.
+	// Logger is used for logging scraper activities. If nil, a no-op logger
+	// [slog.DiscardHandler] is used.
+	Logger *slog.Logger
+	// Optional function to customize the default Colly collector.
+	// Deprecated: Colly will be replaced with a custom http client.
+	DefaultCollector func() *colly.Collector
 }
 
 // Scraper is the central entity for scraping operations.
 type Scraper struct {
-	log              *slog.Logger
+	log *slog.Logger
+	// Deprecated: Colly will be replaced with a custom http client.
 	userCollyFactory func() *colly.Collector
-	client           *http.Client
+	// client is the http client used for making requests.
+	client *http.Client
 }
 
 // Create a new [Scraper] with the given options.
@@ -36,21 +40,36 @@ func NewScraper(options *ScraperOptions) *Scraper {
 	return &Scraper{
 		log:              logger,
 		userCollyFactory: options.DefaultCollector,
-		client: scraper.NewClient(&scraper.ClientOptions{
+		client: defaultHttpClient(&httpClientOptions{
 			Logger: logger,
 		}),
 	}
 }
 
-func (s *Scraper) newDefaultCollector() *colly.Collector {
-	if s.userCollyFactory != nil {
-		return s.userCollyFactory()
+type httpClientOptions struct {
+	// Logger will be used by the http client.
+	Logger *slog.Logger
+}
+
+// defaultHttpClient creates a new [http.Client] with retry capabilities and the
+// specified options [httpClientOptions].
+func defaultHttpClient(o *httpClientOptions) *http.Client {
+	c := retryablehttp.NewClient()
+
+	if o != nil && o.Logger != nil {
+		c.Logger = o.Logger
 	}
 
-	c := colly.NewCollector(
-		colly.Async(true),
-	)
-	c.UserAgent = fmt.Sprintf("matricula-online-scraper/%s", config.Version)
-	c.Limit(&colly.LimitRule{DomainGlob: "*", Parallelism: 4})
-	return c
+	// Tweak the underlying transport before StandardClient wraps it.
+	if tr, ok := c.HTTPClient.Transport.(*http.Transport); ok {
+		clone := tr.Clone()
+		clone.MaxIdleConnsPerHost = 100
+		c.HTTPClient.Transport = clone
+	} else {
+		o.Logger.Error("get http transport")
+	}
+
+	client := c.StandardClient()
+
+	return client
 }
