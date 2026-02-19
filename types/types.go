@@ -2,14 +2,28 @@
 // typed representations of data that is scraped from Matricula Online.
 package types
 
-// ChurchRegister represents a single church register as listed
-// on a parish page.
+// ChurchRegister is a single row scraped from a parish's table listing all
+// its church registers. It contains all the metadata about the church
+// register, except the actual images or links to the images. The url, if not
+// empty, points the webviewer of Matricula Online where the church register
+// can be accessed. From there on, the actual image (sources) can be scraped.
+//
+// Note that the church register may be a placeholder without an actual url
 type ChurchRegister struct {
+	// whether the church register is a placeholder without an actual URL
+	IsPlaceholder bool `json:"is_placeholder"`
+	// URL to the church register webviewer on Matricula Online.
+	// May be empty if the church register is only a placeholder (e.g., because
+	// it's missing or not yet released for the public).
 	URL        string `json:"url"`
-	Notes      string `json:"notes"`
-	ArchivalID string `json:"archival_id"`
-	Type       string `json:"type"`
-	Date       string `json:"date"`
+	Notes      string `json:"notes"`       // arbitrary notes about the church register
+	ArchivalID string `json:"archival_id"` // arbitrary, mostly internal ID
+	// Type of the church register, e.g. marriages. May be empty or contain
+	// a label indicating this.
+	Type string `json:"type"`
+	// Date range covered by the church register, e.g. "1782 - 1796". May be
+	// empty or contain a dash "-" to indicate being unknown.
+	Date string `json:"date"`
 }
 
 // Coordinates can be extracted for (most?) parishes from the embedded map

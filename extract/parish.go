@@ -10,10 +10,21 @@ import (
 	"log/slog"
 	"net/url"
 	"regexp"
+	"strings"
 
 	"github.com/lsg551/matricula-online/types"
 
 	"github.com/PuerkitoBio/goquery"
+)
+
+var (
+	// ErrNoChurchRegisters indicates that the parish website does NOT contain
+	// any church registers. This is indicated by the absence of a HTML table
+	// on that page that would usually list all available church registers.
+	//
+	// The parish may be a reference-only page (see [types.ParishMetadata]'s
+	// IsReferenceOnly field) that could ee extracted via [ExternalRef].
+	ErrNoChurchRegisters = errors.New("no church registers table found")
 )
 
 // ==================== (1) coordinates of the parish  ====================
@@ -80,18 +91,18 @@ func ExternalRef(page *goquery.Selection) (string, error) {
 
 // ==================== (3) registers table  ====================
 
-// ErrNoChurchRegisters is returned by [ChurchRegisters] if no church registers
-// table could be found on the page.s This indicates that the parish page
-// does not list any registers directly, but might have an external reference
-// instead (see [ExternalRef]).
-var ErrNoChurchRegisters = errors.New("no church registers table found")
-
 // ChurchRegisters extracts the church registers table from a parish page,
-// parses the rows and returns a slice of [matricula.ChurchRegister] structs.
-// If the page does not contain a church registers table, it returns
-// [ErrNoChurchRegisters]. Try to extract an external reference instead
-// via [ExternalRef] in that case. If any other error occurs, it is returned
-// as well, but the function tries to parse as many rows as possible.
+// parses the rows and returns a slice of [types.ChurchRegister] structs.
+//
+// Parsing errors are returned as a slice of errors but the function tries to
+// best-effort process all rows.
+//
+// Notes:
+//   - If the page does not contain a table with church registers, it returns
+//     [ErrNoChurchRegisters]. Try to extract an external reference instead via
+//     [ExternalRef] in this case.
+//   - A [types.ChurchRegister] does not necessarily point to an actual church
+//     register. See [types.ChurchRegister] for details.
 func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, []error) {
 	var registers []types.ChurchRegister
 	var errs []error
@@ -122,23 +133,34 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, []error) 
 		if i%2 == 0 { // even = register
 			// TODO: validate fields
 
-			path := row.Find("td").First().Find("a").AttrOr("href", "")
-			if path == "" {
-				errs = append(errs, fmt.Errorf("missing URL for register in row %d", i))
-			} else {
-				u, err := url.JoinPath("https://data.matricula-online.eu", path)
-				if err != nil {
-					errs = append(errs, fmt.Errorf("joining URL for register in row %d: %v", i, err))
+			// NOTE: when the church register is a placerholder, the first
+			// button, normally containing the link to the webviewer, is a
+			// <button> instead of an <a> tag and does not contain this href
+			// attribute; `row` is a <tr> here
+
+			isPlaceholder := row.Children().First().Find("button").Length() > 0
+			var link string
+
+			if !isPlaceholder {
+				href := strings.TrimSpace(row.Find("td").First().Find("a").AttrOr("href", ""))
+				if href == "" {
+					errs = append(errs, fmt.Errorf("missing url for register in row %d", i))
 				} else {
-					path = u
+					u, err := url.JoinPath("https://data.matricula-online.eu", href)
+					if err != nil {
+						errs = append(errs, fmt.Errorf("joining url for register in row %d: %v", i, err))
+					} else {
+						link = u
+					}
 				}
 			}
 
 			registers[idx] = types.ChurchRegister{
-				URL:        path,
-				ArchivalID: row.Find("td").Eq(1).Text(),
-				Type:       row.Find("td").Eq(2).Text(),
-				Date:       row.Find("td").Eq(3).Text(),
+				IsPlaceholder: isPlaceholder,
+				URL:           link,
+				ArchivalID:    row.Find("td").Eq(1).Text(),
+				Type:          row.Find("td").Eq(2).Text(),
+				Date:          row.Find("td").Eq(3).Text(),
 			}
 		} else { // odd = notes for the register in the previous row
 			dl := row.Find("td dl")
