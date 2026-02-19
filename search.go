@@ -21,11 +21,11 @@ const search_base_url = "https://data.matricula-online.eu/de/suchen/"
 //     The channel will be closed once all results have been scraped.
 //   - errors are returned via a buffered channel as they occur. The channel
 //     will be closed once the scrape is complete.
-func (s *Scraper) SearchResults(ctx context.Context, options types.SearchOptions) (<-chan types.SearchYield, <-chan types.SearchResult, <-chan error) {
-
-	// TODO: make the status channel an actual status channel with frequent
-	// updates so that downstream functions don't have to count results;
-	// maybe include an estimate and time tracking
+func (s *Scraper) SearchResults(ctx context.Context, options types.SearchOptions) (
+	<-chan types.SearchYield,
+	<-chan types.SearchResult,
+	<-chan error,
+) {
 
 	status := make(chan types.SearchYield, 1)
 	results := make(chan types.SearchResult, 100)
@@ -44,9 +44,10 @@ func (s *Scraper) SearchResults(ctx context.Context, options types.SearchOptions
 		var statusSent bool
 
 		c := colly.NewCollector(colly.StdlibContext(ctx))
+		c.WithTransport(s.client.Transport)
 
 		c.OnRequest(func(r *colly.Request) {
-			if ctx.Done() != nil {
+			if ctx.Err() != nil {
 				r.Abort()
 			}
 		})
