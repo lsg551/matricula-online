@@ -10,8 +10,12 @@ import (
 )
 
 const (
-	host      = "data.matricula-online.eu"
-	searchUrl = "https://data.matricula-online.eu/en/suchen/"
+	host = "data.matricula-online.eu"
+	// WARNING: This is url alone is not suitable for searching. It only leads
+	// to the web page. Instead,
+	// https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000
+	// is the url that leads to all search results.
+	baseSearchUrl = "https://data.matricula-online.eu/en/suchen/"
 )
 
 var (
@@ -165,23 +169,33 @@ func (u URL) PrettyName() string {
 	}
 }
 
-// NewSearchUrl constructs a search URL (https://data.matricula-online.eu/en/suchen/)
+// NewSearchUrl constructs a search URL for https://data.matricula-online.eu/en/suchen/
 // with the given search options.
-func NewSearchUrl(options ...types.SearchOptions) string {
-	u, _ := url.Parse(searchUrl)
+func NewSearchUrl(options types.SearchOptions) string {
+	u, _ := url.Parse(baseSearchUrl)
 	q := u.Query()
-	for _, opt := range options {
-		if opt.Place != "" {
-			q.Set("place", opt.Place)
-		}
-		if opt.Diocese != 0 {
-			q.Set("diocese", fmt.Sprintf("%d", opt.Diocese))
-		}
-		if opt.DateFilter {
-			q.Set("date_filter", "on")
-			q.Set("date_range", fmt.Sprintf("%d,%d", opt.DateRange[0], opt.DateRange[1]))
-		}
+
+	// NOTE: the minimal URL must be:
+	// 	https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000
+	// i.e., with empty values, which will show all results. If no param is
+	// set, actually no results are shown. Little exception: 'date_filter=on' is only set
+	// if true, if false, the parameter is omitted.
+
+	q.Set("place", options.Place)
+
+	if options.Diocese != 0 {
+		q.Set("diocese", fmt.Sprintf("%d", options.Diocese))
+	} else {
+		q.Set("diocese", "")
 	}
+
+	if options.DateFilter {
+		q.Set("date_filter", "on")
+		q.Set("date_range", fmt.Sprintf("%d,%d", options.DateRange[0], options.DateRange[1]))
+	} else {
+		q.Set("date_range", "1500,2000") // default range
+	}
+
 	u.RawQuery = q.Encode()
 	return u.String()
 }

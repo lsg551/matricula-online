@@ -53,59 +53,6 @@ func eqParams(a, b url.Values) bool {
 	return true
 }
 
-// TestSeaerchURL tests the [NewSearchUrl] function and its options.
-func TestSearchURL(t *testing.T) {
-
-	// NOTE: this test is obviously not tolerant against position changes of
-	// URL parameters, and white-box-tests the function's implementation.
-
-	tests := []struct {
-		options  []types.SearchOptions
-		expected string
-	}{
-		{
-			options:  nil,
-			expected: searchUrl,
-		},
-		{
-			options:  []types.SearchOptions{types.WithPlace("Aachen")},
-			expected: searchUrl + "?place=Aachen",
-		},
-		{
-			options:  []types.SearchOptions{types.WithDiocese(4)},
-			expected: searchUrl + "?diocese=4",
-		},
-		{
-			options:  []types.SearchOptions{types.WithDateFilter([2]int{1800, 1900})},
-			expected: searchUrl + "?date_filter=on&date_range=1800%2C1900",
-		},
-		{
-			options:  []types.SearchOptions{types.WithPlace("Aachen"), types.WithDiocese(4), types.WithDateFilter([2]int{1800, 1900})},
-			expected: searchUrl + "?place=Aachen&diocese=4&date_filter=on&date_range=1800%2C1900",
-		},
-	}
-
-	for _, test := range tests {
-		result := NewSearchUrl(test.options...)
-		resultUrl, err := url.Parse(result)
-		if err != nil {
-			t.Fatalf("could not parse generated URL %q: %v", result, err)
-		}
-		resultParams := resultUrl.Query()
-
-		expectedUrl, err := url.Parse(test.expected)
-		if err != nil {
-			t.Fatalf("could not parse expected URL %q: %v", test.expected, err)
-		}
-		expectedParams := expectedUrl.Query()
-
-		if !eqParams(resultParams, expectedParams) {
-			t.Errorf("for options %v, expected URL parameters %v, got %v", test.options, expectedParams, resultParams)
-		}
-
-	}
-}
-
 // TestParts tests the [URL.Parts] method.
 func TestParts(t *testing.T) {
 	u, err := NewURL("https://data.matricula-online.eu/en/deutschland/eichstaett/batzhausen/1-01/?pg=1")
@@ -131,5 +78,67 @@ func TestParts(t *testing.T) {
 	}
 	if parts.Register != "1-01" {
 		t.Errorf("expected church register '1-01', got %q", parts.Register)
+	}
+}
+
+// TestSeaerchURL tests the [NewSearchUrl] function and its options.
+func TestSearchURL(t *testing.T) {
+
+	// NOTE: this test is obviously not tolerant against position changes of
+	// URL parameters, and white-box-tests the function's implementation.
+
+	tests := []struct {
+		options  types.SearchOptions
+		expected string
+	}{
+		{
+			options:  types.SearchOptions{},
+			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000",
+		},
+		{
+			options:  types.SearchOptions{Place: "Aachen"},
+			expected: "https://data.matricula-online.eu/en/suchen/?place=Aachen&diocese=&date_range=1500%2C2000",
+		},
+		{
+			options:  types.SearchOptions{Place: "Aachen Test"},
+			expected: "https://data.matricula-online.eu/en/suchen/?place=Aachen+Test&diocese=&date_range=1500%2C2000",
+		},
+		{
+			options:  types.SearchOptions{Diocese: 4},
+			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=4&date_range=1500%2C2000",
+		},
+		{
+			options:  types.WithDateFilter([2]int{1800, 1900}),
+			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_filter=on&date_range=1800%2C1900",
+		},
+		{
+			options: types.SearchOptions{
+				Place:      "Aachen",
+				Diocese:    4,
+				DateFilter: true,
+				DateRange:  [2]int{1800, 1900},
+			},
+			expected: "https://data.matricula-online.eu/en/suchen/?place=Aachen&diocese=4&date_filter=on&date_range=1800%2C1900",
+		},
+	}
+
+	for _, test := range tests {
+		result := NewSearchUrl(test.options)
+		resultUrl, err := url.Parse(result)
+		if err != nil {
+			t.Fatalf("parse generated url %q: %v", result, err)
+		}
+		resultParams := resultUrl.Query()
+
+		expectedUrl, err := url.Parse(test.expected)
+		if err != nil {
+			t.Fatalf("parse expected url %q: %v", test.expected, err)
+		}
+		expectedParams := expectedUrl.Query()
+
+		if !eqParams(resultParams, expectedParams) {
+			t.Errorf("for options %v, expected URL parameters %v, got %v", test.options, expectedParams, resultParams)
+		}
+
 	}
 }
