@@ -157,6 +157,3 @@ func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.Image
 
 	return out, errCh
 }
-
-// This methods combines [ChurchRegisterImages] and [ChurchRegisterSources] in one call.
-// func (s *Scraper) ChurchRegister(ctx context.Context, u URL) (<-chan Image, error) {}
