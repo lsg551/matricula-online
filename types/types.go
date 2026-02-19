@@ -15,29 +15,36 @@ type ChurchRegister struct {
 // Coordinates can be extracted for (most?) parishes from the embedded map
 // on the parish page.
 type Coordinates struct {
-	Latitude  float64 `json:"lat"`
-	Longitude float64 `json:"lon"`
+	Latitude  float64 `json:"latitude"`
+	Longitude float64 `json:"longitude"`
 }
 
 // ParishMetadata holds basic information about a parish, as extracted
 // from the parish page.
 type ParishMetadata struct {
-	Name            string      `json:"name"`
-	Description     string      `json:"description"`
-	Diocese         string      `json:"diocese"`
-	Country         string      `json:"country"`
-	URL             string      `json:"url"`
-	Coordinates     Coordinates `json:"coordinates"`
-	IsReferenceOnly bool        `json:"reference_only"`
+	Name        string `json:"name"`        // display name of the parish
+	Description string `json:"description"` // free-text description of the parish (may be empty)
+	Diocese     string `json:"diocese"`     // diocese or broader region the parish belongs to
+	Country     string `json:"country"`     // country the parish is located in
+	URL         string `json:"url"`         // url to the parish's page on Matricula Online
+	// Some parishes hosted on Matricula Online only serve as placeholders,
+	// usually with a link to an external website where the actual church
+	// registers are hosted. IsReferenceOnly is true for such parishes.
+	IsReferenceOnly bool `json:"reference_only"`
 }
 
 // Parish represents the full information about a parish, including metadata,
-// church registers and possibly an external reference, if no registers are
-// listed directly on the parish page but an external link is provided instead.
+// coordinates, church registers and possibly an external reference, if no
+// registers are listed directly on the parish page but an external link is
+// provided instead.
 type Parish struct {
-	Metadata          ParishMetadata   `json:"parish"`
-	ExternalReference string           `json:"external_reference"`
-	ChurchRegisters   []ChurchRegister `json:"church_registers"`
+	Metadata        ParishMetadata   `json:"parish"`
+	Coordinates     Coordinates      `json:"coordinates"`
+	ChurchRegisters []ChurchRegister `json:"church_registers"`
+
+	// If [ParishMetadata.IsReferenceOnly] is true, this field may contain the
+	// URL to the external website where the actual church registers are hosted.
+	ExternalReference string `json:"external_reference"`
 }
 
 // SearchOptions defines options for searching parishes via the search page.

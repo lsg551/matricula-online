@@ -121,10 +121,9 @@ func TestParishMetadata(t *testing.T) {
 	}
 
 	expected := types.ParishMetadata{
-		Name:        "009 Braslovče",
-		Country:     "Slovenia",
-		Diocese:     "Nadškofija Maribor",
-		Coordinates: types.Coordinates{Latitude: 46.28843243680573, Longitude: 15.03993971695533},
+		Name:    "009 Braslovče",
+		Country: "Slovenia",
+		Diocese: "Nadškofija Maribor",
 	}
 
 	if metadata.Name != expected.Name {
@@ -137,7 +136,5 @@ func TestParishMetadata(t *testing.T) {
 		t.Errorf("expected Diocese %q, got %q", expected.Diocese, metadata.Diocese)
 	}
 
-	if metadata.Coordinates != expected.Coordinates {
-		t.Errorf("expected Coordinates %#v, got %#v", expected.Coordinates, metadata.Coordinates)
-	}
+
 }

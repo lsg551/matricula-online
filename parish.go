@@ -49,6 +49,12 @@ func (s *Scraper) Parish(ctx context.Context, url URL) (*types.Parish, error) {
 	}
 	result.Metadata.URL = url.String()
 
+	coord, err := extract.Coordinates(html.Selection)
+	if err != nil {
+		return nil, fmt.Errorf("extract coordinates: %w", err)
+	}
+	result.Coordinates = coord
+
 	registers, errs := extract.ChurchRegisters(html.Selection)
 	// no church registers found
 	if len(errs) > 0 && errors.Is(errs[0], extract.ErrNoChurchRegisters) {

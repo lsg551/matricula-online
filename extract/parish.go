@@ -181,13 +181,15 @@ func ParishDescription(page *goquery.Selection) (string, error) {
 
 // ==================== (5) other parish metadata  ====================
 
+// TODO: maybe take the url as an argument and populate it?
+
 // ParishMetadata extracts all relevant metadata from a parish page, including
-// the data from [ParishDescription] and [Coordinates].
+// the data from [ParishDescription].
 //
 // Notes:
-//   - This function does NOT set URL for [matricula.ParishMetadata], as it does
+//   - This function does NOT set URL for [types.ParishMetadata], as it does
 //     not have access to the HTTP request.
-//   - It also does NOT set IsReferenceOnly for [matricula.ParishMetadata], as this
+//   - It also does NOT set IsReferenceOnly for [types.ParishMetadata], as this
 //     must be checked externally through [ChurchRegisters]. [ExternalRef] will
 //     then try to extract the external reference URL if needed.
 func ParishMetadata(page *goquery.Selection) (types.ParishMetadata, error) {
@@ -222,12 +224,6 @@ func ParishMetadata(page *goquery.Selection) (types.ParishMetadata, error) {
 		return meta, fmt.Errorf("extracting parish description: %v", err)
 	}
 	meta.Description = desc
-
-	coord, err := Coordinates(page)
-	if err != nil {
-		return meta, fmt.Errorf("extracting parish coordinates: %v", err)
-	}
-	meta.Coordinates = coord
 
 	return meta, nil
 }

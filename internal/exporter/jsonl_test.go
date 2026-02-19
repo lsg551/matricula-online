@@ -13,16 +13,16 @@ import (
 
 var mock1 = types.Parish{
 	Metadata: types.ParishMetadata{
-		Name:        "Asselborn",
-		Description: "Short Description.\nSomething.",
-		Diocese:     "Diözesanarchiv Luxemburg / Archives diocésaines Luxembourg",
-		Country:     "Luxemburg/Luxembourg",
-		URL:         "https://data.matricula-online.eu/en/LU/luxemburg/asselborn/",
-		Coordinates: types.Coordinates{
-			Latitude:  5.974249999999993,
-			Longitude: 50.09623999999999,
-		},
+		Name:            "Asselborn",
+		Description:     "Short Description.\nSomething.",
+		Diocese:         "Diözesanarchiv Luxemburg / Archives diocésaines Luxembourg",
+		Country:         "Luxemburg/Luxembourg",
+		URL:             "https://data.matricula-online.eu/en/LU/luxemburg/asselborn/",
 		IsReferenceOnly: false,
+	},
+	Coordinates: types.Coordinates{
+		Latitude:  5.974249999999993,
+		Longitude: 50.09623999999999,
 	},
 	// ExternalReference: "",
 	ChurchRegisters: []types.ChurchRegister{
@@ -45,24 +45,24 @@ var mock1 = types.Parish{
 
 var mock2 = types.Parish{
 	Metadata: types.ParishMetadata{
-		Name:        "Duisburg-Hochfeld, St. Bonifatius",
-		Description: "Another short description.\nSomething else.",
-		Diocese:     "Essen, r.k. Bistum",
-		Country:     "Deutschland",
-		URL:         "https://data.matricula-online.eu/en/deutschland/essen/BE-HFStB/",
-		Coordinates: types.Coordinates{
-			Latitude:  6.7536004669342,
-			Longitude: 51.41393679999993,
-		},
+		Name:            "Duisburg-Hochfeld, St. Bonifatius",
+		Description:     "Another short description.\nSomething else.",
+		Diocese:         "Essen, r.k. Bistum",
+		Country:         "Deutschland",
+		URL:             "https://data.matricula-online.eu/en/deutschland/essen/BE-HFStB/",
 		IsReferenceOnly: true,
+	},
+	Coordinates: types.Coordinates{
+		Latitude:  6.7536004669342,
+		Longitude: 51.41393679999993,
 	},
 	ExternalReference: "https://netx.bistum-essen.de/portals/kirchenbuecher/#category/2309",
 	ChurchRegisters:   []types.ChurchRegister{},
 }
 
 // mock1 and mock2 exported as JSON Lines
-var posTest = `{"parish":{"name":"Asselborn","description":"Short Description.\nSomething.","diocese":"Diözesanarchiv Luxemburg / Archives diocésaines Luxembourg","country":"Luxemburg/Luxembourg","url":"https://data.matricula-online.eu/en/LU/luxemburg/asselborn/","coordinates":{"lat":5.974249999999993,"lon":50.09623999999999},"reference_only":false},"external_reference":"","church_registers":[{"url":"https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-01/","notes":"","archival_id":"KB-01","type":"Sterbefälle - Taufen - 1782 - 1796","date":"1782 - 1796"},{"url":"https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-02/","notes":"n/a","archival_id":"KB-02","type":"Firmungen - Heiraten - Sterbefälle - Taufen - 1796 - 1829","date":"1796 - 1829"}]}
-{"parish":{"name":"Duisburg-Hochfeld, St. Bonifatius","description":"Another short description.\nSomething else.","diocese":"Essen, r.k. Bistum","country":"Deutschland","url":"https://data.matricula-online.eu/en/deutschland/essen/BE-HFStB/","coordinates":{"lat":6.7536004669342,"lon":51.41393679999993},"reference_only":true},"external_reference":"https://netx.bistum-essen.de/portals/kirchenbuecher/#category/2309","church_registers":[]}`
+var posTest = `{"parish":{"name":"Asselborn","description":"Short Description.\nSomething.","diocese":"Diözesanarchiv Luxemburg / Archives diocésaines Luxembourg","country":"Luxemburg/Luxembourg","url":"https://data.matricula-online.eu/en/LU/luxemburg/asselborn/","reference_only":false},"coordinates":{"latitude":5.974249999999993,"longitude":50.09623999999999},"external_reference":"","church_registers":[{"url":"https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-01/","notes":"","archival_id":"KB-01","type":"Sterbefälle - Taufen - 1782 - 1796","date":"1782 - 1796"},{"url":"https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-02/","notes":"n/a","archival_id":"KB-02","type":"Firmungen - Heiraten - Sterbefälle - Taufen - 1796 - 1829","date":"1796 - 1829"}]}
+{"parish":{"name":"Duisburg-Hochfeld, St. Bonifatius","description":"Another short description.\nSomething else.","diocese":"Essen, r.k. Bistum","country":"Deutschland","url":"https://data.matricula-online.eu/en/deutschland/essen/BE-HFStB/","reference_only":true},"coordinates":{"latitude":6.7536004669342,"longitude":51.41393679999993},"external_reference":"https://netx.bistum-essen.de/portals/kirchenbuecher/#category/2309","church_registers":[]}`
 
 func TestJSONLines(t *testing.T) {
 	// Validate that JSONL output can be read line-by-line even when JSON strings
