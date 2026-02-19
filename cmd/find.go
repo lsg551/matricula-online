@@ -115,16 +115,16 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 				statusCh = nil
 				continue
 			}
-			slog.Debug("Found", "search_result", fmt.Sprintf("%#v\n", status))
+			// TODO: maybe show to the user?
+			slog.Debug("search results page stats", "results", status.Results, "pages", status.Pages)
 
 		case result, ok := <-resultsCh:
 			if !ok {
 				resultsCh = nil
 				continue
 			}
-
 			if err := exp.Export(outWriter, result); err != nil {
-				return cli.Exit(fmt.Errorf("exporting result %q: %w", result.URL, err), 1)
+				return cli.Exit(fmt.Errorf("export result %q: %w", result.URL, err), 1)
 			}
 
 		case err, ok := <-errsCh:
@@ -135,7 +135,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 			if err == extract.ErrEndOfPagination {
 				fmt.Printf("end of pagination reached\n")
 			} else {
-				fmt.Printf("Error: %v\n", err)
+				fmt.Printf("error: %v\n", err)
 			}
 		}
 
