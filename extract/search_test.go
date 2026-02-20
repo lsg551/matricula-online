@@ -117,12 +117,12 @@ func TestSearchResults(t *testing.T) {
 			t.Fatalf("parse mock file %q: %v", test.path, err)
 		}
 
-		results, errs := SearchResults(s.Selection)
-		if test.expectError && len(errs) == 0 {
+		results, err := SearchResults(s.Selection)
+		if test.expectError && err == nil {
 			t.Errorf("file %q: expected an error, got none", test.path)
 		}
-		if !test.expectError && len(errs) > 0 {
-			t.Errorf("file %q: unexpected errors: %v", test.path, errs)
+		if !test.expectError && err != nil {
+			t.Errorf("file %q: unexpected errors: %v", test.path, err)
 		}
 		if len(results) != test.count {
 			t.Errorf("file %q: expected %d results, got %d", test.path, len(results), test.count)

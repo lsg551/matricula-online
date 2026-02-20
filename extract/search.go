@@ -15,6 +15,12 @@ import (
 	"github.com/PuerkitoBio/goquery"
 )
 
+var (
+	// ErrEndOfPagination is returned by [SearchPagination] when no further
+	// pagination page could be found.
+	ErrEndOfPagination = fmt.Errorf("end of pagination reached")
+)
+
 // SearchMetadata extracts metadata about the search results from the given
 // goquery selection, which should point to the main content of the search
 // results page.
@@ -93,71 +99,76 @@ func SearchDioceseOptions(s *goquery.Selection) (searchDioceseOptions, []error) 
 	return options, errs
 }
 
+// parseSearchResult extracts a single search result from the given anchor
+// element, the current index of the result in the page and the base url.
+// It returns the extracted search result, or an error if the extraction failed.
+func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchResult, error) {
+	baseUrl, _ := url.Parse("https://data.matricula-online.eu")
+	var result types.SearchResult
+
+	href, exists := anchor.Attr("href")
+	if !exists || href == "" {
+		return nil, fmt.Errorf("search result %d has no href attribute", i+1)
+	} else {
+		url, err := baseUrl.Parse(href)
+		if err != nil {
+			return nil, fmt.Errorf("parse URL %q for search result %d: %w", href, i+1, err)
+		}
+		result.URL = baseUrl.JoinPath(url.Path).String()
+	}
+
+	idx := anchor.Children().Eq(0).Text()
+	if idx == "" {
+		return nil, fmt.Errorf("search result %d has no index number", i+1)
+	} else {
+		numIdx, err := util.SanitizeInt(idx)
+		if err != nil {
+			return nil, fmt.Errorf("parse index number %q for search result %d: %w", idx, i+1, err)
+		}
+		result.Index = numIdx
+	}
+
+	name := anchor.Children().Eq(1).Text()
+	if name == "" {
+		return nil, fmt.Errorf("search result %d has no name", i+1)
+	}
+	result.Name = name
+
+	location := anchor.Children().Eq(3).Text()
+	if location == "" {
+		return nil, fmt.Errorf("search result %d has no location", i+1)
+	}
+	result.Location = location
+
+	return &result, nil
+}
+
 // SearchResults extracts the list of search results from the given goquery
 // selection, which should point to the main content of the search results page.
 // Each search result page must be parsed separately, as the results are
-// paginated. The function tries to extract as many results as possible, and
-// returns a list of errors that occurred during the extraction.
-func SearchResults(s *goquery.Selection) ([]*types.SearchResult, []error) {
-	var errs []error
-	var results []*types.SearchResult
-	base, err := url.Parse("https://data.matricula-online.eu")
-	if err != nil {
-		// fail fast
-		return nil, []error{fmt.Errorf("failed to parse base URL: %w", err)}
+// paginated.
+func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
+	table := s.Find("div.results a")
+	if table.Length() == 0 {
+		return nil, fmt.Errorf("no search results found in selection %q", s.Text())
 	}
 
-	list := s.Find("div.results a")
-	if list.Length() == 0 {
-		// fail fast
-		return nil, []error{fmt.Errorf("no search results found in selection %q", s.Text())}
-	}
-	list.Each(func(i int, anchor *goquery.Selection) {
-		var result types.SearchResult
-		href, exists := anchor.Attr("href")
-		if !exists || href == "" {
-			// do not skip, leave blank, but return the error
-			errs = append(errs, fmt.Errorf("search result %d has no href attribute", i+1))
-		} else {
-			url, err := base.Parse(href)
-			if err != nil {
-				errs = append(errs, fmt.Errorf("failed to parse URL %q for search result %d: %w", href, i+1, err))
-			}
-			result.URL = base.JoinPath(url.Path).String()
-		}
-
-		idx := anchor.Children().Eq(0).Text()
-		if idx == "" {
-			errs = append(errs, fmt.Errorf("search result %d has no index number", i+1))
-		} else {
-			numIdx, err := util.SanitizeInt(idx)
-			if err != nil {
-				errs = append(errs, fmt.Errorf("failed to parse index number %q for search result %d: %w", idx, i+1, err))
-			}
-			result.Index = numIdx
-		}
-
-		name := anchor.Children().Eq(1).Text()
-		if name == "" {
-			errs = append(errs, fmt.Errorf("search result %d has no name", i+1))
-		}
-		result.Name = name
-
-		location := anchor.Children().Eq(3).Text()
-		if location == "" {
-			errs = append(errs, fmt.Errorf("search result %d has no location", i+1))
-		}
-		result.Location = location
-
-		results = append(results, &result)
+	var rows []*goquery.Selection
+	table.Each(func(i int, anchor *goquery.Selection) {
+		rows = append(rows, anchor)
 	})
 
-	return results, errs
-}
+	var results []*types.SearchResult
+	for i, anchor := range rows {
+		result, err := parseSearchResult(anchor, i)
+		if err != nil {
+			return nil, fmt.Errorf("parse search result %d: %w", i+1, err)
+		}
+		results = append(results, result)
+	}
 
-// ErrEndOfPagination is returned by [SearchPagination] when no further
-// pagination page could be found.
-var ErrEndOfPagination = fmt.Errorf("end of pagination reached")
+	return results, nil
+}
 
 // SearchPagination extracts the URL of the next page of search results from
 // the given goquery selection, which should point to whole page.

@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log/slog"
 	"os"
 
 	"github.com/lsg551/matricula-online"
@@ -92,7 +91,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 	)
 
 	scraper := matricula.NewScraper(&matricula.ScraperOptions{})
-	statusCh, resultsCh, errsCh := scraper.SearchResults(ctx, types.SearchOptions{
+	resultCh := scraper.SearchResults(ctx, types.SearchOptions{
 		Place:      filterPlace,
 		Diocese:    filterDiocese,
 		DateFilter: filterStartYear != 0 || filterEndYear != 0,
@@ -100,6 +99,10 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 	})
 
 	for {
+		if resultCh == nil {
+			break
+		}
+
 		select {
 		case <-ctx.Done():
 			if errors.Is(ctx.Err(), context.Canceled) {
@@ -110,39 +113,27 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 			}
 			return nil // exit gracefully
 
-		case status, ok := <-statusCh:
+		case item, ok := <-resultCh:
 			if !ok {
-				statusCh = nil
+				resultCh = nil
 				continue
 			}
-			// TODO: maybe show to the user?
-			slog.Debug("search results page stats", "results", status.Results, "pages", status.Pages)
 
-		case result, ok := <-resultsCh:
-			if !ok {
-				resultsCh = nil
+			if item.Error != nil {
+				if errors.Is(item.Error, extract.ErrEndOfPagination) {
+					fmt.Fprintf(os.Stderr, "end of pagination reached\n")
+				} else if errors.Is(item.Error, &matricula.FailedSearchResultsPageError{}) {
+					fmt.Fprintf(os.Stderr, "error: fetch search results page %q: %v\n", item.Error.(*matricula.FailedSearchResultsPageError).Url, item.Error)
+				} else {
+					fmt.Fprintf(os.Stderr, "error: %v\n", item.Error)
+				}
 				continue
 			}
-			if err := exp.Export(outWriter, result); err != nil {
-				return cli.Exit(fmt.Errorf("export result %q: %w", result.URL, err), 1)
-			}
 
-		case err, ok := <-errsCh:
-			if !ok {
-				errsCh = nil
-				continue
+			if err := exp.Export(outWriter, *item.Result); err != nil {
+				return cli.Exit(fmt.Errorf("export result %q: %w", item.Result.URL, err), 1)
 			}
-			if err == extract.ErrEndOfPagination {
-				fmt.Printf("end of pagination reached\n")
-			} else {
-				fmt.Printf("error: %v\n", err)
-			}
-		}
-
-		if statusCh == nil && resultsCh == nil && errsCh == nil {
-			break
 		}
 	}
-
 	return nil
 }
