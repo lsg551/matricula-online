@@ -1,6 +1,7 @@
 package matricula
 
 import (
+	"errors"
 	"fmt"
 
 	"net/url"
@@ -20,10 +21,10 @@ const (
 
 var (
 	// ErrInvalidURL is returned when a URL is not a valid Matricula Online URL.
-	ErrInvalidURL = fmt.Errorf("invalid Matricula Online URL")
+	ErrInvalidURL = errors.New("invalid Matricula Online URL")
 	// ErrUnknownResource is returned when the resource level of a URL cannot
 	// be determined.
-	ErrUnknownResource = fmt.Errorf("undetermined resource level")
+	ErrUnknownResource = errors.New("undetermined resource level")
 )
 
 // UrlResource denotes the level of the resource hierarchy in a Matricula [URL].
