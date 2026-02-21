@@ -2,7 +2,6 @@ package matricula
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"io"
 	"net/http"
@@ -11,15 +10,6 @@ import (
 	"github.com/PuerkitoBio/goquery"
 	"github.com/lsg551/matricula-online/extract"
 	"golang.org/x/sync/semaphore"
-)
-
-var (
-	// ErrExtractSourceURLs occurs when [scraper.sourceURLs] fails, so that no source
-	// URLs for a church register could be obtained, and thus no images at all can
-	// be downloaded.
-	//
-	// Deprecated: remove dead code
-	ErrExtractSourceURLs = errors.New("extract image source urls")
 )
 
 // ChurchRegisterSources scrapes the church register HTML and extracts the urls
