@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"log/slog"
 	"net/url"
 	"regexp"
 	"strings"
@@ -100,35 +99,41 @@ func ExternalRef(page *goquery.Selection) (string, error) {
 // ChurchRegisters extracts the church registers table from a parish page,
 // parses the rows and returns a slice of [types.ChurchRegister] structs.
 //
-// Parsing errors are returned as a slice of errors but the function tries to
-// best-effort process all rows.
+// Note that if a parish's table of church registers is paginated, this method
+// can not extract the other pages, as they are a different HTML page, paginated
+// via the `?page=` query parameter.
+//
+// The function fails fast if any error occurs during processing.
 //
 // Notes:
 //   - If the page does not contain a table with church registers, it returns
 //     [ErrNoChurchRegisters]. Try to extract an external reference instead via
 //     [ExternalRef] in this case.
-//   - A [types.ChurchRegister] does not necessarily point to an actual church
-//     register. See [types.ChurchRegister] for details.
-func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, []error) {
-	var registers []types.ChurchRegister
-	var errs []error
-
+//   - A [types.ChurchRegister] might be a placeholder and does not necessarily
+//     point to an actual church register. See [types.ChurchRegister] for
+//     details.
+func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, error) {
 	table := page.Find(".table-responsive table")
-	rows := table.Find("tr")
-
+	rowSelection := table.Find("tr")
 	// the table might be empty, then it's assumed to be a page
 	// with an external reference only
-	if table.Length() == 0 || rows.Length() == 0 {
-		return registers, []error{ErrNoChurchRegisters}
+	if table.Length() == 0 || rowSelection.Length() == 0 {
+		return nil, ErrNoChurchRegisters
 	}
+	// just move the results into a slice, easier to do error handling in a
+	// Go-native loop
+	var rows []goquery.Selection
+	rowSelection.Each(func(i int, row *goquery.Selection) {
+		rows = append(rows, *row)
+	})
 
 	// each register has 2 rows, exclude header row
-	numRegisters := (rows.Length() - 1) / 2
-	registers = make([]types.ChurchRegister, numRegisters)
+	numRegisters := (len(rows) - 1) / 2
+	registers := make([]types.ChurchRegister, numRegisters)
 
-	rows.Each(func(i int, row *goquery.Selection) {
+	for i, row := range rows {
 		if i == 0 {
-			return // skip first <tr>, bc it's the header row
+			continue // skip first <tr>, bc it's the header row
 		} else {
 			i -= 1 // adjust index to exclude header row
 		}
@@ -150,11 +155,11 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, []error) 
 			if !isPlaceholder {
 				href := strings.TrimSpace(row.Find("td").First().Find("a").AttrOr("href", ""))
 				if href == "" {
-					errs = append(errs, fmt.Errorf("missing url for register in row %d", i))
+					return nil, fmt.Errorf("missing url in row %d", i)
 				} else {
 					u, err := url.JoinPath("https://data.matricula-online.eu", href)
 					if err != nil {
-						errs = append(errs, fmt.Errorf("joining url for register in row %d: %v", i, err))
+						return nil, fmt.Errorf("join url in row %d: %v", i, err)
 					} else {
 						link = u
 					}
@@ -171,14 +176,13 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, []error) 
 		} else { // odd = notes for the register in the previous row
 			dl := row.Find("td dl")
 			if dl.Length() == 0 {
-				slog.Warn("No <dl> has been found, this might indicate wrong parsing.")
-				return // no notes found
+				return nil, fmt.Errorf("no <dl> found for notes of row %d", i)
 			}
 
 			list, err := DefinitionList(dl)
 			if err != nil {
-				errs = append(errs, fmt.Errorf("parsing notes for register %d: %v", idx, err))
-				return
+				return nil, fmt.Errorf("parse notes of row %d: %v", idx, err)
+
 			}
 
 			b := new(bytes.Buffer)
@@ -189,9 +193,9 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, []error) 
 			registers[idx].Notes = b.String()
 		}
 
-	})
+	}
 
-	return registers, errs
+	return registers, nil
 }
 
 // ==================== (4) parish description  ====================

@@ -35,6 +35,7 @@ func TestCoordinates(t *testing.T) {
 		t.Fatalf("failed to open test file %q: %v", mockParish, err)
 	}
 
+	// TODO: also test mock pages that do not contain coordinates (fe. Status Animarum)
 	coords, err := Coordinates(html)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
@@ -88,9 +89,9 @@ func TestChurchRegisters(t *testing.T) {
 	}
 	page, err := goquery.NewDocumentFromReader(f)
 
-	_, errs := ChurchRegisters(page.Selection)
-	if len(errs) > 0 {
-		t.Errorf("unexpected errors: %v", errs)
+	_, err = ChurchRegisters(page.Selection)
+	if err != nil {
+		t.Errorf("unexpected error: %w", err)
 	}
 
 	// TODO: implement the rest of this
@@ -135,6 +136,5 @@ func TestParishMetadata(t *testing.T) {
 	if metadata.Diocese != expected.Diocese {
 		t.Errorf("expected Diocese %q, got %q", expected.Diocese, metadata.Diocese)
 	}
-
 
 }

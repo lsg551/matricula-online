@@ -11,6 +11,10 @@ import (
 	"github.com/lsg551/matricula-online/types"
 )
 
+// BUG: some parishes, like Status Animarum, have PAGINATED TABLES TOO,
+// see https://data.matricula-online.eu/de//deutschland/muenster/0-status-animarum/?page=1
+// this is not yet supported
+
 // Parish scrapes a parish page by its URL and returns the parish metadata,
 // its church registers, its coordinates etc. (see [Parish] for details).
 // Example: https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/
@@ -55,25 +59,20 @@ func (s *Scraper) Parish(ctx context.Context, url URL) (*types.Parish, error) {
 	}
 	result.Coordinates = coord
 
-	registers, errs := extract.ChurchRegisters(html.Selection)
-	// no church registers found
-	if len(errs) > 0 && errors.Is(errs[0], extract.ErrNoChurchRegisters) {
-		ref, err := extract.ExternalRef(html.Selection)
-		if err != nil {
-			return nil, fmt.Errorf("extract external reference: %w", err)
+	registers, err := extract.ChurchRegisters(html.Selection)
+	if err != nil {
+		if errors.Is(err, extract.ErrNoChurchRegisters) {
+			ref, err := extract.ExternalRef(html.Selection)
+			if err != nil {
+				return nil, fmt.Errorf("extract external reference: %w", err)
 
+			}
+			result.Metadata.IsReferenceOnly = true
+			result.ExternalReference = ref
+		} else {
+			return nil, fmt.Errorf("extract church registers: %w", err)
 		}
-		result.Metadata.IsReferenceOnly = true
-		result.ExternalReference = ref
 	}
-	// other errors
-	if len(errs) > 0 && !errors.Is(errs[0], extract.ErrNoChurchRegisters) {
-		// TODO: maybe specify explicit error types and distinguish for recoverable error types,
-		// e.g. return the data anyway, but inform the user about partial data
-		return nil, fmt.Errorf("extract church registers: %w", errs[0])
-
-	}
-
 	result.ChurchRegisters = registers
 
 	return &result, nil

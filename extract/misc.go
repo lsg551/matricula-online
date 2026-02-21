@@ -17,14 +17,16 @@ func LastScriptTag(s *goquery.Selection) (string, error) {
 	scriptContent := scriptTag.Text()
 
 	if scriptContent == "" {
-		return "", fmt.Errorf("could not find script tag in HTML body")
+		return "", fmt.Errorf("find script tag in HTML body")
 	}
 
 	return scriptContent, nil
 }
 
 // DefinitionDL parses a given definition list <dl> and returns it as a
-// key-value map.
+// key-value map. If the <dl> does not contain any <dt> or <dd> elements
+// (key and value), an empty map is returned. If the processing fails,
+// an error is returned.
 func DefinitionList(s *goquery.Selection) (map[string]string, error) {
 	result := make(map[string]string)
 
@@ -32,11 +34,11 @@ func DefinitionList(s *goquery.Selection) (map[string]string, error) {
 	values := s.Find("dd")
 
 	if keys.Length() == 0 || values.Length() == 0 {
-		return result, fmt.Errorf("no <dt> or <dd> elements found")
+		// no keys or values found, return empty map without error
+		return result, nil
 	}
 
 	if keys.Length() != values.Length() {
-		// log a warning, but continue
 		return result, fmt.Errorf("mismatched number of <dt> and <dd> elements: %d keys, %d values", keys.Length(), values.Length())
 	}
 
