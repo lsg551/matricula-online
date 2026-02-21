@@ -4,15 +4,14 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"net/url"
 	"os"
 	"path/filepath"
 	"sync/atomic"
 	"time"
 
 	"github.com/lsg551/matricula-online"
+	"github.com/lsg551/matricula-online/internal/defaults"
 	"github.com/lsg551/matricula-online/internal/ui"
-	"github.com/lsg551/matricula-online/internal/util"
 	"github.com/schollz/progressbar/v3"
 	"github.com/urfave/cli/v3"
 )
@@ -44,78 +43,9 @@ Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
 			Name:        "output-dir",
 			Aliases:     []string{"o"},
 			Usage:       "output directory to save church registers to",
-			DefaultText: "./matricula-online",
+			DefaultText: "./matricula-online/",
 		},
 	},
-}
-
-// designatedOutputDir determines the output directory (minus the filename) for
-// the given image. It uses the church register's url hierarchy to create a
-// suitable directory structure in the current working directory. If prefix is
-// provided, it is joined at the beginning of the path.
-func designatedOutputDir(churchRegister matricula.URL, prefix string) (string, error) {
-	segments, err := churchRegister.Parts()
-	if err != nil {
-		return "", err
-	}
-	if prefix != "" {
-		return filepath.Join(".", prefix, segments.Country, segments.Diocese, segments.Parish, segments.Register), nil
-	} else {
-		return filepath.Join(".", segments.Country, segments.Diocese, segments.Parish, segments.Register), nil
-	}
-}
-
-// designatedFilename determines the filename for the given image.
-//
-// Heuristic:
-//  1. Use the image's URL if it includes a filename
-//  2. Use the Content-Disposition header if it includes a filename
-//  3. Use the image's title if available
-//  4. Fallback to hash + Content-Type extension
-func designatedFilename(
-	result *matricula.Image,
-) (string, error) {
-
-	imgUrl, err := url.Parse(result.Url)
-	if err != nil {
-		return "", fmt.Errorf("parse url %q: %v", result.Url, err)
-	}
-
-	u, err := util.UrlFilename(*imgUrl)
-	if err != nil {
-		return "", fmt.Errorf("extract filename from url %q: %v", result.Url, err)
-	}
-
-	// TODO: implement other heuristics
-
-	return u, nil
-
-}
-
-func designatedPath(
-	churchRegister matricula.URL,
-	result *matricula.Image,
-	userPreference string, // potentially empty flag
-) (string, error) {
-	var outdir string
-	if userPreference != "" {
-		outdir = userPreference
-	} else {
-		o, err := designatedOutputDir(churchRegister, "matricula-online")
-		if err != nil {
-			return "", fmt.Errorf("determine output dir: %w", err)
-		}
-		outdir = o
-	}
-	if err := os.MkdirAll(outdir, 0o755); err != nil {
-		return "", fmt.Errorf("create directory %q: %v", outdir, err)
-	}
-	filename, err := designatedFilename(result)
-	if err != nil {
-		return "", fmt.Errorf("determine filename: %w", err)
-	}
-	path := filepath.Join(outdir, filename)
-	return path, nil
 }
 
 type imageDownloadStats struct {
@@ -139,8 +69,23 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		logger = loggerFromCtx(ctx)
 
 		// used to guide the user to their final output location
-		finalDirPath, _ = filepath.Abs(filepath.Join(".", "matricula-online"))
+		userDirPath string
 	)
+
+	if outdir != "" {
+		p, err := filepath.Abs(outdir)
+		if err != nil {
+			return cli.Exit(fmt.Errorf("get absolute path %q: %w", outdir, err), 1)
+		}
+		userDirPath = p
+	} else {
+		defaultDir := filepath.Join(".", "matricula-online")
+		p, err := filepath.Abs(defaultDir)
+		if err != nil {
+			return cli.Exit(fmt.Errorf("get absolute path %q: %w", defaultDir, err), 1)
+		}
+		userDirPath = p
+	}
 
 	if len(input) == 0 {
 		stdin, err := readStdin()
@@ -173,6 +118,8 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		total: uint64(total),
 		start: time.Now(),
 	}
+
+	// TODO: split this massive function into smaller ones
 
 	for idx, register := range urls {
 
@@ -222,7 +169,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 					fmt.Fprintf(os.Stderr, "\noperation timed out\n")
 				}
 				stats.stop = time.Now()
-				printGetStats(stats, finalDirPath)
+				printGetStats(stats, userDirPath)
 				return nil // exit gracefully
 
 			case img, ok := <-imagesCh:
@@ -230,25 +177,52 @@ func get(ctx context.Context, cmd *cli.Command) error {
 					imagesCh = nil
 					continue
 				}
-				path, err := designatedPath(register, &img, outdir)
-				if err != nil {
-					fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
+
+				var imgFilepath string // absolute path where the image will be saved
+
+				if outdir != "" { // user provided output directory
+					filename, err := defaults.ImageFilename(&img)
+					if err != nil {
+						fmt.Fprintf(os.Stderr, "determine filename for image %q: %v\n", img.Url, err)
+						stats.failed.Add(1)
+						continue
+					}
+					imgFilepath, err = filepath.Abs(filepath.Join(outdir, filename))
+					if err != nil {
+						fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
+						stats.failed.Add(1)
+						continue
+					}
+				} else { // default location
+					imgFilepath, err = defaults.ImageStorageLocation(register, &img, "matricula-online")
+					if err != nil {
+						fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
+						stats.failed.Add(1)
+						continue
+					}
+				}
+
+				if err := os.MkdirAll(filepath.Dir(imgFilepath), 0o755); err != nil {
+					fmt.Fprintf(os.Stderr, "create directories for image %q: %v\n", img.Url, err)
 					stats.failed.Add(1)
 					continue
 				}
-				f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY, 0o644)
+
+				f, err := os.OpenFile(imgFilepath, os.O_CREATE|os.O_WRONLY, 0o644)
 				if err != nil {
-					fmt.Fprintf(os.Stderr, "open file %q: %v\n", path, err)
+					fmt.Fprintf(os.Stderr, "open file %q: %v\n", imgFilepath, err)
 					stats.failed.Add(1)
 					continue
 				}
 				defer f.Close()
+
 				b, err := f.Write(img.Data)
 				if err != nil {
-					fmt.Fprintf(os.Stderr, "write file %q: %v\n", path, err)
+					fmt.Fprintf(os.Stderr, "write file %q: %v\n", imgFilepath, err)
 					stats.failed.Add(1)
 					continue
 				}
+
 				bar.Add(1)
 				stats.succeeded.Add(1)
 				stats.bytes.Add(uint64(b))
@@ -268,7 +242,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	stats.stop = time.Now()
-	printGetStats(stats, finalDirPath)
+	printGetStats(stats, userDirPath)
 
 	return nil
 }
