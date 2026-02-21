@@ -53,8 +53,7 @@ Please report any issues there, including seeking help. For more detailed
 documentation, including usage examples, please see the docs at:
 
 	Docs: https://lsg551.github.io/matricula-online`,
-	Commands: []*cli.Command{getCmd, listCmd, findCmd},
-
+	Commands: []*cli.Command{getCmd, listCmd, findCmd, backupCmd},
 	Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
 		// NOTE: os.Interrupt == syscall.SIGINT (but cross-platform)
 		sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
