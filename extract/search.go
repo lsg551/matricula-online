@@ -55,50 +55,6 @@ func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
 	return meta, nil
 }
 
-// searchDioceseOptions maps diocese names to their IDs, as used in the search
-// URL query `&diocese=ID`. It's basically an enum, rendered as a dropdown in the
-// search form.
-type searchDioceseOptions map[string]int
-
-// SearchDioceseOptions extracts the diocese options from the given goquery
-// selection, which should point to the main content of the search results page.
-// The search page can either be blank (no search performed yet), or show search
-// results. In both cases, the diocese dropdown is present. The function returns
-// as much information as it could extract, and a list of errors that occurred
-// during the extraction.
-func SearchDioceseOptions(s *goquery.Selection) (searchDioceseOptions, []error) {
-	var errs []error
-	options := make(searchDioceseOptions)
-
-	selection := s.Find("#id_diocese option")
-	if selection.Length() == 0 {
-		// fail fast
-		return nil, []error{fmt.Errorf("no diocese options found in selection %q", s.Text())}
-	}
-	selection.Each(func(_ int, option *goquery.Selection) {
-		name := util.DirectText(option)
-		if name == "" {
-			return
-		}
-		value, exists := option.Attr("value")
-		if !exists || value == "" {
-			// not an error, usually the "Any" or "Alle" option has no value
-			return
-		}
-		id, err := util.SanitizeInt(value)
-		if err != nil {
-			errs = append(errs, fmt.Errorf("failed to parse diocese ID from option value %q: %w", value, err))
-			return
-		}
-		options[name] = id
-	})
-	if len(options) == 0 {
-		return nil, []error{fmt.Errorf("no diocese options could be extracted from selection %q", s.Text())}
-	}
-
-	return options, errs
-}
-
 // parseSearchResult extracts a single search result from the given anchor
 // element, the current index of the result in the page and the base url.
 // It returns the extracted search result, or an error if the extraction failed.

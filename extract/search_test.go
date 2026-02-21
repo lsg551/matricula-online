@@ -59,30 +59,6 @@ func TestSearchMetadata(t *testing.T) {
 	}
 }
 
-// TestSearchResults tests the [SearchDioceseOptions] function.
-func TestSearchDioceseOptions(t *testing.T) {
-	// now, as per the function's description, both pos and neg should return
-	// the same diocese options, as they are part of the search form, not the
-	// results
-	for _, path := range []string{mockSearch, mockEmptySearch} {
-		f, err := os.Open(path)
-		if err != nil {
-			t.Fatalf("failed to open test file %q: %v", path, err)
-		}
-		defer f.Close()
-
-		s, err := goquery.NewDocumentFromReader(f)
-		if err != nil {
-			t.Fatalf("failed to parse test file %q: %v", path, err)
-		}
-
-		_, errs := SearchDioceseOptions(s.Selection)
-		if len(errs) > 0 {
-			t.Errorf("file %q: unexpected errors: %v", path, errs)
-		}
-	}
-}
-
 // TestSearchResults tests the [SearchResults] function.
 func TestSearchResults(t *testing.T) {
 	// pos should pass, neg should fail
