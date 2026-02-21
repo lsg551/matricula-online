@@ -128,21 +128,6 @@ type imageDownloadStats struct {
 	bytes     atomic.Uint64 // total bytes downloaded
 }
 
-// formatRegisterUrl formats the church register URL into a human-readable
-// string for display purposes.
-//
-// Example:
-//
-//	formatRegisterUrl("https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/02/?pg=1")
-//	"/deutschland/dresden/chemnitz/02"
-func formatRegisterUrl(u matricula.URL) string {
-	segments, err := u.Parts()
-	if err != nil {
-		return u.String()
-	}
-	return fmt.Sprintf("/%s/%s/%s/%s/", segments.Country, segments.Diocese, segments.Parish, segments.Register)
-}
-
 // get is a subcommand that scrapes a church register page by its URL.
 // For simplicity, it expects either a single URL as an argument or '-' to read
 // multiple URLs from STDIN (one URL per line).
@@ -206,7 +191,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			progressbar.OptionSetWriter(os.Stderr),
 			progressbar.OptionEnableColorCodes(true), // TODO: disable dynamically via isatty?
 			progressbar.OptionSetDescription(
-				fmt.Sprintf("[[cyan]%d/%d[reset]] %s", idx+1, total, formatRegisterUrl(register)),
+				fmt.Sprintf("[[cyan]%d/%d[reset]] %s", idx+1, total, ui.FormatRegisterUrl(register)),
 			),
 			progressbar.OptionSetRenderBlankState(true),
 			progressbar.OptionShowCount(),
