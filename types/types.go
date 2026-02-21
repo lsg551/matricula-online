@@ -53,8 +53,8 @@ type ParishMetadata struct {
 // provided instead.
 type Parish struct {
 	Metadata        ParishMetadata   `json:"parish"`
-	Coordinates     Coordinates      `json:"coordinates"`
-	ChurchRegisters []ChurchRegister `json:"church_registers"`
+	Coordinates     Coordinates      `json:"coordinates"`      // may be nil if no coordinates are included for the parish
+	ChurchRegisters []ChurchRegister `json:"church_registers"` // may be empty for reference-only parishes
 
 	// If [ParishMetadata.IsReferenceOnly] is true, this field may contain the
 	// URL to the external website where the actual church registers are hosted.

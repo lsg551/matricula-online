@@ -25,6 +25,10 @@ var (
 	// The parish may be a reference-only page (see [types.ParishMetadata]'s
 	// IsReferenceOnly field) that could ee extracted via [ExternalRef].
 	ErrNoChurchRegisters = errors.New("no church registers table found")
+	// ErrNoCoordinates indicates that no geographical coordinates could be
+	// found for the parish. Note that some parishes are "virtual", e.g.,
+	// an archive that does not have a physical location.
+	ErrNoCoordinates = errors.New("no coordinates included")
 )
 
 // ==================== (1) coordinates of the parish  ====================
@@ -35,8 +39,10 @@ var (
 var coordPattern = `POINT \((-?\d+\.\d+)\s+(-?\d+\.\d+)\)`
 var coordRegex = regexp.MustCompile(coordPattern)
 
-// Coordinates extracts the geographical coordinates (latitude and longitude)
-// of a parish from the HTML page content of a parish page.
+// Coordinates tries to extract the geographical coordinates of a parish from
+// the HTML page content of a parish page. If the parish does not have
+// [ErrNoCoordinates] is returned. Other errors may be returned when, for
+// example, parsing failed.
 func Coordinates(s *goquery.Selection) (types.Coordinates, error) {
 	var coords types.Coordinates
 
@@ -47,7 +53,7 @@ func Coordinates(s *goquery.Selection) (types.Coordinates, error) {
 
 	matches := coordRegex.FindStringSubmatch(scriptContent)
 	if len(matches) != 3 {
-		return coords, fmt.Errorf("could not extract coordinates from script content in raw HTML")
+		return coords, ErrNoCoordinates
 	}
 
 	if _, err = fmt.Sscanf(matches[0], "POINT (%f %f)", &coords.Longitude, &coords.Latitude); err != nil {

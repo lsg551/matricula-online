@@ -50,7 +50,7 @@ func (s *Scraper) Parish(ctx context.Context, url URL) (*types.Parish, error) {
 	result.Metadata.URL = url.String()
 
 	coord, err := extract.Coordinates(html.Selection)
-	if err != nil {
+	if err != nil && !errors.Is(err, extract.ErrNoCoordinates) {
 		return nil, fmt.Errorf("extract coordinates: %w", err)
 	}
 	result.Coordinates = coord
