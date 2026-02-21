@@ -42,7 +42,7 @@ func Coordinates(s *goquery.Selection) (types.Coordinates, error) {
 
 	scriptContent, err := LastScriptTag(s)
 	if err != nil {
-		return coords, fmt.Errorf("error extracting last script tag: %v", err)
+		return coords, fmt.Errorf("extract last script tag: %v", err)
 	}
 
 	matches := coordRegex.FindStringSubmatch(scriptContent)
@@ -51,7 +51,7 @@ func Coordinates(s *goquery.Selection) (types.Coordinates, error) {
 	}
 
 	if _, err = fmt.Sscanf(matches[0], "POINT (%f %f)", &coords.Longitude, &coords.Latitude); err != nil {
-		return coords, fmt.Errorf("error parsing coordinates: %v", err)
+		return coords, fmt.Errorf("cast coordinates to float: %v", err)
 	}
 
 	return coords, nil
@@ -78,12 +78,12 @@ func ExternalRef(page *goquery.Selection) (string, error) {
 
 	lastAnchor := desc.Find("a").Last()
 	if lastAnchor.Length() == 0 {
-		return "", fmt.Errorf("no external reference link found in parish description")
+		return "", fmt.Errorf("no external reference link in parish description")
 	}
 
 	href, exists := lastAnchor.Attr("href")
 	if !exists || href == "" {
-		return "", fmt.Errorf("no href attribute found in external reference link")
+		return "", fmt.Errorf("no href attribute in external reference link")
 	}
 
 	return href, nil
@@ -228,13 +228,13 @@ func ParishMetadata(page *goquery.Selection) (types.ParishMetadata, error) {
 	parish := breadcrumbs.Eq(3).Text()
 
 	if country == "" {
-		return meta, fmt.Errorf("extracting country from breadcrumbs: %v", country)
+		return meta, fmt.Errorf("extract country from breadcrumbs: %v", country)
 	}
 	if diocese == "" {
-		return meta, fmt.Errorf("extracting diocese from breadcrumbs: %v", diocese)
+		return meta, fmt.Errorf("extract diocese from breadcrumbs: %v", diocese)
 	}
 	if parish == "" {
-		return meta, fmt.Errorf("extracting parish from breadcrumbs: %v", parish)
+		return meta, fmt.Errorf("extract parish from breadcrumbs: %v", parish)
 	}
 
 	meta.Country = country
@@ -243,7 +243,7 @@ func ParishMetadata(page *goquery.Selection) (types.ParishMetadata, error) {
 
 	desc, err := ParishDescription(page)
 	if err != nil {
-		return meta, fmt.Errorf("extracting parish description: %v", err)
+		return meta, fmt.Errorf("extract parish description: %v", err)
 	}
 	meta.Description = desc
 

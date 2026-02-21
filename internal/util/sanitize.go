@@ -29,12 +29,12 @@ func SanitizeInt(s string) (int, error) {
 	matches := intRegex.FindAllString(strings.TrimSpace(s), -1)
 
 	if len(matches) != 1 {
-		return 0, fmt.Errorf("could not extract a single integer from string: %q", s)
+		return 0, fmt.Errorf("extract integer: %q", s)
 	}
 
 	n, err := strconv.Atoi(matches[0])
 	if err != nil {
-		return 0, fmt.Errorf("error parsing integer from string %q: %v", s, err)
+		return 0, fmt.Errorf("parsing integer %q: %v", s, err)
 	}
 
 	return n, nil

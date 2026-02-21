@@ -21,21 +21,21 @@ func showDioceseIDs(ctx context.Context, cmd *cli.Command, val bool) error {
 	// HACK: don't start a scraper, just get the raw and *empty* search page
 	res, err := http.Get("https://data.matricula-online.eu/de/suchen/")
 	if err != nil {
-		return cli.Exit(fmt.Errorf("could not get search page: %w", err), 1)
+		return cli.Exit(fmt.Errorf("get search page: %w", err), 1)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return cli.Exit(fmt.Errorf("could not get search page: status %d", res.StatusCode), 1)
+		return cli.Exit(fmt.Errorf("get search page (status %d)", res.StatusCode), 1)
 	}
 
 	s, err := goquery.NewDocumentFromReader(res.Body)
 	if err != nil {
-		return cli.Exit(fmt.Errorf("could not parse search page: %w", err), 1)
+		return cli.Exit(fmt.Errorf("parse search page: %w", err), 1)
 	}
 
 	options, err := extract.SearchDioceseMap(s.Selection)
 	if err != nil {
-		return cli.Exit(fmt.Errorf("could not extract filter options: %w", err), 1)
+		return cli.Exit(fmt.Errorf("extract filter options: %w", err), 1)
 	}
 
 	fmt.Printf("\n\t ID\tDiocese\n\n")

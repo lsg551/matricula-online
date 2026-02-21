@@ -35,7 +35,7 @@ func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
 	resultsStr := util.DirectText(headline)
 	numResults, err := util.SanitizeInt(resultsStr)
 	if err != nil {
-		return meta, fmt.Errorf("failed to parse number of results from headline %q: %w", resultsStr, err)
+		return meta, fmt.Errorf("parse number of results from headline %q: %w", resultsStr, err)
 	}
 	meta.Results = numResults
 
@@ -44,11 +44,11 @@ func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
 	lastPageLi := pagination.Eq(pagination.Length() - 2)
 	pagesStr := lastPageLi.First().Text()
 	if pagesStr == "" {
-		return meta, fmt.Errorf("failed to get number of pages from pagination: %q", pagination.Text())
+		return meta, fmt.Errorf("extract number of pages from pagination: %q", pagination.Text())
 	}
 	numPages, err := util.SanitizeInt(pagesStr)
 	if err != nil {
-		return meta, fmt.Errorf("failed to parse number of pages from pagination %q: %w", pagesStr, err)
+		return meta, fmt.Errorf("parse number of pages from pagination %q: %w", pagesStr, err)
 	}
 	meta.Pages = numPages
 

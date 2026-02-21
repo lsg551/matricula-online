@@ -43,7 +43,7 @@ func SourceURLs(s *goquery.Selection) ([]ImageSource, error) {
 	// the labels + URLs as base64-encoded strings
 	dv1 := sourceURLRegex.FindStringSubmatch(scriptContent)
 	if len(dv1) < 3 {
-		return nil, fmt.Errorf("could not extract dv1 variable from script content in raw HTML")
+		return nil, fmt.Errorf("extract dv1 variable from script content in raw HTML")
 	}
 	labelsStr := dv1[1]
 	filesStr := dv1[2]
