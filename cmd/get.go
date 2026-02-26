@@ -214,13 +214,18 @@ func get(ctx context.Context, cmd *cli.Command) error {
 					stats.failed.Add(1)
 					continue
 				}
-				defer f.Close()
 
 				b, err := f.Write(img.Data)
 				if err != nil {
 					fmt.Fprintf(os.Stderr, "write file %q: %v\n", imgFilepath, err)
 					stats.failed.Add(1)
+					if err := f.Close(); err != nil {
+						logger.Error("close image file", "file", imgFilepath, "error", err)
+					}
 					continue
+				}
+				if err := f.Close(); err != nil {
+					logger.Error("close image file", "file", imgFilepath, "error", err)
 				}
 
 				bar.Add(1)
