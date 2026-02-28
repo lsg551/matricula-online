@@ -105,12 +105,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 
 		select {
 		case <-ctx.Done():
-			if errors.Is(ctx.Err(), context.Canceled) {
-				fmt.Fprintf(os.Stderr, "\noperation canceled by user\n")
-			}
-			if errors.Is(ctx.Err(), context.DeadlineExceeded) {
-				fmt.Fprintf(os.Stderr, "\noperation timed out\n")
-			}
+			printCtxErr(ctx)
 			return nil // exit gracefully
 
 		case item, ok := <-resultCh:
