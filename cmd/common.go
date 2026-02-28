@@ -179,7 +179,7 @@ var (
 	formatFlag = &cli.StringFlag{
 		Name:    formatFlagKey,
 		Aliases: []string{"f"},
-		Usage:   fmt.Sprintf("specify the output format (available: %v)", strings.Join(exporters.Suffixes(), ", ")),
+		Usage:   fmt.Sprintf("specify the output `FORMAT`, available: %v", strings.Join(exporters.Suffixes(), ", ")),
 		Validator: func(s string) error {
 			if s == "" {
 				return cli.Exit(fmt.Errorf("no exporter format specified: %v", s), 1)
@@ -204,7 +204,7 @@ var (
 	outputFlag = &cli.StringFlag{
 		Name:      outputFlagKey,
 		Aliases:   []string{"o"},
-		Usage:     "file to write to instead of STDOUT; --format is automatically inferred",
+		Usage:     "write to `FILE` instead of STDOUT; --format is automatically inferred",
 		TakesFile: true,
 	}
 
