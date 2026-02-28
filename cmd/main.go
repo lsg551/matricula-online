@@ -12,10 +12,9 @@ func main() {
 	cmd.Writer = os.Stderr
 	cmd.ErrWriter = os.Stderr
 
-	cli.VersionPrinter = versionPrinter // set custom version printer
+	cli.VersionPrinter = versionPrinter
 
 	if err := cmd.Run(context.Background(), os.Args); err != nil {
-		// TODO: when err is nil and exit code 0, don't print anything
 		cli.HandleExitCoder(err)
 	}
 }
