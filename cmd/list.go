@@ -12,6 +12,11 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
+// Number of concurrent goroutines to request and parse parish registers by
+// default. Also the maximum concurrency level if the user does not specify
+// one explicitly and.
+const listCmdDefaultConcurrency = 10
+
 var listCmd = &cli.Command{
 	Name:   "list",
 	Action: handleListCmd,
@@ -79,7 +84,12 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		urls = append(urls, url)
 	}
 
-	if err := listChurchRegisters(ctx, urls, outWriter, exp, concurrent); err != nil {
+	if !cmd.IsSet(parallelFlagKey) {
+		concurrent = uint8(min(len(urls), listCmdDefaultConcurrency))
+		logger.Debug("auto-set concurrency level", "concurrency", concurrent)
+	}
+
+	if err := listChurchRegisters(ctx, urls, outWriter, exp, concurrent, logger); err != nil {
 		printCtxErr(ctx)
 		return cli.Exit(err, 1)
 	}

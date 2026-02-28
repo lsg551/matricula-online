@@ -222,15 +222,21 @@ var (
 	}
 
 	parallelFlagKey = "parallel"
-	// controls concurrency of tasks; if used, it's required, so either the user
-	// supplied a value or the default value (1) is used. Note that "parallel"
-	// is used synonymously with "concurrent" as a user-facing term, but most
-	// often it's actually concurreny that's being controlled here.
+	// Optionally controls concurrency of tasks; has a default value of 1,
+	// which is more like a fallback. Implementing commands should determine
+	// an appropriate default (e.g., > 1) if
+	//
+	// 	cmd.IsSet(parallelFlagKey) == false
+	//
+	// The default text therefore shows "auto". Note that "parallel" is used
+	// synonymously with "concurrent" as a user-facing term, but most often
+	// it's actually concurreny that's being controlled here.
 	parallelFlag = &cli.Uint8Flag{
 		Name:             parallelFlagKey,
 		Aliases:          []string{"p"},
 		Usage:            "number of parallel tasks",
 		Value:            1,
+		DefaultText:      "auto",
 		ValidateDefaults: true,
 		Validator: func(u uint8) error {
 			if u == 0 {
