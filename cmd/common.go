@@ -202,9 +202,28 @@ var (
 	// and written to the specified file instead. If the value is "–", this
 	// flag may just be ignored and the output written to STDOUT as usual.
 	outputFlag = &cli.StringFlag{
-		Name:      "output",
+		Name:      outputFlagKey,
 		Aliases:   []string{"o"},
 		Usage:     "file to write to instead of STDOUT; --format is automatically inferred",
 		TakesFile: true,
+	}
+
+	parallelFlagKey = "parallel"
+	// controls concurrency of tasks; if used, it's required, so either the user
+	// supplied a value or the default value (1) is used. Note that "parallel"
+	// is used synonymously with "concurrent" as a user-facing term, but most
+	// often it's actually concurreny that's being controlled here.
+	parallelFlag = &cli.Uint8Flag{
+		Name:             parallelFlagKey,
+		Aliases:          []string{"p"},
+		Usage:            "number of parallel tasks",
+		Value:            1,
+		ValidateDefaults: true,
+		Validator: func(u uint8) error {
+			if u == 0 {
+				return cli.Exit(fmt.Errorf("'parallel' must be at least 1: %d", u), 1)
+			}
+			return nil
+		},
 	}
 )

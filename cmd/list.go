@@ -9,6 +9,7 @@ import (
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/exporter"
 	"github.com/urfave/cli/v3"
+	"golang.org/x/sync/errgroup"
 )
 
 var listCmd = &cli.Command{
@@ -36,6 +37,7 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 	Flags: []cli.Flag{
 		formatFlag,
 		outputFlag,
+		parallelFlag,
 	},
 }
 
@@ -44,8 +46,9 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 
 	var (
-		input = cmd.StringArgs("url")
-		urls  []matricula.URL
+		input      = cmd.StringArgs("url")
+		urls       []matricula.URL
+		concurrent = cmd.Uint8(parallelFlagKey)
 	)
 
 	outWriter, exp, err := validateOutputAndFormat(cmd.String(outputFlagKey), cmd.String(formatFlagKey))
@@ -76,7 +79,7 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		urls = append(urls, url)
 	}
 
-	if err := listChurchRegisters(ctx, urls, outWriter, exp); err != nil {
+	if err := listChurchRegisters(ctx, urls, outWriter, exp, concurrent); err != nil {
 		return cli.Exit(err, 1)
 	}
 
@@ -87,19 +90,38 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 // registers for each parish, writing the output to the provided [io.Writer]
 // using the provided [exporter.Exporter] to format the output. The function
 // fails fast in case of any error.
-func listChurchRegisters(ctx context.Context, urls []matricula.URL, w io.Writer, exp exporter.Exporter) error {
+func listChurchRegisters(
+	ctx context.Context,
+	urls []matricula.URL,
+	w io.Writer,
+	exp exporter.Exporter,
+	concurrentReqs uint8,
+) error {
+
+	// TODO: if len(urls) is low, maybe use that as the concurrency level
+	// if the user did not specify one explicitly?
+
+	g, ctx := errgroup.WithContext(ctx)
+	g.SetLimit(int(concurrentReqs))
 	s := matricula.NewScraper(&matricula.ScraperOptions{})
 
-	// TODO: make this parallel with an errgroup?
-
 	for _, u := range urls {
-		parish, err := s.Parish(ctx, u)
-		if err != nil {
-			return fmt.Errorf("scraping parish %q: %w", u, err)
-		}
-		if err := exp.Export(w, *parish); err != nil {
-			return fmt.Errorf("exporting parish %q: %w", u, err)
-		}
+
+		g.Go(func() error {
+			parish, err := s.Parish(ctx, u)
+			if err != nil {
+				return fmt.Errorf("scraping parish %q: %w", u, err)
+			}
+			if err := exp.Export(w, *parish); err != nil {
+				return fmt.Errorf("exporting parish %q: %w", u, err)
+			}
+			return nil
+		})
+
+	}
+
+	if err := g.Wait(); err != nil {
+		return err
 	}
 
 	return nil
