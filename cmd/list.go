@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/exporter"
@@ -43,6 +44,9 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 		formatFlag,
 		outputFlag,
 		parallelFlag,
+		// TODO: optionally add --progress that show a progress bar (tty)
+		// or prints messages (non-tty) to stderr; could be useful if a lot
+		// of parish urls are provided
 	},
 }
 
@@ -54,6 +58,7 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		input      = cmd.StringArgs("url")
 		urls       []matricula.URL
 		concurrent = cmd.Uint8(parallelFlagKey)
+		logger     = loggerFromCtx(ctx)
 	)
 
 	outWriter, exp, err := validateOutputAndFormat(cmd.String(outputFlagKey), cmd.String(formatFlagKey))
@@ -61,6 +66,12 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(err, 1)
 	}
 	defer outWriter.Close()
+	logger.Debug(
+		"set output medium",
+		"output", cmd.String(outputFlagKey),
+		"output_type", fmt.Sprintf("%T", outWriter),
+		"exporter", exp.Name(),
+	)
 
 	if len(input) == 0 {
 		stdin, err := readStdin()
@@ -69,6 +80,7 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		}
 		input = stdin
 	}
+	logger.Debug("collected input urls", "count", len(input))
 
 	for i, u := range input {
 		url, err := validateUrl(u, matricula.UrlResourceParish)
@@ -107,18 +119,17 @@ func listChurchRegisters(
 	w io.Writer,
 	exp exporter.Exporter,
 	concurrentReqs uint8,
+	logger *slog.Logger,
 ) error {
-
-	// TODO: if len(urls) is low, maybe use that as the concurrency level
-	// if the user did not specify one explicitly?
-
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(int(concurrentReqs))
 	s := matricula.NewScraper(&matricula.ScraperOptions{})
+	logger.Debug("created errgroup", "concurrency", concurrentReqs)
 
 	for _, u := range urls {
 
 		g.Go(func() error {
+			logger.Debug("requested parish register", "url", u.String())
 			parish, err := s.Parish(ctx, u)
 			if err != nil {
 				return fmt.Errorf("scraping parish %q: %w", u, err)
@@ -126,6 +137,7 @@ func listChurchRegisters(
 			if err := exp.Export(w, *parish); err != nil {
 				return fmt.Errorf("exporting parish %q: %w", u, err)
 			}
+			logger.Info("scraped parish register", "url", u.String(), "registers_count", len(parish.ChurchRegisters))
 			return nil
 		})
 
@@ -134,6 +146,7 @@ func listChurchRegisters(
 	if err := g.Wait(); err != nil {
 		return err
 	}
+	slog.Info("all parish registers scraped")
 
 	return nil
 }
