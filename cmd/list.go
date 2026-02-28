@@ -91,7 +91,6 @@ func listChurchRegisters(ctx context.Context, urls []matricula.URL, w io.Writer,
 	s := matricula.NewScraper(&matricula.ScraperOptions{})
 
 	// TODO: make this parallel with an errgroup?
-	// TODO: `Parish` is alrady not using Colly, supply a retryable http client?
 
 	for _, u := range urls {
 		parish, err := s.Parish(ctx, u)
