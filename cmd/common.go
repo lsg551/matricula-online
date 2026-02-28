@@ -245,4 +245,12 @@ var (
 			return nil
 		},
 	}
+
+	statsFlagKey = "stats"
+	// Specifies whether to print stats about the operation. Default is true.
+	statsFlag = &cli.BoolWithInverseFlag{
+		Name:  statsFlagKey,
+		Usage: "print stats about the operation",
+		Value: true,
+	}
 )

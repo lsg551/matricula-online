@@ -45,6 +45,7 @@ Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
 			Usage:       "output directory to save church registers to",
 			DefaultText: "./matricula-online/",
 		},
+		statsFlag,
 	},
 }
 
@@ -63,10 +64,11 @@ type imageDownloadStats struct {
 // multiple URLs from STDIN (one URL per line).
 func get(ctx context.Context, cmd *cli.Command) error {
 	var (
-		input  = cmd.StringArgs("url")
-		urls   []matricula.URL
-		outdir = cmd.String("output-dir")
-		logger = loggerFromCtx(ctx)
+		input      = cmd.StringArgs("url")
+		urls       []matricula.URL
+		outdir     = cmd.String("output-dir")
+		logger     = loggerFromCtx(ctx)
+		printStats = cmd.Bool(statsFlagKey)
 
 		// used to guide the user to their final output location
 		userDirPath string
@@ -164,7 +166,9 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			case <-ctx.Done():
 				printCtxErr(ctx)
 				stats.stop = time.Now()
-				printGetStats(stats, userDirPath)
+				if printStats {
+					printGetStats(stats, userDirPath)
+				}
 				return nil // exit gracefully
 
 			case img, ok := <-imagesCh:
@@ -242,11 +246,14 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	stats.stop = time.Now()
-	printGetStats(stats, userDirPath)
+	if printStats {
+		printGetStats(stats, userDirPath)
+	}
 
 	return nil
 }
 
+// printGetStats prints the statistics [imageDownloadStats] of the [get] command.
 func printGetStats(stats *imageDownloadStats, finalDirPath string) {
 	var plural string
 	if stats.total == 1 {
