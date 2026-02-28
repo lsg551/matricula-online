@@ -163,15 +163,16 @@ func readStdin() ([]string, error) {
 }
 
 // printCtxErr prints a suitable message to stderr for the type of ctx.Err()
-// and returns. If the context has not been canceled, it does nothing and
-// returns immediately.
-func printCtxErr(ctx context.Context) {
+// and returns with true. If the context has not been canceled, it does nothing
+// and returns immediately with false.
+func printCtxErr(ctx context.Context) bool {
 	if errors.Is(ctx.Err(), context.Canceled) {
 		fmt.Fprintf(os.Stderr, "\noperation canceled by user\n")
 	}
 	if errors.Is(ctx.Err(), context.DeadlineExceeded) {
 		fmt.Fprintf(os.Stderr, "\noperation timed out\n")
 	}
+	return ctx.Err() != nil
 }
 
 // =============================================================================

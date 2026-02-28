@@ -102,8 +102,9 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if err := listChurchRegisters(ctx, urls, outWriter, exp, concurrent, logger); err != nil {
-		printCtxErr(ctx)
-		return cli.Exit(err, 1)
+		if !printCtxErr(ctx) {
+			return cli.Exit(err, 1)
+		}
 	}
 
 	return nil

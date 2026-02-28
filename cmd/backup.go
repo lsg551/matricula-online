@@ -196,8 +196,9 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if err := ui.RenderCacheUpdate(ctx, statusCh, os.Stdout); err != nil {
-		printCtxErr(ctx)
-		return cli.Exit(fmt.Errorf("render cache update status: %w", err), 1)
+		if !printCtxErr(ctx) {
+			return cli.Exit(fmt.Errorf("render cache update status: %w", err), 1)
+		}
 	} else {
 		fmt.Println("Cache update completed.")
 	}
