@@ -10,7 +10,7 @@ require (
 	github.com/lmittmann/tint v1.1.2
 	github.com/mattn/go-isatty v0.0.20
 	github.com/schollz/progressbar/v3 v3.19.0
-	github.com/urfave/cli/v3 v3.4.1
+	github.com/urfave/cli/v3 v3.6.2
 	golang.org/x/mod v0.33.0
 	golang.org/x/net v0.37.0
 	golang.org/x/sync v0.19.0
