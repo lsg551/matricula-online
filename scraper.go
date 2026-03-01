@@ -3,6 +3,7 @@ package matricula
 import (
 	"log/slog"
 	"net/http"
+	"time"
 
 	"github.com/gocolly/colly/v2"
 	"github.com/hashicorp/go-retryablehttp"
@@ -17,6 +18,9 @@ type ScraperOptions struct {
 	// Optional function to customize the default Colly collector.
 	// Deprecated: Colly will be replaced with a custom http client.
 	DefaultCollector func() *colly.Collector
+	// Optional timeout for HTTP requests.
+	// If zero, a default timeout will be used.
+	HTTPClientTimeout time.Duration
 }
 
 // Scraper is the central entity for scraping operations.
@@ -41,35 +45,37 @@ func NewScraper(options *ScraperOptions) *Scraper {
 		log:              logger,
 		userCollyFactory: options.DefaultCollector,
 		client: defaultHttpClient(&httpClientOptions{
-			Logger: logger,
+			Logger:  logger,
+			Timeout: options.HTTPClientTimeout,
 		}),
 	}
 }
 
 type httpClientOptions struct {
-	// Logger will be used by the http client.
-	Logger *slog.Logger
+	Logger  *slog.Logger  // Logger will be used by the http client.
+	Timeout time.Duration // Timeout for HTTP requests. If zero, a default timeout will be used.
 }
 
 // defaultHttpClient creates a new [http.Client] with retry capabilities and the
 // specified options [httpClientOptions].
-func defaultHttpClient(o *httpClientOptions) *http.Client {
-	c := retryablehttp.NewClient()
+func defaultHttpClient(options *httpClientOptions) *http.Client {
+	client := retryablehttp.NewClient()
 
-	if o != nil && o.Logger != nil {
-		c.Logger = o.Logger
+	if options.Logger != nil {
+		client.Logger = options.Logger
+	}
+	if options.Timeout != 0 {
+		client.HTTPClient.Timeout = options.Timeout
 	}
 
 	// Tweak the underlying transport before StandardClient wraps it.
-	if tr, ok := c.HTTPClient.Transport.(*http.Transport); ok {
+	if tr, ok := client.HTTPClient.Transport.(*http.Transport); ok {
 		clone := tr.Clone()
 		clone.MaxIdleConnsPerHost = 100
-		c.HTTPClient.Transport = clone
+		client.HTTPClient.Transport = clone
 	} else {
-		o.Logger.Error("get http transport")
+		options.Logger.Error("get http transport")
 	}
 
-	client := c.StandardClient()
-
-	return client
+	return client.StandardClient()
 }

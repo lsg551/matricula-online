@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"time"
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/extract"
@@ -91,6 +92,13 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 	)
 
 	scraper := matricula.NewScraper(&matricula.ScraperOptions{})
+	scraper := matricula.NewScraper(&matricula.ScraperOptions{
+		Logger: logger,
+		// Fetching the first search page presumably causes the server to load
+		// the entire search index, which may take a few seconds to complete.
+		// Without an increased timeout, the scraper sometimes times out.
+		HTTPClientTimeout: time.Duration(10 * time.Second),
+	})
 	resultCh := scraper.SearchResults(ctx, types.SearchOptions{
 		Place:      filterPlace,
 		Diocese:    filterDiocese,

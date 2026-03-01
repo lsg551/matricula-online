@@ -56,7 +56,10 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 		return nil, ErrNotInitialized
 	}
 
-	s := matricula.NewScraper(&matricula.ScraperOptions{})
+	s := matricula.NewScraper(&matricula.ScraperOptions{
+		Logger:            b.log,
+		HTTPClientTimeout: time.Duration(10 * time.Second),
+	})
 	db, err := gorm.Open(sqlite.Open(b.dbPath), &gorm.Config{
 		Logger:          logger.Default.LogMode(logger.Error),
 		CreateBatchSize: 100,
