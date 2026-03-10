@@ -113,7 +113,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 
 		select {
 		case <-ctx.Done():
-			printCtxErr(ctx)
+			printIfCtxErr(ctx.Err())
 			return nil // exit gracefully
 
 		case item, ok := <-resultCh:
