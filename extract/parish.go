@@ -64,6 +64,8 @@ func Coordinates(s *goquery.Selection) (types.Coordinates, error) {
 
 // ==================== (2) external link in the description ====================
 
+// BUG: wont work for e.g. https://data.matricula-online.eu/de/italien/IT-RC/IT-B_S-Caterina/
+
 // ExternalRef tries to extract an external reference URL from a parish page if
 // no church registers are listed directly on the page.
 //
