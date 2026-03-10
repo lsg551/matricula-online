@@ -4,11 +4,20 @@ import (
 	"context"
 	"fmt"
 	"os"
+	"os/signal"
+	"syscall"
+	"time"
 
 	"github.com/lsg551/matricula-online/internal/backup"
 	"github.com/lsg551/matricula-online/internal/ui"
-	"github.com/schollz/progressbar/v3"
+	"github.com/lsg551/matricula-online/internal/ui/backupui"
+	"github.com/mattn/go-isatty"
 	"github.com/urfave/cli/v3"
+)
+
+const (
+	// If the last cache update was more than this value ago, warn the user.
+	cacheUpdateStaleAfter = 24 * 30 * time.Hour // ~ 1 month
 )
 
 var backupCmd = &cli.Command{
@@ -58,6 +67,19 @@ a different path, use the --database flag to specify a path.`,
 			Usage:       "update the local cache to mirror the remote state",
 			Description: ``,
 			Action:      updateBackupCache,
+			Flags: []cli.Flag{
+				// &cli.BoolWithInverseFlag{ // TODO: implement support
+				// 	Name:  "skip-rediscovered",
+				// 	Usage: "skip already cached parished",
+				// 	Value: true,
+				// },
+				&cli.BoolWithInverseFlag{
+					Name:     "hide-rediscovered",
+					Category: "ui-options",
+					Usage:    "hide re-discovered parishes in the output",
+					Value:    false,
+				},
+			},
 		},
 		// TODO: allow to
 		// - download only image sources w/ Downloded=false
@@ -76,6 +98,13 @@ a different path, use the --database flag to specify a path.`,
 		// - count of parishes, church registers, image sources
 		// - count of downloaded images
 		// - total disk size of downloaded images
+		// TODO: add a command `search` that allows to query the local database
+		// with the same url-style filter as well as full-text search with
+		// filters to restrict search to certain fields or tables
+
+		// TODO: add a command `revalidate`, `check-health` `sanity-check` that
+		// - counts the db rows instead of loading the info object and corrects errors
+		// - checks if the downloaded images are still where the database expects them
 	},
 	Flags: []cli.Flag{
 		&cli.StringFlag{
@@ -87,7 +116,7 @@ a different path, use the --database flag to specify a path.`,
 		},
 		// TODO: add a flag --export that writes the db metadata as `metadata.json` files
 		// into the folders of the actual backup
-		// TODO: maybe add a flag --import that reverses this operation
+		// TODO: maybe add a flag --import (to the 'init' command) that reverses this operation
 	},
 }
 
@@ -99,7 +128,6 @@ func showBackupInfo(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return cli.Exit(fmt.Errorf("load backup info: %w", err), 1)
 	}
-
 	if !b.IsInitialized() {
 		return cli.Exit(fmt.Sprintln(
 			"No backup created yet.",
@@ -163,10 +191,11 @@ func initBackup(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return cli.Exit(fmt.Errorf("create backup instance: %w", err), 1)
 	}
-
 	if b.IsInitialized() {
-		return cli.Exit(fmt.Sprintln("Backup already initialized."), 1)
+		return cli.Exit(fmt.Errorf("Backup already initialized."), 1)
 	}
+
+	w := os.Stderr
 
 	if err := b.Init(ctx, backup.InitializationOptions{
 		DataStoreRoot: cmd.StringArg("storage"),
@@ -174,18 +203,18 @@ func initBackup(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(fmt.Errorf("initialize backup: %w", err), 1)
 	}
 
-	fmt.Println("Backup initialized successfully.")
+	fmt.Fprintln(w, "Backup initialized successfully.")
 	return nil
 }
 
-// TODO: show a dynamic TUI with
-// - progress bar for search results (=parishes)
-// - counters for
-//    - parishes
-//    - church registers
-//    - image sources
-//    - skipped entities
-//    - missing entities
+func renderOptions(ctx context.Context) backupui.RenderOptions {
+	return backupui.RenderOptions{
+		Logger:      loggerFromCtx(ctx),
+		Writer:      os.Stderr,
+		UseColor:    useColorStderr(ctx),
+		Interactive: isatty.IsTerminal(os.Stderr.Fd()),
+	}
+}
 
 func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 	log := loggerFromCtx(ctx)
@@ -196,6 +225,14 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return cli.Exit(fmt.Errorf("create backup instance: %w", err), 1)
 	}
+	if !b.IsInitialized() {
+		return cli.Exit(fmt.Sprintln(
+			"No backup created yet.",
+			"Run `matricula backup init` to create a new one.",
+		), 1)
+	}
+
+	w := os.Stderr
 
 	info, err := b.Info()
 	if err != nil {
@@ -206,22 +243,43 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 	if !info.LastCacheUpdate.IsZero() {
 		lastCacheUpdateStr = info.LastCacheUpdate.Format("2006-01-02 15:04:05")
 	}
-	fmt.Printf("Last cache update: %s\n", lastCacheUpdateStr)
+	fmt.Fprintf(w, "Last cache update: %s\n", lastCacheUpdateStr)
+
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
 
 	statusCh, err := b.UpdateCache(ctx)
 	if err != nil {
 		return cli.Exit(fmt.Errorf("update backup cache: %w", err), 1)
 	}
 
-	if err := ui.RenderCacheUpdate(ctx, statusCh, os.Stdout); err != nil {
-		if !printCtxErr(ctx) {
-			return cli.Exit(fmt.Errorf("render cache update status: %w", err), 1)
+	cleanup := func() error {
+		fmt.Fprintln(w, "Updating database, please wait... (Press Ctrl+C to abort.)")
+		// acquire a new signal-aware context because the previous one has
+		// been canceled / shadowed by the cache update's context
+		sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		if err := b.UpdateStats(sigCtx, backup.UpdateStatsOptions{
+			LastCacheUpdate: time.Now(),
+		}); err != nil {
+			return cli.Exit(fmt.Errorf("update backup stats: %w", err), 1)
 		}
-	} else {
-		fmt.Println("Cache update completed.")
+		return nil
 	}
 
-	return nil
+	if err := backupui.RenderCacheUpdate(ctx, cancel, statusCh, renderOptions(ctx), backupui.RenderCacheUpdateOptions{
+		HideAlreadyCached: cmd.Bool("hide-rediscovered"),
+	}); err != nil {
+		if printIfCtxErr(err) {
+			return cleanup()
+		} else {
+			return cli.Exit(fmt.Errorf("render cache update: %w", err), 1)
+		}
+	} else {
+		fmt.Fprintln(w, "\nCache update completed.")
+	}
+
+	return cleanup()
 }
 
 func syncBackup(ctx context.Context, cmd *cli.Command) error {
@@ -233,78 +291,89 @@ func syncBackup(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return cli.Exit(fmt.Errorf("create backup instance: %w", err), 1)
 	}
+	if !b.IsInitialized() {
+		return cli.Exit(fmt.Sprintln(
+			"No backup created yet.",
+			"Run `matricula backup init` to create a new one.",
+		), 1)
+	}
+
+	w := os.Stderr
 
 	info, err := b.Info()
 	if err != nil {
 		return cli.Exit(fmt.Errorf("get backup info: %w", err), 1)
 	}
 
+	// if the cache was updated more than [cacheUpdateStaleAfter] ago, warn the
+	// user that the backup might be out of date, because the remote state of
+	// Matricula Online might have changed since then
+	if time.Since(info.LastCacheUpdate) > cacheUpdateStaleAfter {
+		fmt.Fprintf(w,
+			ui.WarnText("Warning:")+" the cache was last updated on %s (%d days ago).\n",
+			info.LastCacheUpdate.Format("2006-01-02"),
+			int(time.Since(info.LastCacheUpdate).Hours()/24),
+		)
+		fmt.Fprintln(w, "The cache might be stale. Consider running `matricula backup update` first.")
+		fmt.Fprintln(w)
+	}
+
 	lastSyncStr := "never"
 	if !info.LastSync.IsZero() {
 		lastSyncStr = info.LastSync.Format("2006-01-02 15:04:05")
 	}
-	fmt.Printf("Last synchronization: %s\n", lastSyncStr)
+	fmt.Fprintf(w, "Last synchronization: %s\n", lastSyncStr)
 
-	eventCh, total, err := b.Sync(ctx)
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	eventCh, target, err := b.Sync(ctx)
 	if err != nil {
 		return cli.Exit(fmt.Errorf("sync backup: %w", err), 1)
 	}
 
-	// TODO: maybe set current=already-downloaded
-	bar := progressbar.NewOptions(
-		int(total),
-		progressbar.OptionSetWriter(os.Stdout),
-		progressbar.OptionEnableColorCodes(true), // TODO: disable dynamically via isatty?
-		progressbar.OptionSetDescription("downloading images (0 B)"),
-		progressbar.OptionSetRenderBlankState(true),
-		progressbar.OptionShowCount(),
-		progressbar.OptionShowElapsedTimeOnFinish(),
-		progressbar.OptionFullWidth(),
-		progressbar.OptionSetTheme(progressbar.Theme{
-			Saucer:        "[green]=[reset]",
-			SaucerHead:    "[green]>[reset]",
-			SaucerPadding: " ",
-			BarStart:      "[",
-			BarEnd:        "]",
-		}),
-	)
-
-	for {
-		if eventCh == nil {
-			break
-		}
-
-		select {
-		case <-ctx.Done():
-			// drain synchronously so producer goroutine can finish
-			// its deferred DB write before the process exits
-			for range eventCh {
-			}
-
-			printCtxErr(ctx)
-			return nil
-
-		case event, ok := <-eventCh:
-			if !ok {
-				return nil // channel closed, we're done
-			}
-
-			switch e := event.(type) {
-			case backup.SyncEventProgress:
-				bar.Describe(fmt.Sprintf("downloading images (%s)", ui.HumanBytes(e.BytesDownloaded)))
-				bar.Set(int(e.Current))
-
-			case backup.SyncEventError:
-				fmt.Fprintf(os.Stderr, "Error: %v\n", e.Error)
-
-			case backup.SyncEventStop:
-				fmt.Fprintf(os.Stderr, "Stopping synchronization.\n")
-				return nil
-			}
-		}
+	if target.ImagesToDownload == 0 {
+		fmt.Fprintf(w,
+			"All tracked %d images have already been downloaded (%s).",
+			info.NumImages, ui.HumanBytes(uint64(info.TotalDiskSize)),
+		)
+		return nil
 	}
 
-	fmt.Println("\nSynchronization completed.")
+	fmt.Fprintf(w,
+		"\nFrom %d tracked images (%s), %d images have been downloaded (%s).\n",
+		info.NumImages, ui.HumanBytes(uint64(info.EstimatedSize)),
+		target.ImagesDownloaded, ui.HumanBytes(uint64(target.ImagesDownloadedSize)),
+	)
+	fmt.Fprintf(w,
+		"Downloading remaining %d images (%s)...\n",
+		target.ImagesToDownload, ui.HumanBytes(uint64(target.ImagesToDownloadSize)),
+	)
+	fmt.Fprintln(w)
 
-	return nil
+	cleanup := func() error {
+		fmt.Fprintln(w, "Updating database, please wait... (Press Ctrl+C to abort.)")
+		// acquire a new signal-aware context because the previous one has
+		// been canceled / shadowed by the cache update's context
+		sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+		defer stop()
+		if err := b.UpdateStats(sigCtx, backup.UpdateStatsOptions{
+			LastSync: time.Now(),
+		}); err != nil {
+			return cli.Exit(fmt.Errorf("update backup stats: %w", err), 1)
+		}
+		return nil
+	}
+
+	if err := backupui.RenderSync(ctx, cancel, eventCh, target, renderOptions(ctx)); err != nil {
+		if printIfCtxErr(err) {
+			return cleanup()
+		} else {
+			return cli.Exit(fmt.Errorf("render synchronization: %w", err), 1)
+		}
+	} else {
+		fmt.Fprintln(w, "\nSynchronization completed.")
+	}
+
+	return cleanup()
 }

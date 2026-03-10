@@ -14,115 +14,229 @@ import (
 	"github.com/lsg551/matricula-online/internal/defaults"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
-// Partial update for [info] after sync is done.
-type infoAfterSync struct {
-	newDownloads int   // number of *newly* downloaded images
-	newBytes     int64 // number of *newly* downloaded bytes
+// SyncTarget is metadata returned by [Backup.Sync] about the targets of the
+// synchronization process, i.e. the total number of images to download and
+// their cumulative size in bytes etc.
+type SyncTarget struct {
+	ImagesDownloaded     int   // number of images downloaded so far
+	ImagesDownloadedSize int64 // size of downloaded images in bytes so far // TODO: rename to `BytesDownloaded`
+
+	// TODO: rename `TotalImages` and `TotalBytes`
+	ImagesToDownload     int   // total number of images to download
+	ImagesToDownloadSize int64 // total size of images to download in bytes
+
+	// Number of parishes where at least one image is not downloaded yet.
+	NumParishes int
 }
 
-func (b *Backup) Sync(ctx context.Context) (<-chan SyncEvent, int64, error) {
-	if !b.IsInitialized() {
-		return nil, 0, ErrNotInitialized
+// Sync starts the synchronization process of the backup, which downloads all
+// images that are tracked in the local database but not yet downloaded. It
+// returns a result channel, the a struct with information about the target
+// state, and it may return an initialization error.
+func (b *Backup) Sync(ctx context.Context) (<-chan SyncEvent, SyncTarget, error) {
+
+	if !b.initialized {
+		return nil, SyncTarget{}, ErrNotInitialized
 	}
 
-	db, err := gorm.Open(sqlite.Open(b.dbPath))
+	// TODO: depending on the own logger, set the log level of gorm to Silent
+	// when it's a discard handler,
+
+	db, err := gorm.Open(sqlite.Open(b.dbPath), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
 	if err != nil {
-		return nil, 0, err
+		return nil, SyncTarget{}, err
 	}
 
-	total, err := gorm.G[image](db).Where("downloaded = ?", false).Count(ctx, "*")
-	if err != nil {
-		return nil, 0, fmt.Errorf("count undownloaded images: %w", err)
+	var target = SyncTarget{
+		ImagesDownloaded:     b.info.NumDownloads,
+		ImagesDownloadedSize: b.info.TotalDiskSize,
+		ImagesToDownload:     b.info.NumImages - b.info.NumDownloads,
+		ImagesToDownloadSize: b.info.EstimatedSize - b.info.TotalDiskSize,
 	}
+
+	if target.ImagesToDownload == 0 {
+		// nothing to do, return immediately
+		return nil, target, nil
+	}
+
+	var parishIDs []uint
+	if err := db.WithContext(ctx).Model(&parish{}).
+		Joins("JOIN registers r ON r.parish_id = parishes.id").
+		Joins("JOIN images i ON i.register_id = r.id").
+		Where("i.downloaded = ?", false).
+		Distinct("parishes.id").
+		Order("parishes.id").
+		Pluck("parishes.id", &parishIDs).
+		Error; err != nil {
+
+		return nil, target, fmt.Errorf("query parishes to sync: %w", err)
+
+	}
+	target.NumParishes = len(parishIDs)
+	b.log.Debug("synchronization target", "target", target)
 
 	eventCh := make(chan SyncEvent)
 
 	go func() {
 		defer close(eventCh)
 
-		const batchSize = 10
-		offset := 0
-
 		var (
-			bytesDownloaded  atomic.Uint64
-			imagesDownloaded atomic.Uint64
+			s = matricula.NewScraper(&matricula.ScraperOptions{})
 		)
 
+		// ensure the backup's [backup.info] object is updated
 		defer func() {
-			dbCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+			dbCtx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
 			defer cancel()
-			if err := updateInfoAfterSync(dbCtx, db, &b.info, &infoAfterSync{
-				newDownloads: int(imagesDownloaded.Load()),
-				newBytes:     int64(bytesDownloaded.Load()),
-			}); err != nil {
+			updatedInfo, err := updateDbSyncingStats(dbCtx, db, &b.info)
+			if err != nil {
 				eventCh <- SyncEventError{
 					Error: fmt.Errorf("update backup info after cache update: %w", err),
 				}
+				return
 			}
+			b.info = updatedInfo
 		}()
 
-		for { // batch loop
-			sources, err := gorm.G[image](db).Where("downloaded = ?", false).Limit(batchSize).Offset(offset).Find(ctx)
+		// NOTE: There's no reason not to just loop over all undownloaded images in
+		// batches. Instead, these are grouped by parishes because it's better for
+		// the user experience to see progress per parish.
+
+		for _, id := range parishIDs {
+			syncParish(ctx, id, s, eventCh, db, &b.info)
+		}
+
+	}()
+
+	return eventCh, target, nil
+}
+
+func syncParish(
+	ctx context.Context,
+	parishID uint,
+	s *matricula.Scraper,
+	eventCh chan<- SyncEvent,
+	db *gorm.DB,
+	info *info,
+) {
+	var parishUrl string
+	if err := db.WithContext(ctx).Model(&parish{}).
+		Where("id = ?", parishID).
+		Pluck("url", &parishUrl).
+		Error; err != nil {
+
+		eventCh <- SyncEventError{
+			Error: fmt.Errorf("query parish url (id=%d): %w", parishID, err),
+		}
+		return
+	}
+
+	var sources []image
+	if err := db.WithContext(ctx).
+		Model(&image{}).
+		Joins("JOIN registers r ON r.id = images.register_id").
+		Where("r.parish_id = ?", parishID).
+		Where("images.downloaded = ?", false).
+		Order("images.id").
+		Find(&sources).Error; err != nil {
+
+		eventCh <- SyncEventError{
+			Error: fmt.Errorf("query undownloaded images of parish (id=%d): %w", parishID, err),
+		}
+		return
+	}
+
+	var (
+		bytesTarget int64 // size of images to download in bytes
+		urls        []extract.ImageSource
+
+		bytesDownloaded  atomic.Int64 // number of bytes downloaded so far
+		imagesDownloaded atomic.Int64 // number of images downloaded so far
+	)
+
+	for _, source := range sources {
+		// Image.Size is only set for already-downloaded images; for undownloaded
+		// images, use the tracked Content-Length estimate.
+		if source.ContentLength > 0 {
+			bytesTarget += source.ContentLength
+		}
+
+		urls = append(urls, extract.ImageSource{
+			URL:   source.Url,
+			Label: source.Label,
+		})
+	}
+
+	eventCh <- SyncEventStartDownload{parishUrl, len(sources), bytesTarget}
+
+	// NOTE: afer the [SyncEventStartDownload] has been emitted,
+	// [SyncEventFinishDownload] should be emitted for a fatal error that
+	// prevents the synchronization of the whole parish
+
+	imgCh, errCh := s.ChurchRegisterImages(ctx, urls)
+
+	for {
+		if imgCh == nil && errCh == nil {
+			break
+		}
+
+		select {
+		case <-ctx.Done():
+			return
+
+		case img, ok := <-imgCh:
+			if !ok {
+				imgCh = nil
+				continue
+			}
+			imgBytes := int64(len(img.Data))
+
+			path, err := saveImg(ctx, info.DataStoreRoot, db, &img)
 			if err != nil {
-				if ctx.Err() != nil {
-					// gorm somehow returns context cancellations as errors
-					return
-				}
 				eventCh <- SyncEventError{
-					Error: fmt.Errorf("query batch of undownloaded image sources: %w", err),
+					ParishUrl: parishUrl,
+					Error:     fmt.Errorf("save image to disk: %w", err),
 				}
 				continue
 			}
-			if len(sources) == 0 {
-				break
-			}
 
-			var urls []extract.ImageSource
-			for _, source := range sources {
-				urls = append(urls, extract.ImageSource{
-					URL:   source.Url,
-					Label: source.Label,
-				})
-			}
-
-			s := matricula.NewScraper(&matricula.ScraperOptions{})
-			imgCh, errCh := s.ChurchRegisterImages(ctx, urls)
-			ch := forwardAsSyncEvents(ctx, imgCh, errCh, eventCh, &bytesDownloaded, &imagesDownloaded)
-
-			for img := range ch {
-				path, err := saveImg(ctx, b.info.DataStoreRoot, db, &img)
-				if err != nil {
-					eventCh <- SyncEventError{
-						Error: fmt.Errorf("save image to disk: %w", err),
-					}
-					continue
+			// mark image as downloaded in the database
+			if _, err := gorm.G[image](db).Where("url = ?", img.Url).Updates(ctx, image{
+				// Url and Label are already set...
+				Downloaded: true,
+				Path:       path,
+				Size:       imgBytes,
+			}); err != nil {
+				eventCh <- SyncEventError{
+					ParishUrl: parishUrl,
+					Error:     fmt.Errorf("mark image as downloaded: %w", err),
 				}
-				// mark image as downloaded in the database
-				if _, err := gorm.G[image](db).Where("url = ?", img.Url).Updates(ctx, image{
-					// Url and Label are already set...
-					Downloaded: true,
-					Path:       path,
-					Size:       int64(len(img.Data)),
-				}); err != nil {
-					eventCh <- SyncEventError{
-						Error: fmt.Errorf("mark image as downloaded: %w", err),
-					}
-					continue
-				}
+				continue
 			}
 
-			if len(sources) < batchSize {
-				break
+			eventCh <- SyncEventProgress{
+				ParishUrl:      parishUrl,
+				NumDone:        int(imagesDownloaded.Add(1)),
+				SizeDownloaded: bytesDownloaded.Add(imgBytes),
 			}
-			offset += batchSize
+
+		case err, ok := <-errCh:
+			if !ok {
+				errCh = nil
+				continue
+			}
+			eventCh <- SyncEventError{
+				Error: fmt.Errorf("download image: %w", err),
+			}
 		}
+	}
 
-		eventCh <- SyncEventStop{}
-	}()
-
-	return eventCh, total, nil
+	eventCh <- SyncEventFinishDownload{parishUrl, nil}
 }
 
 func saveImg(
@@ -163,79 +277,41 @@ func saveImg(
 		return "", fmt.Errorf("write image data to disk for url %q: %w", img.Url, err)
 	}
 
-	return dest, nil
+	// NOTE: Do not store the absolute path, just relative to DataStoreRoot in [info].
+	return filepath.Join(subdirs, filename), nil
 }
 
-// forwardAsSyncEvents forwards images and errors from the scraper channels as
-// SyncEvents to the given event channel. It also updates the given counters
-// for downloaded bytes and images. It returns a channel that emits the same
-// images as imgCh, so the caller can still consume the downloaded images.
-func forwardAsSyncEvents(
-	ctx context.Context,
-	imgCh <-chan matricula.Image,
-	errCh <-chan matricula.ImageErr,
-	eventCh chan<- SyncEvent,
-	bytesDownloaded *atomic.Uint64,
-	imagesDownloaded *atomic.Uint64,
-) <-chan matricula.Image {
-	returnCh := make(chan matricula.Image)
-
-	go func() {
-		defer close(returnCh)
-		for {
-			if imgCh == nil && errCh == nil {
-				break
-			}
-
-			select {
-			case <-ctx.Done():
-				return
-
-			case img, ok := <-imgCh:
-				if !ok {
-					imgCh = nil
-					continue
-				}
-
-				bytes := uint64(len(img.Data))
-				eventCh <- SyncEventProgress{
-					Current:         imagesDownloaded.Add(1),
-					BytesDownloaded: bytesDownloaded.Add(bytes),
-				}
-
-				returnCh <- img
-
-			case err, ok := <-errCh:
-				if !ok {
-					errCh = nil
-					continue
-				}
-				eventCh <- SyncEventError{
-					Error: fmt.Errorf("download image: %w", err),
-				}
-			}
-		}
-	}()
-
-	return returnCh
-}
-
-// updateInfoAfterSync updates the [info] instance with the latest stats
+// updateDbSyncingStats updates the [info] instance with the latest stats
 // after the sync is done and writes it to the database.
-func updateInfoAfterSync(
+func updateDbSyncingStats(
 	ctx context.Context,
 	db *gorm.DB,
-	info *info,
-	update *infoAfterSync,
-) error {
-	info.LastSync = time.Now()
-	info.VersionWhenUpdated = config.Version
-	info.NumDownloads += update.newDownloads
-	info.TotalDiskSize += update.newBytes
+	stale *info,
+) (info, error) {
+	updatedInfo := *stale
 
-	if result := db.WithContext(ctx).Save(&info); result.Error != nil {
-		return result.Statement.Error
+	var syncStats struct {
+		NumDownloads  int64
+		TotalDiskSize int64
 	}
 
-	return nil
+	if result := db.WithContext(ctx).
+		Model(&image{}).
+		Select("COUNT(*) AS num_downloads, COALESCE(SUM(size), 0) AS total_disk_size").
+		Where("downloaded = ?", true).
+		Scan(&syncStats); result.Error != nil {
+
+		return info{}, result.Error
+	}
+
+	updatedInfo.LastSync = time.Now()
+	updatedInfo.VersionWhenUpdated = config.Version
+	updatedInfo.NumDownloads = int(syncStats.NumDownloads)
+	updatedInfo.TotalDiskSize = syncStats.TotalDiskSize
+
+	if result := db.WithContext(ctx).Save(&updatedInfo); result.Error != nil {
+		return info{}, result.Statement.Error
+	}
+
+	return updatedInfo, nil
 }

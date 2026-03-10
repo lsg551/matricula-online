@@ -13,6 +13,7 @@ import (
 	"golang.org/x/mod/semver"
 	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
+	"gorm.io/gorm/logger"
 )
 
 var (
@@ -34,7 +35,9 @@ type Backup struct {
 	log         *slog.Logger
 	initialized bool   // whether the backup database has been initialized
 	dbPath      string // path to the backup database file (may not exist yet)
-	info        info   // cached info about the backup (if initialized)
+
+	// BUG: this may be stale if another method updated the database meanwhile
+	info info // cached info about the backup (if initialized)
 }
 
 type NewBackupOptions struct {
@@ -72,7 +75,9 @@ func New(ctx context.Context, options NewBackupOptions) (*Backup, error) {
 	}
 
 	if initialized {
-		db, err := gorm.Open(sqlite.Open(dbPath))
+		db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{
+			Logger: logger.Default.LogMode(logger.Silent),
+		})
 		if err != nil {
 			return nil, err
 		}
@@ -122,7 +127,9 @@ func (b *Backup) Init(ctx context.Context, options InitializationOptions) error 
 	}
 	b.log.Debug("set data store root path", "data_store_root", dataStoreRoot)
 
-	db, err := gorm.Open(sqlite.Open(b.dbPath), &gorm.Config{})
+	db, err := gorm.Open(sqlite.Open(b.dbPath), &gorm.Config{
+		Logger: logger.Default.LogMode(logger.Silent),
+	})
 	if err != nil {
 		return err
 	}

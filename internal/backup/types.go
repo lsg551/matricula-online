@@ -3,10 +3,14 @@ package backup
 import (
 	"time"
 
+	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/types"
 	"gorm.io/gorm"
 )
 
+// info stores general information about the backup and serves as a cache for
+// central stats. It's kept as a singleton in the database (this is important
+// so some actions don't have to calculate these stats on the fly).
 type info struct {
 	gorm.Model
 	VersionWhenCreated string // matricula version that created the backup
@@ -14,11 +18,17 @@ type info struct {
 
 	DataStoreRoot string // root directory where the images are stored locally
 
-	NumParishes        int   // number of parishes in the backup
-	NumChurchRegisters int   // number of church registers in the backup
-	NumImages          int   // number of images tracked in the backup
-	NumDownloads       int   // number of images that have been downloaded and stored locally
-	TotalDiskSize      int64 // total disk size of all downloaded images in bytes
+	// TODO: rename Tracked*
+	NumParishes        int // number of parishes in the backup
+	NumChurchRegisters int // number of church registers in the backup
+	NumImages          int // number of images tracked in the backup
+
+	// cumulative size of all images in bytes counted by their Content-Length header
+	EstimatedSize int64 // TODO: rename `TrackedImagesBytes`
+
+	// TODO: rename `DownloadedImages`
+	NumDownloads  int   // number of images that have been downloaded and stored locally
+	TotalDiskSize int64 // total disk size of all downloaded images in bytes // TODO: rename `DownloadedImagesBytes`
 
 	LastCacheUpdate time.Time // when the cache was last updated
 	LastSync        time.Time // when the backup was last synchronized with the remote state
@@ -50,9 +60,13 @@ type image struct {
 	RegisterID uint     // foreign key to [register]
 	Register   register // association to its [register]
 
-	Url        string // URL of the image on Matricula Online
-	Label      string // display name of the image on Matricula Online
-	Downloaded bool   // whether the image has been downloaded and stored locally
-	Path       string // path to the locally stored image files (if donwloaded)
-	Size       int64  // size of the image file in bytes (if donwloaded)
+	Url   string // URL of the image on Matricula Online
+	Label string // display name of the image on Matricula Online
+
+	matricula.ImageMetadata `gorm:"embedded"`
+
+	Downloaded bool // whether the image has been downloaded and stored locally
+
+	Path string // path to the locally stored image files (if donwloaded); relative to [info.DataStoreRoot]
+	Size int64  // size of the image file in bytes (if donwloaded)
 }
