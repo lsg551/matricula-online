@@ -101,12 +101,13 @@ func showBackupInfo(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if !b.IsInitialized() {
-		fmt.Println(
+		return cli.Exit(fmt.Sprintln(
 			"No backup created yet.",
 			"Run `matricula backup init` to create a new one.",
-		)
-		return nil
+		), 1)
 	}
+
+	w := os.Stderr
 
 	dbPath, _ := b.DatabasePath() // initialized, no error expected
 	info, _ := b.Info()           // initialized, no error expected
@@ -120,17 +121,34 @@ func showBackupInfo(ctx context.Context, cmd *cli.Command) error {
 		lastSyncStr = info.LastSync.Format("2006-01-02 15:04:05")
 	}
 
-	fmt.Printf("Database file        :  %s\n", dbPath)
-	fmt.Printf("Database created     :  %s\n", info.CreatedAt.Format("2006-01-02 15:04:05"))
-	fmt.Printf("Database version     :  %s\n", info.VersionWhenUpdated)
-	fmt.Printf("Last cache update    :  %s\n", lastCacheUpdateStr)
-	fmt.Printf("Last synchronization :  %s\n", lastSyncStr)
-	fmt.Printf("Images directory     :  %s\n", info.DataStoreRoot)
-	fmt.Printf("Images size          :  %s\n", ui.HumanBytes(uint64(info.TotalDiskSize)))
-	fmt.Printf("Parishes tracked     :  %d\n", info.NumParishes)
-	fmt.Printf("Church registers     :  %d\n", info.NumChurchRegisters)
-	fmt.Printf("Images tracked       :  %d\n", info.NumImages)
-	fmt.Printf("Images downloaded    :  %d\n", info.NumDownloads)
+	percentImagesDownloaded := 0.0
+	if info.NumImages > 0 {
+		percentImagesDownloaded = float64(info.NumDownloads) / float64(info.NumImages) * 100
+	}
+	percentBytesDownloaded := 0.0
+	if info.EstimatedSize > 0 {
+		percentBytesDownloaded = float64(info.TotalDiskSize) / float64(info.EstimatedSize) * 100
+	}
+
+	fmt.Fprintf(w, "Database created     :  %s\n", info.CreatedAt.Format("2006-01-02 15:04:05"))
+	fmt.Fprintf(w, "Database version     :  %s\n", info.VersionWhenUpdated)
+	fmt.Fprintf(w, "Database file        :  %s\n", dbPath)
+	fmt.Fprintf(w, "Images directory     :  %s\n", info.DataStoreRoot)
+	fmt.Fprintf(w, "Last cache update    :  %s\n", lastCacheUpdateStr)
+	fmt.Fprintf(w, "Last synchronization :  %s\n", lastSyncStr)
+	fmt.Fprintf(w, "Tracked\n")
+	fmt.Fprintf(w, "├─ Parishes          :  %d\n", info.NumParishes)
+	fmt.Fprintf(w, "├─ Registers         :  %d\n", info.NumChurchRegisters)
+	fmt.Fprintf(w, "└─ Images            :  %d\n", info.NumImages)
+	fmt.Fprintf(w, "   └─ Size           :  %s\n", ui.HumanBytes(uint64(info.EstimatedSize)))
+	fmt.Fprintf(w, "Downloaded\n")
+	fmt.Fprintf(w, "└─ Images            :  %d (%.1f%%)\n",
+		info.NumDownloads, percentImagesDownloaded*100,
+	)
+	fmt.Fprintf(w, "   └─ Size           :  %s (%.1f%%)\n",
+		ui.HumanBytes(uint64(info.TotalDiskSize)),
+		percentBytesDownloaded*100,
+	)
 
 	return nil
 }
