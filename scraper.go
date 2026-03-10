@@ -71,7 +71,24 @@ func defaultHttpClient(options *httpClientOptions) *http.Client {
 	// Tweak the underlying transport before StandardClient wraps it.
 	if tr, ok := client.HTTPClient.Transport.(*http.Transport); ok {
 		clone := tr.Clone()
-		clone.MaxIdleConnsPerHost = 100
+
+		// Settings for concurrent connections.
+		//
+		// The scraper's methods may run many concurrent requests. Thes also
+		// may be nested and looped, causing hard to control and intransparent
+		// concurrency. These settings set a hard cap in the underlying shared
+		// HTTP client's transport.
+		//
+		// Although it seems like all scraper methods connect to the same host
+		// (matricula-online.eu), some images are actually stored on third-party
+		// hosts, so account for that as well.
+
+		// TODO: these settings may need to be tweaked further or made configurable
+
+		clone.MaxConnsPerHost = 50
+		clone.MaxIdleConnsPerHost = 20
+		clone.MaxIdleConns = 100
+
 		client.HTTPClient.Transport = clone
 	} else {
 		options.Logger.Error("get http transport")
