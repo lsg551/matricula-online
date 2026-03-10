@@ -1,0 +1,267 @@
+package main
+
+import (
+	"bufio"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/lsg551/matricula-online"
+	"github.com/lsg551/matricula-online/internal/exporter"
+	"github.com/urfave/cli/v3"
+)
+
+var (
+	ErrInvalidExportFormat = fmt.Errorf("invalid export format")
+)
+
+// exporters is a registry of available output formats for the exported data.
+var exporters = exporter.Registry{
+	"jsonl": exporter.JSONLines{},
+}
+
+// isValidFormat checks if the (user-provided) format is valid by looking up
+// the [exporters] registry.
+func isValidFormat(format string) bool {
+	_, ok := exporters[format]
+	return ok
+}
+
+// inferFormat tries to infer the export format usually specified by
+// [formatFlag] from a (user-provided) file path by looking up the file
+// extension in the [exporters] registry. This key of the exporter is returned.
+// If no match is found, [ErrInvalidExportFormat] is returned. Untyped errors
+// may be returned as well (e.g., no valid file path).
+func inferFormat(output string) (string, error) {
+	ext := filepath.Ext(output)
+	if ext == "" {
+		return "", fmt.Errorf("parse output file extension: %s", output)
+	}
+	for suffix, _ := range exporters {
+		if strings.EqualFold(ext[1:], suffix) {
+			return suffix, nil
+		}
+	}
+	return "", ErrInvalidExportFormat
+}
+
+// nopCloser wraps an [io.Writer] with a no-op Close method so that
+// [os.Stdout] can be used as an [io.WriteCloser] without actually closing it.
+//
+// NOTE: if io.WriteCloser(os.Stdout) would be used directly, downstream code
+// might call Close(), not knowing it would actually close the underlying
+// stdout file descriptor – the CLI would not be able to write anything else to
+// stdout after that, which is not the intended behaviour.
+type nopCloser struct{ io.Writer }
+
+func (nopCloser) Close() error { return nil }
+
+// validateOutputAndFormat handles validation of the [outputFlag] and
+// [formatFlag]. It returns an [io.WriteCloser] to write the output to, an
+// [exporter.Exporter] that specifies the data format of the written data, or
+// an error if any validation fails.
+func validateOutputAndFormat(out string, format string) (io.WriteCloser, exporter.Exporter, error) {
+	var (
+		outWriter io.WriteCloser
+		exporter  exporter.Exporter
+	)
+
+	// Assumptions:
+	// * --output is entirely optional; default behaviour is to write to STDOUT;
+	// * --format is technically optional (has no default value), but it assumes
+	//   [formatFlagDefault] if not overridden by the user;
+
+	// (1) handle export format
+	if out != "" && out != "-" {
+		// if --output is set to a file, try to infer the format
+		inferredFormat, err := inferFormat(out)
+		if err != nil && errors.Is(err, ErrInvalidExportFormat) {
+			// means the file extension is not recognised
+			ext := filepath.Ext(out)
+			return nil, nil, fmt.Errorf("inferred export format invalid: %s", ext[1:])
+		}
+		if err != nil {
+			// means some other validation error occurred (e.g., no valid file path)
+			return nil, nil, fmt.Errorf("infer export format: %w", err)
+		}
+		// check that if --format is explicitly set, it matches the inferred
+		// format, otherwise raise an error
+		if format != "" && (format != inferredFormat) {
+			return nil, nil, fmt.Errorf("--format=%s and inferred --output (%s) do not match", format, inferredFormat)
+		}
+		// otherwise it's safe to use the inferred format
+		format = inferredFormat
+	} else {
+		// --output is empty or "-", so …
+		if format == "" {
+			// … if --format is not set, use the non-explicit default
+			format = formatFlagDefault
+		}
+	}
+
+	exp, ok := exporters.ExporterBySuffix(format)
+	if !ok {
+		return nil, nil, fmt.Errorf("exporter format not in registry: %v", format)
+	}
+	exporter = exp
+
+	// (2) handle output destination
+	if out == "" || out == "-" {
+		outWriter = nopCloser{os.Stdout}
+	} else {
+		f, err := os.OpenFile(out, os.O_CREATE|os.O_RDWR, 0o644)
+		if err != nil {
+			return nil, nil, fmt.Errorf("open output file: %w", err)
+		}
+		outWriter = f
+	}
+
+	return outWriter, exporter, nil
+}
+
+// validateUrl checks that the url is valid and of resource type t.
+// The parsed [matricula.URL] is returned if valid, otherwise an error.
+func validateUrl(url string, t matricula.UrlResource) (matricula.URL, error) {
+	u, err := matricula.NewURL(url)
+	if err != nil {
+		return matricula.URL{}, err
+	}
+	if r, err := u.Resource(); err != nil {
+		return matricula.URL{}, err
+	} else if r != t {
+		return matricula.URL{}, fmt.Errorf("url not a %s: %s", t.String(), url)
+	}
+	return u, nil
+}
+
+// readStdin reads lines from STDIN until EOF and returns them as a slice of
+// strings. If any error occurs during reading, it is returned. An error is
+// also returned if no input is provided.
+func readStdin() ([]string, error) {
+	var input []string
+	reader := bufio.NewReader(os.Stdin)
+	for {
+		line, err := reader.ReadString('\n')
+		if trimmed := strings.TrimSpace(line); len(trimmed) > 0 {
+			input = append(input, trimmed)
+		}
+		if err != nil {
+			if err == io.EOF {
+				break
+			}
+			return nil, fmt.Errorf("read stdin: %w", err)
+		}
+	}
+	if len(input) == 0 {
+		return nil, fmt.Errorf("nothing to read from stdin")
+	}
+	return input, nil
+}
+
+// printIfCtxErr prints a suitable message to stderr for the type of ctx.Err()
+// and returns with true. If the context has not been canceled, it does nothing
+// and returns immediately with false.
+//
+// Example:
+//
+//	if !printIfCtxErr(ctx.Err()) {
+//		// no context cancellation, handle a different error
+//	}
+//
+// Instead of ctx.Err() as an argument, any error may be passed instead.
+func printIfCtxErr(err error) bool {
+	if errors.Is(err, context.Canceled) {
+		fmt.Fprintf(os.Stderr, "\noperation canceled by user\n")
+		return true
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		fmt.Fprintf(os.Stderr, "\noperation timed out\n")
+		return true
+	}
+	return false
+}
+
+// =============================================================================
+//
+//	re-usable / shared flags
+//
+// =============================================================================
+
+var (
+	formatFlagKey = "format"
+	// default export format used by --format
+	formatFlagDefault = "jsonl"
+	// --format is used to explictly specify the output format. The data format
+	// must be supported by [exporters], otherwise an error is raised.
+	// Note that --format has no default value in favor of --output inference,
+	// but [formatFlagDefault] provides a default format when --output is not set
+	// (or set to '-').
+	formatFlag = &cli.StringFlag{
+		Name:    formatFlagKey,
+		Aliases: []string{"f"},
+		Usage:   fmt.Sprintf("specify the output `FORMAT`, available: %v", strings.Join(exporters.Suffixes(), ", ")),
+		Validator: func(s string) error {
+			if s == "" {
+				return cli.Exit(fmt.Errorf("no exporter format specified: %v", s), 1)
+			}
+			if !isValidFormat(s) {
+				return cli.Exit(fmt.Errorf("unknown exporter format: %v", s), 1)
+			}
+			return nil
+		},
+		// NOTE: do NOT set a default value here, set it later … makes validation easier
+		// Value:   formatFlagDefault,
+		Required:    false,
+		DefaultText: formatFlagDefault,
+	}
+
+	outputFlagKey = "output"
+	// --output is a convenience flag; by default, the output is written to
+	// STDOUT, and the user can redirect wherever they want. If output is set,
+	// the format should be inferred (and an error raised in case of mismatch),
+	// and written to the specified file instead. If the value is "–", this
+	// flag may just be ignored and the output written to STDOUT as usual.
+	outputFlag = &cli.StringFlag{
+		Name:      outputFlagKey,
+		Aliases:   []string{"o"},
+		Usage:     "write to `FILE` instead of STDOUT; --format is automatically inferred",
+		TakesFile: true,
+	}
+
+	parallelFlagKey = "parallel"
+	// Optionally controls concurrency of tasks; has a default value of 1,
+	// which is more like a fallback. Implementing commands should determine
+	// an appropriate default (e.g., > 1) if
+	//
+	// 	cmd.IsSet(parallelFlagKey) == false
+	//
+	// The default text therefore shows "auto". Note that "parallel" is used
+	// synonymously with "concurrent" as a user-facing term, but most often
+	// it's actually concurreny that's being controlled here.
+	parallelFlag = &cli.Uint8Flag{
+		Name:             parallelFlagKey,
+		Aliases:          []string{"p"},
+		Usage:            "number of parallel tasks",
+		Value:            1,
+		DefaultText:      "auto",
+		ValidateDefaults: true,
+		Validator: func(u uint8) error {
+			if u == 0 {
+				return cli.Exit(fmt.Errorf("'parallel' must be at least 1: %d", u), 1)
+			}
+			return nil
+		},
+	}
+
+	statsFlagKey = "stats"
+	// Specifies whether to print stats about the operation. Default is true.
+	statsFlag = &cli.BoolWithInverseFlag{
+		Name:  statsFlagKey,
+		Usage: "print stats about the operation",
+		Value: true,
+	}
+)

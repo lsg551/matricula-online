@@ -1,0 +1,67 @@
+package matricula
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"strconv"
+	"time"
+)
+
+// Acquired by sending a HEAD request to the image url.
+// Not necessarily all fields are populated, depending on the server's
+// response.
+type ImageMetadata struct {
+	LastModified  time.Time // Last-Modified HTTP header
+	ETag          string    // ETag HTTP header
+	ContentLength int64     // Content-Length HTTP header
+}
+
+// ImageMetadata sends a HEAD request to the church register's image to gather
+// metadata [ImageMetadata] about the image, for example,
+// its size (Content-Length).
+func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata, error) {
+
+	req, err := http.NewRequestWithContext(ctx, "HEAD", url, nil)
+	if err != nil {
+		return ImageMetadata{}, fmt.Errorf("create HTTP request: %w", err)
+	}
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return ImageMetadata{}, fmt.Errorf("request HEAD image data: %w", err)
+	}
+	defer resp.Body.Close()
+
+	var meta ImageMetadata
+
+	// try to parse the Last-Modified header, do not fail if that failed
+	if lm := resp.Header.Get("Last-Modified"); lm != "" {
+		if t, err := time.Parse(http.TimeFormat, lm); err != nil {
+			s.log.Error("parse Last-Modified header %q: %v", lm, err, "url", url)
+		} else {
+			meta.LastModified = t
+		}
+	} else {
+		s.log.Warn("missing Last-Modified header", "url", url)
+	}
+
+	if meta.ETag != "" {
+		meta.ETag = resp.Header.Get("ETag")
+	} else {
+		s.log.Warn("missing ETag header", "url", url)
+	}
+
+	if cl := resp.Header.Get("Content-Length"); cl != "" {
+		var err error
+		meta.ContentLength, err = strconv.ParseInt(cl, 10, 64)
+		if err != nil {
+			s.log.Error("parse Content-Length header %q: %v", cl, err, "url", url)
+		}
+	} else {
+		s.log.Warn("missing Content-Length header", "url", url)
+	}
+
+	return meta, nil
+
+}
