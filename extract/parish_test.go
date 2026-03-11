@@ -91,7 +91,7 @@ func TestChurchRegisters(t *testing.T) {
 
 	_, err = ChurchRegisters(page.Selection)
 	if err != nil {
-		t.Errorf("unexpected error: %w", err)
+		t.Errorf("unexpected error: %v", err)
 	}
 
 	// TODO: implement the rest of this
