@@ -8,19 +8,20 @@ import (
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/extract"
-	"github.com/lsg551/matricula-online/internal/config"
 	"github.com/lsg551/matricula-online/types"
-	"gorm.io/driver/sqlite"
+	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+
+	sqlite "github.com/ncruces/go-sqlite3/gormlite"
 )
+
+// BUG (2026-03-05): when the user interrupts mid a parish, this parish should
+// be aborted and not written to the database? Or only calculated from ground
+// truth but then later not skipped because it's "already cached"?
 
 // TODO: refactor this, skipping early steps will obviously results
 // in subsequent data never being fetched in the first place...
-
-// TODO: this code should NOT have the responsibility of a UI...
-// I did that because it was easier for the start – but long term
-// is should be refactored
 
 // Description
 // ===========
@@ -41,18 +42,15 @@ import (
 //     and stored in the cachew.
 //  3. [matricula.Scraper.ChurchRegisterSources] calls [Backup.updateImageCache]
 
-// Partial update for [info] after cache update is done.
-type infoAfterCacheUpdate struct {
-	newParishes        int // number of *newly* discovered parishes
-	newChurchRegisters int // number of *newly* discovered church registers
-	newImages          int // number of *newly* discovered images
+type UpdateCacheOptions struct {
+	ConcurrentTasks uint8 // number
 }
 
 // UpdateCache updates the local cache of parishes and church registers to the
 // remote state. Initialization errors are returned immediately, processing
-// errors are sent via the returned channel as [EventError]s.
+// errors are sent via the returned channel as [CacheUpdateEventError]s.
 func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, error) {
-	if !b.IsInitialized() {
+	if !b.initialized {
 		return nil, ErrNotInitialized
 	}
 
@@ -74,20 +72,7 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 		defer close(eventCh)
 
 		resultCh := s.SearchResults(ctx, types.SearchOptions{})
-		var (
-			total       int
-			statsUpdate infoAfterCacheUpdate
-		)
-
-		defer func() {
-			dbCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
-			defer cancel()
-			if err := updateInfoAfterCacheUpdate(dbCtx, db, &b.info, &statsUpdate); err != nil {
-				eventCh <- EventError{
-					Error: fmt.Errorf("update backup info after cache update: %w", err),
-				}
-			}
-		}()
+		var total int
 
 		for {
 			if resultCh == nil {
@@ -96,7 +81,6 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 
 			select {
 			case <-ctx.Done():
-				b.log.Info("context cancelled", "reason", ctx.Err())
 				return
 
 			case item, ok := <-resultCh:
@@ -107,96 +91,49 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 
 				if item.Error != nil {
 					if errors.Is(item.Error, extract.ErrEndOfPagination) {
-						eventCh <- StopEvent{}
 						return
 					}
-					eventCh <- EventError{
+					eventCh <- CacheUpdateEventError{
 						Error: fmt.Errorf("fetch search results: %w", item.Error),
-					}
-					continue
-				}
-
-				parishUrl, err := matricula.NewURL(item.Result.URL)
-				if err != nil {
-					eventCh <- EventError{
-						Error: fmt.Errorf("invalid parish url %q: %w", item.Result.URL, err),
 					}
 					continue
 				}
 
 				if total == 0 {
 					total = item.Total
-					eventCh <- EventTotalKnown{Total: total}
+					eventCh <- CacheUpdateEventTotalKnown{Total: total}
 				}
 
-				if exists, err := parishExistsInCache(ctx, db, item.Result.URL); err != nil {
-					eventCh <- EventParishUpdated{
-						Url:          parishUrl,
-						SearchResult: *item.Result,
-						Error:        fmt.Errorf("check if parish %s is cached: %w", item.Result.URL, err),
+				if exists, err := isParishCached(ctx, db, item.Result.URL); err != nil {
+					eventCh <- CacheUpdateEventError{
+						Error: fmt.Errorf("check if parish %s is cached: %w", item.Result.URL, err),
 					}
 					continue
 				} else if exists {
-					eventCh <- EventParishUpdated{
-						Url:           parishUrl,
-						SearchResult:  *item.Result,
-						AlreadyCached: true,
+					eventCh <- CacheUpdateEventRediscovered{
+						ParishUrl: item.Result.URL,
 					}
 					continue
 				}
 
-				if result, err := handleSearchResult(ctx, db, s, parishUrl); err != nil {
-					eventCh <- EventParishUpdated{
-						Url:          parishUrl,
-						SearchResult: *item.Result,
-						Error:        err,
-					}
-				} else {
-					eventCh <- EventParishUpdated{
-						Url:             parishUrl,
-						SearchResult:    *item.Result,
-						NumRegisters:    result.numRegisters,
-						NumPlaceholders: result.numPlaceholders,
-						NumSources:      result.numSources,
-					}
-					statsUpdate.newParishes++
-					statsUpdate.newChurchRegisters += result.numRegisters
-					statsUpdate.newImages += result.numSources
+				eventCh <- CacheUpdateEventNewParish{
+					ParishUrl: item.Result.URL,
 				}
+
+				// NOTE: from now on, [CacheUpdateEventFinished] must be emitted once
+
+				processSearchResult(ctx, db, s, item.Result.URL, eventCh)
 			}
 		}
-
-		eventCh <- StopEvent{} // signal completion
 
 	}()
 
 	return eventCh, nil
 }
 
-// updateInfoAfterCacheUpdate updates the [info] instance with the latest stats
-// after the cache update is done and writes it to the database.
-func updateInfoAfterCacheUpdate(
-	ctx context.Context,
-	db *gorm.DB,
-	info *info,
-	update *infoAfterCacheUpdate,
-) error {
-	info.LastCacheUpdate = time.Now()
-	info.VersionWhenUpdated = config.Version
-	info.NumParishes += update.newParishes
-	info.NumChurchRegisters += update.newChurchRegisters
-	info.NumImages += update.newImages
-
-	if result := db.WithContext(ctx).Save(&info); result.Error != nil {
-		return result.Statement.Error
-	}
-
-	return nil
-}
-
-// parishExistsInCache checks if a parish with the given URL already exists
+// isParishCached checks if a parish with the given URL already exists
 // in the databse.
-func parishExistsInCache(ctx context.Context, db *gorm.DB, url string) (bool, error) {
+func isParishCached(ctx context.Context, db *gorm.DB, url string) (bool, error) {
 	count, err := gorm.G[parish](db).Where("url = ?", url).Count(ctx, "*")
 	if err != nil {
 		return false, err
@@ -204,11 +141,109 @@ func parishExistsInCache(ctx context.Context, db *gorm.DB, url string) (bool, er
 	return count > 0, nil
 }
 
-// fetchParish fetches the parish url via the given scraper and returns a
+// handleSearchResults processes a single search result item, fetches the
+// parish metadata and the image source URLs within its church registers.
+// It saves everything to the database. If a parish is already in the,
+// subsequent steps are skipped.
+func processSearchResult(
+	ctx context.Context,
+	db *gorm.DB,
+	s *matricula.Scraper,
+	parishUrl string,
+	eventCh chan<- CacheUpdateEvent,
+) {
+	p, err := fetchRegisters(ctx, parishUrl, s)
+	if err != nil {
+		eventCh <- CacheUpdateEventFinished{
+			ParishUrl: parishUrl,
+			Error:     fmt.Errorf("fetch parish: %w", err),
+		}
+		return
+	}
+
+	// if the parish is reference-only, there won't be any church registers to
+	// fetch image source urls for, so dump to db and proceed with the next
+	// search result
+	if p.IsReferenceOnly {
+		if err := gorm.G[parish](db).Create(ctx, p); err != nil {
+			eventCh <- CacheUpdateEventFinished{
+				ParishUrl: parishUrl,
+				Error:     fmt.Errorf("save reference-only parish: %w", err),
+			}
+		} else {
+			eventCh <- CacheUpdateEventProgress{
+				ParishUrl:     parishUrl,
+				ReferenceOnly: true,
+			}
+			eventCh <- CacheUpdateEventFinished{parishUrl, nil}
+		}
+		return
+	}
+
+	var (
+		numRegisters    int
+		numPlaceholders int
+		numSources      int
+		bytesCumulative int64
+	)
+
+	// just for counting,
+	// send partial updates for better UI responsiveness
+	for i, register := range p.Registers {
+		if register.IsPlaceholder {
+			numPlaceholders++
+			eventCh <- CacheUpdateEventProgress{
+				ParishUrl:       parishUrl,
+				NumPlaceholders: numPlaceholders,
+				BytesCumulative: bytesCumulative,
+			}
+			continue
+		} else {
+			numRegisters++
+			eventCh <- CacheUpdateEventProgress{
+				ParishUrl:       parishUrl,
+				NumRegisters:    numRegisters,
+				BytesCumulative: bytesCumulative,
+			}
+		}
+
+		images, err := fetchImageSources(ctx, register.URL, s)
+		if err != nil {
+			eventCh <- CacheUpdateEventFinished{
+				ParishUrl: parishUrl,
+				Error:     fmt.Errorf("fetch image sources for register %q: %w", register.URL, err),
+			}
+			return
+		}
+		p.Registers[i].Images = images
+		p.Registers[i].NumImages = len(images)
+		numSources += len(images)
+		for _, img := range images {
+			bytesCumulative += img.ContentLength
+		}
+
+		eventCh <- CacheUpdateEventProgress{
+			ParishUrl:       parishUrl,
+			NumRegisters:    numRegisters,
+			NumPlaceholders: numPlaceholders,
+			NumSources:      numSources,
+			BytesCumulative: bytesCumulative,
+		}
+	}
+
+	err = gorm.G[parish](db).Create(ctx, p)
+
+	eventCh <- CacheUpdateEventFinished{
+		ParishUrl: parishUrl,
+		Error:     err, // may be nil if no error
+	}
+}
+
+// fetchRegisters fetches the parish url via the given scraper and returns a
 // [parish] instance populated with the data and [register] instance.
 // Note that the [image] instances in the registers are not populated at this
 // point.
-func fetchParish(
+func fetchRegisters(
 	ctx context.Context,
 	url string,
 	s *matricula.Scraper,
@@ -240,6 +275,10 @@ func fetchParish(
 	return &parishObj, nil
 }
 
+// TODO: the process may interrupt, which could cause to issues:
+// 	1. the process can't write the updated stats to the database
+//  2. a parish
+
 // fetchImageSources fetches the image source URLs for a given church register
 // URL via the given scraper and returns a slice of [image] instances with the
 // URL and label populated.
@@ -257,83 +296,30 @@ func fetchImageSources(
 		return nil, fmt.Errorf("fetch church register sources: %w", err)
 	}
 
-	var images []image
-	for _, source := range sources {
-		images = append(images, image{
-			Url:   source.URL,
-			Label: source.Label,
-			// ... populate missing fields later during sync
+	// pre-allocate the slice with the known length to avoid using a mutex
+	var images = make([]image, len(sources))
+	g, ctx := errgroup.WithContext(ctx)
+	g.SetLimit(-1)
+
+	for i, source := range sources {
+		g.Go(func() error {
+			head, err := s.ImageMetadata(ctx, source.URL)
+			if err != nil {
+				return fmt.Errorf("fetch image metadata for %q: %w", source.URL, err)
+			}
+			images[i] = image{
+				Url:           source.URL,
+				Label:         source.Label,
+				ImageMetadata: head,
+				// ... populate missing fields later during sync
+			}
+			return nil
 		})
 	}
 
+	if err := g.Wait(); err != nil {
+		return nil, err
+	}
+
 	return images, nil
-}
-
-// TODO: find a better name
-type x struct {
-	referenceOnly   bool
-	numRegisters    int
-	numPlaceholders int
-	numSources      int
-}
-
-// handleSearchResults processes a single search result item, fetches the
-// parish metadata and the image source URLs within its church registers.
-// It saves everything to the database. If a parish is already in the,
-// subsequent steps are skipped.
-func handleSearchResult(
-	ctx context.Context,
-	db *gorm.DB,
-	s *matricula.Scraper,
-	parishUrl matricula.URL,
-) (x, error) {
-
-	p, err := fetchParish(ctx, parishUrl.String(), s)
-	if err != nil {
-		return x{}, fmt.Errorf("fetch parish: %w", err)
-	}
-
-	// if the parish is reference-only, there won't be any church registers to
-	// fetch image source urls for, so dump to db and proceed with the next
-	// search result
-	if p.IsReferenceOnly {
-		if err := gorm.G[parish](db).Create(ctx, p); err != nil {
-			return x{}, fmt.Errorf("save parish: %w", err)
-		} else {
-			return x{referenceOnly: true}, nil
-		}
-	}
-
-	var (
-		numRegisters    int
-		numPlaceholders int
-		numSources      int
-	)
-
-	// just for counting
-	for i, register := range p.Registers {
-		if register.IsPlaceholder {
-			numPlaceholders++
-			continue
-		}
-		numRegisters++
-
-		images, err := fetchImageSources(ctx, register.URL, s)
-		if err != nil {
-			return x{}, fmt.Errorf("fetch image sources for register %q: %w", register.URL, err)
-		}
-		p.Registers[i].Images = images
-		p.Registers[i].NumImages = len(images)
-		numSources += len(images)
-	}
-
-	if err := gorm.G[parish](db).Create(ctx, p); err != nil {
-		return x{}, fmt.Errorf("save parish: %w", err)
-	}
-
-	return x{
-		numRegisters:    numRegisters,
-		numPlaceholders: numPlaceholders,
-		numSources:      numSources,
-	}, nil
 }

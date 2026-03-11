@@ -34,3 +34,6 @@ go.work.sum
 # binary
 bin/
 matricula
+
+# Added by goreleaser init:
+dist/

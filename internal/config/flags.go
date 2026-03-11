@@ -5,5 +5,5 @@ package config
 var (
 	Version   = "n/a" // latest git tag
 	Revision  = "n/a" // latest git commit hash (short)
-	BuildDate = "n/a" // build date in ISO 8601 format
+	BuildDate = "n/a" // build date in RFC3339 format
 )

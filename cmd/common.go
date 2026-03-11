@@ -41,7 +41,7 @@ func inferFormat(output string) (string, error) {
 	if ext == "" {
 		return "", fmt.Errorf("parse output file extension: %s", output)
 	}
-	for suffix, _ := range exporters {
+	for suffix := range exporters {
 		if strings.EqualFold(ext[1:], suffix) {
 			return suffix, nil
 		}
