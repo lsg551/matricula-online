@@ -5,9 +5,10 @@ import (
 	"time"
 
 	"github.com/lsg551/matricula-online/internal/config"
-	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+
+	sqlite "github.com/ncruces/go-sqlite3/gormlite"
 )
 
 type UpdateStatsOptions struct {

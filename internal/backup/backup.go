@@ -11,9 +11,12 @@ import (
 	"github.com/adrg/xdg"
 	"github.com/lsg551/matricula-online/internal/config"
 	"golang.org/x/mod/semver"
-	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+
+	_ "github.com/ncruces/go-sqlite3/driver"
+	_ "github.com/ncruces/go-sqlite3/embed"
+	sqlite "github.com/ncruces/go-sqlite3/gormlite"
 )
 
 var (
@@ -75,6 +78,7 @@ func New(ctx context.Context, options NewBackupOptions) (*Backup, error) {
 	}
 
 	if initialized {
+
 		db, err := gorm.Open(sqlite.Open(dbPath), &gorm.Config{
 			Logger: logger.Default.LogMode(logger.Silent),
 		})

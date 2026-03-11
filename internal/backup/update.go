@@ -10,9 +10,10 @@ import (
 	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/types"
 	"golang.org/x/sync/errgroup"
-	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+
+	sqlite "github.com/ncruces/go-sqlite3/gormlite"
 )
 
 // BUG (2026-03-05): when the user interrupts mid a parish, this parish should

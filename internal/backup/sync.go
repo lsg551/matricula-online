@@ -12,9 +12,10 @@ import (
 	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/config"
 	"github.com/lsg551/matricula-online/internal/defaults"
-	"gorm.io/driver/sqlite"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
+
+	sqlite "github.com/ncruces/go-sqlite3/gormlite"
 )
 
 // SyncTarget is metadata returned by [Backup.Sync] about the targets of the
