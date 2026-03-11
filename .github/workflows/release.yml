@@ -38,6 +38,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
-      - uses: actions/attest@v4
-        with:
-          subject-checksums: ./dist/checksums.txt
+      # - uses: actions/attest@v4
+      #   with:
+      #     subject-checksums: ./dist/checksums.txt
