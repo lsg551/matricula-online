@@ -29,7 +29,7 @@ func mockHTML(path string) (*goquery.Selection, error) {
 // TestCoordinates tests the [Coordinates] function.
 func TestCoordinates(t *testing.T) {
 	// both pos and neg should pass
-	c := types.Coordinates{Latitude: 15.03993971695533, Longitude: 46.28843243680573}
+	c := types.Coordinates{Latitude: 46.28843243680573, Longitude: 15.03993971695533}
 	html, err := mockHTML(mockParish)
 	if err != nil {
 		t.Fatalf("failed to open test file %q: %v", mockParish, err)
