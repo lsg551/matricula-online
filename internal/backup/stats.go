@@ -21,7 +21,7 @@ type UpdateStatsOptions struct {
 // the stats are accurate / based on ground truth.
 func (b *Backup) UpdateStats(ctx context.Context, opts UpdateStatsOptions) error {
 	db, err := gorm.Open(sqlite.Open(b.dbPath), &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Error),
+		Logger: logger.Default.LogMode(logger.Silent),
 	})
 	if err != nil {
 		return err
