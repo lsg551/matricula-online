@@ -10,7 +10,6 @@ import (
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/extract"
 	v "github.com/lsg551/matricula-online/internal/validators"
-	"github.com/lsg551/matricula-online/types"
 
 	"github.com/urfave/cli/v3"
 )
@@ -106,12 +105,14 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		// Without an increased timeout, the scraper sometimes times out.
 		HTTPClientTimeout: time.Duration(10 * time.Second),
 	})
-	resultCh := scraper.SearchResults(ctx, types.SearchOptions{
-		Place:      filterPlace,
-		Diocese:    filterDiocese,
-		DateFilter: filterStartYear != 0 || filterEndYear != 0,
-		DateRange:  [2]int{filterStartYear, filterEndYear},
-	})
+	searchOptions := []matricula.SearchOption{
+		matricula.WithPlace(filterPlace),
+		matricula.WithDiocese(filterDiocese),
+	}
+	if filterStartYear != 0 || filterEndYear != 0 {
+		searchOptions = append(searchOptions, matricula.WithDateFilter(filterStartYear, filterEndYear))
+	}
+	resultCh := scraper.SearchResults(ctx, searchOptions...)
 	logger.Debug(
 		"applied search filters",
 		"place", filterPlace,

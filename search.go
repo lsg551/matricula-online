@@ -21,6 +21,25 @@ type FailedSearchResultsPageError struct {
 
 func (e *FailedSearchResultsPageError) Error() string { return e.err.Error() }
 
+type SearchOption func(*types.SearchOptions)
+
+func WithPlace(p string) SearchOption {
+	return func(o *types.SearchOptions) {
+		o.Place = p
+	}
+}
+func WithDiocese(d int) SearchOption {
+	return func(o *types.SearchOptions) {
+		o.Diocese = d
+	}
+}
+func WithDateFilter(start, end int) SearchOption {
+	return func(o *types.SearchOptions) {
+		o.DateFilter = true
+		o.DateRange = [2]int{start, end}
+	}
+}
+
 // SearchResult is an individual search result yielded by [Scraper.SearchResults].
 // The entity might also only carry an error (check the Error field is non-nil).
 type SearchResult struct {
@@ -42,8 +61,7 @@ type SearchResult struct {
 // multiple search results will be lost. The total number of results is included
 // in [SearchResult] and the individual index of each result can be obtained from
 // the Index field of [types.SearchResult].
-func (s *Scraper) SearchResults(ctx context.Context, options types.SearchOptions) <-chan SearchResult {
-
+func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-chan SearchResult {
 	// TODO: remove colly, use go-retryable by default, use an errgroup instead
 
 	resultCh := make(chan SearchResult, 100) // buffer a few pages of results
@@ -131,7 +149,7 @@ func (s *Scraper) SearchResults(ctx context.Context, options types.SearchOptions
 			}
 		})
 
-		searchUrl := NewSearchUrl(options)
+		searchUrl := NewSearchUrl(opts...)
 		if ctx.Err() == nil {
 			if err := c.Visit(searchUrl); err != nil && ctx.Err() == nil {
 				resultCh <- SearchResult{

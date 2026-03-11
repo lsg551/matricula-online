@@ -3,8 +3,6 @@ package matricula
 import (
 	"net/url"
 	"testing"
-
-	"github.com/lsg551/matricula-online/types"
 )
 
 var pos = []string{
@@ -93,42 +91,41 @@ func TestSearchURL(t *testing.T) {
 	// URL parameters, and white-box-tests the function's implementation.
 
 	tests := []struct {
-		options  types.SearchOptions
+		options  []SearchOption
 		expected string
 	}{
 		{
-			options:  types.SearchOptions{},
+			options:  []SearchOption{},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000",
 		},
 		{
-			options:  types.SearchOptions{Place: "Aachen"},
+			options:  []SearchOption{WithPlace("Aachen")},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=Aachen&diocese=&date_range=1500%2C2000",
 		},
 		{
-			options:  types.SearchOptions{Place: "Aachen Test"},
+			options:  []SearchOption{WithPlace("Aachen Test")},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=Aachen+Test&diocese=&date_range=1500%2C2000",
 		},
 		{
-			options:  types.SearchOptions{Diocese: 4},
+			options:  []SearchOption{WithDiocese(4)},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=4&date_range=1500%2C2000",
 		},
 		{
-			options:  types.WithDateFilter([2]int{1800, 1900}),
+			options:  []SearchOption{WithDateFilter(1800, 1900)},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_filter=on&date_range=1800%2C1900",
 		},
 		{
-			options: types.SearchOptions{
-				Place:      "Aachen",
-				Diocese:    4,
-				DateFilter: true,
-				DateRange:  [2]int{1800, 1900},
+			options: []SearchOption{
+				WithPlace("Aachen"),
+				WithDiocese(4),
+				WithDateFilter(1800, 1900),
 			},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=Aachen&diocese=4&date_filter=on&date_range=1800%2C1900",
 		},
 	}
 
 	for _, test := range tests {
-		result := NewSearchUrl(test.options)
+		result := NewSearchUrl(test.options...)
 		resultUrl, err := url.Parse(result)
 		if err != nil {
 			t.Fatalf("parse generated url %q: %v", result, err)

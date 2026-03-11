@@ -172,7 +172,12 @@ func (u URL) PrettyName() string {
 
 // NewSearchUrl constructs a search URL for https://data.matricula-online.eu/en/suchen/
 // with the given search options.
-func NewSearchUrl(options types.SearchOptions) string {
+func NewSearchUrl(opts ...SearchOption) string {
+	var options types.SearchOptions
+	for _, opt := range opts {
+		opt(&options)
+	}
+
 	u, _ := url.Parse(baseSearchUrl)
 	q := u.Query()
 

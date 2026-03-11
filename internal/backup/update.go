@@ -8,7 +8,6 @@ import (
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/extract"
-	"github.com/lsg551/matricula-online/types"
 	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -71,7 +70,7 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 	go func() {
 		defer close(eventCh)
 
-		resultCh := s.SearchResults(ctx, types.SearchOptions{})
+		resultCh := s.SearchResults(ctx)
 		var total int
 
 		for {
