@@ -11,6 +11,11 @@ import (
 var mockParish = "testdata/parish.html"
 var mockParishWithoutData = "testdata/parish-no-data.html"
 
+var (
+	parishHTML       *goquery.Selection
+	parishNoDataHTML *goquery.Selection
+)
+
 // mockHTML loads the HTML file at the given path and
 // returns it as a goquery Selection.
 func mockHTML(path string) (*goquery.Selection, error) {
@@ -18,6 +23,7 @@ func mockHTML(path string) (*goquery.Selection, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer f.Close()
 
 	doc, err := goquery.NewDocumentFromReader(f)
 	if err != nil {
@@ -26,17 +32,32 @@ func mockHTML(path string) (*goquery.Selection, error) {
 	return doc.Selection, nil
 }
 
-// TestCoordinates tests the [Coordinates] function.
-func TestCoordinates(t *testing.T) {
-	// both pos and neg should pass
-	c := types.Coordinates{Latitude: 46.28843243680573, Longitude: 15.03993971695533}
-	html, err := mockHTML(mockParish)
+// TestMain loads static test fixtures once for all tests in this file.
+func TestMain(m *testing.M) {
+	var err error
+
+	parishHTML, err = mockHTML(mockParish)
 	if err != nil {
-		t.Fatalf("failed to open test file %q: %v", mockParish, err)
+		panic(err)
 	}
 
+	parishNoDataHTML, err = mockHTML(mockParishWithoutData)
+	if err != nil {
+		panic(err)
+	}
+
+	os.Exit(m.Run())
+}
+
+// TestCoordinates tests the [Coordinates] function.
+func TestCoordinates(t *testing.T) {
+	t.Parallel()
+
+	// both pos and neg should pass
+	c := types.Coordinates{Latitude: 46.28843243680573, Longitude: 15.03993971695533}
+
 	// TODO: also test mock pages that do not contain coordinates (fe. Status Animarum)
-	coords, err := Coordinates(html)
+	coords, err := Coordinates(parishHTML)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -48,15 +69,11 @@ func TestCoordinates(t *testing.T) {
 
 // TestExternalRef tests the [ExternalRef] function.
 func TestExternalRef(t *testing.T) {
+	t.Parallel()
 
 	// for 'testdata/parish-no-data.html', it's:
 	var pos = "http://digitales-archiv.erzbistum-muenchen.de/actaproweb/document/Klas_fc189321-f1bc-4a7e-af7c-c2a0553bb9a2"
-	html, err := mockHTML(mockParishWithoutData)
-	if err != nil {
-		t.Fatalf("failed to open test file %q: %v", mockParishWithoutData, err)
-	}
-
-	ref, err := ExternalRef(html)
+	ref, err := ExternalRef(parishNoDataHTML)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -67,13 +84,7 @@ func TestExternalRef(t *testing.T) {
 
 	// now, mockParish should not contain an external ref
 	// (but it might catch false positives)
-
-	html, err = mockHTML(mockParish)
-	if err != nil {
-		t.Fatalf("failed to open test file %q: %v", mockParish, err)
-	}
-
-	_, err = ExternalRef(html)
+	_, err = ExternalRef(parishHTML)
 	if err == nil {
 		t.Errorf("expected error for parish with data, got none")
 	}
@@ -82,14 +93,9 @@ func TestExternalRef(t *testing.T) {
 // TestChurchRegisters tests the [ChurchRegisters] function,
 // with a positive case (= parish with registers).
 func TestChurchRegisters(t *testing.T) {
+	t.Parallel()
 
-	f, err := os.Open(mockParish)
-	if err != nil {
-		t.Fatalf("failed to open test file %q: %v", mockParish, err)
-	}
-	page, err := goquery.NewDocumentFromReader(f)
-
-	_, err = ChurchRegisters(page.Selection)
+	_, err := ChurchRegisters(parishHTML)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -99,24 +105,19 @@ func TestChurchRegisters(t *testing.T) {
 
 // TestChurchRegisters_NoTable tests the [ChurchRegisters] function,
 // with a negative case (= parish without registers).
-func TestChurchRegisters_NoTable(t *testing.T) {
-}
+// func TestChurchRegisters_NoTable(t *testing.T) {
+// }
 
 // TestParishDescription tests the [ParishDescription] function.
-func TestParishDescription(t *testing.T) {
-	// both pos and neg should pass
-}
+// func TestParishDescription(t *testing.T) {
+// 	// both pos and neg should pass
+// }
 
 // TestParishMetadata tests the [ParishMetadata] function.
 func TestParishMetadata(t *testing.T) {
+	t.Parallel()
 
-	f, err := os.Open(mockParish)
-	if err != nil {
-		t.Fatalf("failed to open test file %q: %v", mockParish, err)
-	}
-	page, err := goquery.NewDocumentFromReader(f)
-
-	metadata, err := ParishMetadata(page.Selection)
+	metadata, err := ParishMetadata(parishHTML)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}

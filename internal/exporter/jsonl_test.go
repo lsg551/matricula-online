@@ -65,6 +65,7 @@ var posTest = `{"parish":{"name":"Asselborn","description":"Short Description.\n
 {"parish":{"name":"Duisburg-Hochfeld, St. Bonifatius","description":"Another short description.\nSomething else.","diocese":"Essen, r.k. Bistum","country":"Deutschland","url":"https://data.matricula-online.eu/en/deutschland/essen/BE-HFStB/","reference_only":true},"coordinates":{"latitude":6.7536004669342,"longitude":51.41393679999993},"external_reference":"https://netx.bistum-essen.de/portals/kirchenbuecher/#category/2309","church_registers":[]}`
 
 func TestJSONLines(t *testing.T) {
+	t.Parallel()
 	// Validate that JSONL output can be read line-by-line even when JSON strings
 	// contain escaped "\n" sequences. The json.Encoder escapes newlines inside
 	// strings, so actual line breaks only separate records — safe to split on '\n'.

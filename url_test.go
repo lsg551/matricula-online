@@ -14,6 +14,8 @@ var pos = []string{
 }
 
 func TestIsChurchRegister(t *testing.T) {
+	t.Parallel()
+
 	for _, input := range pos {
 		u, err := NewURL(input)
 		if err != nil {
@@ -55,6 +57,8 @@ func eqParams(a, b url.Values) bool {
 
 // TestParts tests the [URL.Parts] method.
 func TestParts(t *testing.T) {
+	t.Parallel()
+
 	u, err := NewURL("https://data.matricula-online.eu/en/deutschland/eichstaett/batzhausen/1-01/?pg=1")
 	if err != nil {
 		t.Fatalf("parse url: %v", err)
@@ -83,6 +87,7 @@ func TestParts(t *testing.T) {
 
 // TestSeaerchURL tests the [NewSearchUrl] function and its options.
 func TestSearchURL(t *testing.T) {
+	t.Parallel()
 
 	// NOTE: this test is obviously not tolerant against position changes of
 	// URL parameters, and white-box-tests the function's implementation.
