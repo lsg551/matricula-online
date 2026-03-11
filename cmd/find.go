@@ -77,13 +77,9 @@ filters may not be accurate or result in undefined behaviour.`,
 
 func findParishes(ctx context.Context, cmd *cli.Command) error {
 
-	outWriter, exp, err := validateOutputAndFormat(cmd.String(outputFlagKey), cmd.String(formatFlagKey))
-	if err != nil {
-		return cli.Exit(err, 1)
-	}
-	defer outWriter.Close()
-
 	var (
+		logger = loggerFromCtx(ctx)
+
 		// --- filters ---
 		filterPlace     = cmd.String("place")
 		filterDiocese   = cmd.Int("diocese")
@@ -91,7 +87,18 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		filterEndYear   = cmd.Int("year-end")
 	)
 
-	scraper := matricula.NewScraper(&matricula.ScraperOptions{})
+	outWriter, exp, err := validateOutputAndFormat(cmd.String(outputFlagKey), cmd.String(formatFlagKey))
+	if err != nil {
+		return cli.Exit(err, 1)
+	}
+	defer outWriter.Close()
+	logger.Debug(
+		"set output medium",
+		"output", cmd.String(outputFlagKey),
+		"output_type", fmt.Sprintf("%T", outWriter),
+		"exporter", exp.Name(),
+	)
+
 	scraper := matricula.NewScraper(&matricula.ScraperOptions{
 		Logger: logger,
 		// Fetching the first search page presumably causes the server to load
@@ -105,6 +112,14 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		DateFilter: filterStartYear != 0 || filterEndYear != 0,
 		DateRange:  [2]int{filterStartYear, filterEndYear},
 	})
+	logger.Debug(
+		"applied search filters",
+		"place", filterPlace,
+		"diocese", filterDiocese,
+		"start_year", filterStartYear,
+		"end_year", filterEndYear,
+		"date_filter_active", filterStartYear != 0 || filterEndYear != 0,
+	)
 
 	for {
 		if resultCh == nil {
