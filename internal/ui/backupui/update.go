@@ -286,7 +286,7 @@ func (m cacheUpdateModel) View() tea.View {
 	// be re-used here as a condition:
 	// total registers, placeholders, sources and bytes across all parishes
 	tr, tp, ts, tb := countUpdateTotal(&m)
-	if tr > 0 {
+	if m.options.HideAlreadyCached && tr == 0 {
 		// If we skip rendering already cached parishes, it renders an empty
 		// table as soon as one parish (although already cached) is added;
 		// print this instead
