@@ -212,7 +212,7 @@ func renderOptions(ctx context.Context) backupui.RenderOptions {
 		Logger:      loggerFromCtx(ctx),
 		Writer:      os.Stderr,
 		UseColor:    useColorStderr(ctx),
-		Interactive: isatty.IsTerminal(os.Stderr.Fd()),
+		Interactive: !isatty.IsTerminal(os.Stderr.Fd()),
 	}
 }
 
