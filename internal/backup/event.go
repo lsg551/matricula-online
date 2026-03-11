@@ -38,10 +38,10 @@ type CacheUpdateEventRediscovered struct {
 // process for a parish.
 type CacheUpdateEventProgress struct {
 	ParishUrl       string
-	ReferenceOnly   bool // none of the other fields (except Url) will be set if true
-	NumRegisters    int  // number true church registers in the parish
-	NumPlaceholders int  // number of placeholder church registers in the parish
-	NumSources      int  // number of sources (images) in the parish
+	ReferenceOnly   bool  // none of the other fields (except Url) will be set if true
+	NumRegisters    int   // number true church registers in the parish
+	NumPlaceholders int   // number of placeholder church registers in the parish
+	NumSources      int   // number of sources (images) in the parish
 	BytesCumulative int64 // cumulative size of discovered sources in bytes
 }
 
