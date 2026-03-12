@@ -147,7 +147,7 @@ func listChurchRegisters(
 	if err := g.Wait(); err != nil {
 		return err
 	}
-	slog.Info("all parish registers scraped")
+	logger.Info("all parish registers scraped")
 
 	return nil
 }
