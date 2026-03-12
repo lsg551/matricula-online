@@ -78,6 +78,12 @@ release:
   prerelease: auto
   footer: |
 
+    {{ if .PreviousTag }}
+    **Full Changelog**: https://github.com/lsg551/matricula-online/compare/{{.PreviousTag}}...{{.Version}}
+    {{ else }}
+    **Full Changelog**: https://github.com/lsg551/matricula-online/compare/{{.Version}}
+    {{ end }}
+
     ---
 
     You can verify the binary after unpacking via GitHub's *artifact attestation* feature:
