@@ -79,9 +79,9 @@ release:
   footer: |
 
     {{ if .PreviousTag }}
-    **Full Changelog**: https://github.com/lsg551/matricula-online/compare/{{.PreviousTag}}...{{.Version}}
+    **Full Changelog**: https://github.com/lsg551/matricula-online/compare/{{.PreviousTag}}...v{{.Version}}
     {{ else }}
-    **Full Changelog**: https://github.com/lsg551/matricula-online/compare/{{.Version}}
+    **Full Changelog**: https://github.com/lsg551/matricula-online/compare/v{{.Version}}
     {{ end }}
 
     ---
