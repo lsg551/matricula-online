@@ -322,4 +322,65 @@ func ChurchRegisterPagination(page *goquery.Selection) (end int, ok bool, err er
 
 	return maxPageNum, true, nil
 }
+
+// ==================== (7) convenience function  ====================
+
+// Parish extracts a single [types.Parish] from the HTML of one or more
+// [goquery.Document]s of the same parish. This is usually only one document,
+// but if the parish has paginated church registers, all these will be merged
+// into one [types.Parish] struct.
+//
+// The first document in the slice is used to extract the parish metadata and
+// coordinates, while the church registers are extracted from all documents and
+// merged.
+//
+// The parish's url is only required to populate [types.ParishMetadata.URL].
+//
+// An error may be returned if any extraction step fails or no HTML document is
+// provided.
+//
+// Parish is a convenience function that combines [ParishMetadata], [Coordinates],
+// [ChurchRegisters] and [ExternalRef] in one step while handling the case of
+// paginated church registers.
+func Parish(url string, html ...*goquery.Document) (*types.Parish, error) {
+	if len(html) == 0 {
+		return nil, fmt.Errorf("no HTML document provided")
+	}
+
+	firstPage := html[0]
+
+	meta, err := ParishMetadata(firstPage.Selection)
+	if err != nil {
+		return nil, fmt.Errorf("extract metadata: %w", err)
+	}
+
+	result := types.Parish{
+		Metadata: meta,
+	}
+	result.Metadata.URL = url
+
+	coord, err := Coordinates(firstPage.Selection)
+	if err != nil && !errors.Is(err, ErrNoCoordinates) {
+		return nil, fmt.Errorf("extract coordinates: %w", err)
+	}
+	result.Coordinates = coord
+
+	for i, page := range html {
+		registers, err := ChurchRegisters(page.Selection)
+		if err != nil {
+			if errors.Is(err, ErrNoChurchRegisters) {
+				ref, err := ExternalRef(page.Selection)
+				if err != nil {
+					return nil, fmt.Errorf("extract external reference (page=%d): %w", i, err)
+				}
+				result.Metadata.IsReferenceOnly = true
+				result.ExternalReference = ref
+			} else {
+				return nil, fmt.Errorf("extract church registers: %w", err)
+			}
+		}
+		result.ChurchRegisters = append(result.ChurchRegisters, registers...)
+	}
+
+	return &result, nil
 }
