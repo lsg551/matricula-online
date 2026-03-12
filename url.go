@@ -3,6 +3,7 @@ package matricula
 import (
 	"errors"
 	"fmt"
+	"strconv"
 
 	"net/url"
 	"strings"
@@ -172,7 +173,12 @@ func (u URL) PrettyName() string {
 
 // NewSearchUrl constructs a search URL for https://data.matricula-online.eu/en/suchen/
 // with the given search options.
-func NewSearchUrl(options types.SearchOptions) string {
+func NewSearchUrl(opts ...SearchOption) string {
+	var options types.SearchOptions
+	for _, opt := range opts {
+		opt(&options)
+	}
+
 	u, _ := url.Parse(baseSearchUrl)
 	q := u.Query()
 
@@ -199,4 +205,37 @@ func NewSearchUrl(options types.SearchOptions) string {
 
 	u.RawQuery = q.Encode()
 	return u.String()
+}
+
+// NewParishPaginationUrl takes the given parish [URL] and a positive page
+// number, and constructs the URL for the given page of the church register
+// listing.
+//
+// For example, [Status Animarum] has 5 pages of church registers in total.
+// Each page has a distinct URL, beginning with page 2 appending a URL parameter
+// `?page=2` to the parish URL.
+//
+// [Status Animarum]: https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum
+func NewParishPaginationUrl(parish URL, page uint8) (string, error) {
+	if page == 0 {
+		return "", fmt.Errorf("page number must be greater than 0")
+	}
+
+	if r, err := parish.Resource(); err != nil {
+		return "", fmt.Errorf("determine resource level: %w", err)
+	} else if r != UrlResourceParish {
+		return "", fmt.Errorf("expected parish URL, got %s URL", r)
+	}
+
+	if page == 1 {
+		// page=1 does not append the query parameter, return as is
+		return parish.String(), nil
+	}
+
+	// Strip any existing URL parameters, then append `?page=<n>` for page > 1.
+	q := url.Values{}
+	q.Set("page", strconv.Itoa(int(page)))
+	parish.parsed.RawQuery = q.Encode()
+
+	return parish.parsed.String(), nil
 }

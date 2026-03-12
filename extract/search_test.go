@@ -1,28 +1,24 @@
 package extract
 
 import (
-	"os"
 	"reflect"
 	"testing"
 
-	"github.com/PuerkitoBio/goquery"
 	"github.com/lsg551/matricula-online/types"
 )
 
-var mockSearch = "testdata/search.html"
-var mockEmptySearch = "testdata/search-empty.html"
-
 // TestSearchMetadata tests the [SearchMetadata] function.
 func TestSearchMetadata(t *testing.T) {
+	t.Parallel()
 	// pos should pass, neg should fail
 
 	tests := []struct {
-		path        string
+		name        string
 		expectError bool
 		metadata    types.SearchYield
 	}{
 		{
-			path:        mockSearch,
+			name:        searchHTML,
 			expectError: false,
 			metadata: types.SearchYield{
 				Results: 12640,
@@ -30,96 +26,69 @@ func TestSearchMetadata(t *testing.T) {
 			},
 		},
 		{
-			path:        mockEmptySearch,
+			name:        emptySearchHTML,
 			expectError: true,
 			metadata:    types.SearchYield{},
 		},
 	}
 
 	for _, test := range tests {
-		f, err := os.Open(test.path)
-		if err != nil {
-			t.Fatalf("failed to open test file %q: %v", test.path, err)
-		}
-		defer f.Close()
-
-		s, err := goquery.NewDocumentFromReader(f)
-		if err != nil {
-			t.Fatalf("failed to parse test file %q: %v", test.path, err)
-		}
-
-		meta, err := SearchMetadata(s.Selection)
+		html := loadTestHTML(t, test.name)
+		meta, err := SearchMetadata(html)
 		if test.expectError && err == nil {
-			t.Errorf("expected error for file %q, got none", test.path)
+			t.Errorf("expected error for file %q, got none", test.name)
 		}
 
 		if !reflect.DeepEqual(meta, test.metadata) {
-			t.Errorf("unexpected metadata for file %q: got %+v, want %+v", test.path, meta, test.metadata)
+			t.Errorf("unexpected metadata for file %q: got %+v, want %+v", test.name, meta, test.metadata)
 		}
 	}
 }
 
 // TestSearchResults tests the [SearchResults] function.
 func TestSearchResults(t *testing.T) {
+	t.Parallel()
 	// pos should pass, neg should fail
 	// NOTE: this does not actually test the correctness of the results
 
 	tests := []struct {
-		path        string
+		name        string
 		expectError bool
 		count       int
 	}{
 		{
-			path:        mockSearch,
+			name:        searchHTML,
 			expectError: false,
 			count:       100,
 		},
 		{
-			path:        mockEmptySearch,
+			name:        emptySearchHTML,
 			expectError: true,
 			count:       0,
 		},
 	}
 
 	for _, test := range tests {
-		f, err := os.Open(test.path)
-		if err != nil {
-			t.Fatalf("open mock file %q: %v", test.path, err)
-		}
-		defer f.Close()
-
-		s, err := goquery.NewDocumentFromReader(f)
-		if err != nil {
-			t.Fatalf("parse mock file %q: %v", test.path, err)
-		}
-
-		results, err := SearchResults(s.Selection)
+		html := loadTestHTML(t, test.name)
+		results, err := SearchResults(html)
 		if test.expectError && err == nil {
-			t.Errorf("file %q: expected an error, got none", test.path)
+			t.Errorf("file %q: expected an error, got none", test.name)
 		}
 		if !test.expectError && err != nil {
-			t.Errorf("file %q: unexpected errors: %v", test.path, err)
+			t.Errorf("file %q: unexpected errors: %v", test.name, err)
 		}
 		if len(results) != test.count {
-			t.Errorf("file %q: expected %d results, got %d", test.path, len(results), test.count)
+			t.Errorf("file %q: expected %d results, got %d", test.name, test.count, len(results))
 		}
 	}
 }
 
 // TestSearchPagination tests the [SearchPagination] function.
 func TestSearchPagination(t *testing.T) {
-	f, err := os.Open(mockSearch)
-	if err != nil {
-		t.Fatalf("open mock file %q: %v", mockSearch, err)
-	}
-	defer f.Close()
+	t.Parallel()
+	html := loadTestHTML(t, searchHTML)
 
-	s, err := goquery.NewDocumentFromReader(f)
-	if err != nil {
-		t.Fatalf("parse mock file %q: %v", mockSearch, err)
-	}
-
-	nextPageURL, err := SearchPagination(s.Selection)
+	nextPageURL, err := SearchPagination(html)
 	if err != nil {
 		t.Fatalf("unexpected error extracting pagination: %v", err)
 	}
@@ -133,18 +102,10 @@ func TestSearchPagination(t *testing.T) {
 
 // TestSearchDioceseMap tests the [SearchDioceseMap] function.
 func TestSearchDioceseMap(t *testing.T) {
-	f, err := os.Open(mockSearch)
-	if err != nil {
-		t.Fatalf("open mock file %q: %v", mockSearch, err)
-	}
-	defer f.Close()
+	t.Parallel()
+	html := loadTestHTML(t, searchHTML)
 
-	s, err := goquery.NewDocumentFromReader(f)
-	if err != nil {
-		t.Fatalf("parse mock file %q: %v", mockSearch, err)
-	}
-
-	dioceseMap, err := SearchDioceseMap(s.Selection)
+	dioceseMap, err := SearchDioceseMap(html)
 	if err != nil {
 		t.Fatalf("unexpected errors extracting diocese map: %v", err)
 	}

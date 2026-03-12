@@ -9,6 +9,8 @@ import (
 
 // TestDirectTest tests the [DirectText] function.
 func TestDirectText(t *testing.T) {
+	t.Parallel()
+
 	doc, _ := goquery.NewDocumentFromReader(strings.NewReader(`
 		<h4>
 			12640 hits 

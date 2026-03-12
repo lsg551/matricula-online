@@ -12,7 +12,31 @@ permissions:
   artifact-metadata: write
 
 jobs:
+
+  # NOTE: guard job to ensure that the workflow only runs when a tag is pushed
+  # to the main branch; consequently, push tags only to the main branch ...
+  check-tag-on-main:
+    name: Check if tag is on main
+    runs-on: ubuntu-latest
+    outputs:
+      on_main: ${{ steps.check.outputs.on_main }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - id: check
+        run: |
+          git fetch origin main --depth=1
+          if git merge-base --is-ancestor "$GITHUB_SHA" "origin/main"; then
+            echo "on_main=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "on_main=false" >> "$GITHUB_OUTPUT"
+          fi
+
   goreleaser:
+    name: Build and release with GoReleaser
+    needs: check-tag-on-main
+    if: needs.check-tag-on-main.outputs.on_main == 'true'
     runs-on: ubuntu-latest
     steps:
 
@@ -38,6 +62,6 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       
-      - uses: actions/attest@v4
-        with:
-          subject-checksums: ./dist/checksums.txt
+      # - uses: actions/attest@v4
+      #   with:
+      #     subject-checksums: ./dist/checksums.txt

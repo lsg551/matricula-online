@@ -39,6 +39,7 @@ var negTests = []string{
 }
 
 func TestSanitizeInt(t *testing.T) {
+	t.Parallel()
 
 	for _, tt := range posTests {
 		t.Run(tt.input, func(t *testing.T) {

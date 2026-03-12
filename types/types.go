@@ -70,12 +70,6 @@ type SearchOptions struct {
 	DateRange  [2]int // (from, to) based filtering for years
 }
 
-func WithPlace(place string) SearchOptions  { return SearchOptions{Place: place} }
-func WithDiocese(diocese int) SearchOptions { return SearchOptions{Diocese: diocese} }
-func WithDateFilter(dateRange [2]int) SearchOptions {
-	return SearchOptions{DateFilter: true, DateRange: dateRange}
-}
-
 // SearchYield contains metadata about the search results page.
 // For example https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000,
 // will show the results for everything, and includes metadata about how many

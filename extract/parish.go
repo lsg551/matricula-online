@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"net/url"
 	"regexp"
+	"strconv"
 	"strings"
 
 	"github.com/lsg551/matricula-online/types"
@@ -260,4 +261,126 @@ func ParishMetadata(page *goquery.Selection) (types.ParishMetadata, error) {
 	meta.Description = desc
 
 	return meta, nil
+}
+
+// ==================== (6) table pagination  ====================
+
+// ChurchRegisterPagination tries to extract a pagination from the church
+// registers table of a parish page.
+//
+// Some parishes have a large quantity of church registers, for example
+// [Status Animarum], causing the table to be paginated.
+//
+// If it finds a pagination, the number of the last page and ok will be
+// returned. Otherwise nil values are returned. An error is returned if
+// the parsing fails.
+//
+// [Status Animarum]: https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/
+func ChurchRegisterPagination(page *goquery.Selection) (end int, ok bool, err error) {
+
+	// pagination lives in a <ul class="pagination">
+	list := page.Find("ul.pagination")
+	if list.Length() == 0 {
+		return 0, false, nil
+	}
+
+	// The pagination items are <li class="page-item">,
+	// with the following classes:
+	// 	.active = current page
+	// 	.disabled = ellipsis for truncation
+	// 	.d-done = chevron for next page
+	items := list.Find("li.page-item")
+	if items.Length() == 0 {
+		return 0, false, fmt.Errorf("pagination list has no items")
+	}
+
+	// the actual numbers are inside <a class="page-link"> items
+	// (the current pahe is in <span class="page-link"> though)
+	var maxPageNum int
+
+	for _, item := range items.EachIter() {
+		if item.HasClass("disabled") {
+			continue
+		}
+
+		pageNumStr := strings.TrimSpace(item.Find(".page-link").First().Text())
+		if pageNumStr == "" {
+			continue
+		}
+
+		pageNum, err := strconv.Atoi(pageNumStr)
+		if err != nil {
+			// controls like chevrons are not numeric page labels, skip
+			continue
+		}
+
+		// find the maximum page number, which is the last page, and return that one
+		if pageNum > maxPageNum {
+			maxPageNum = pageNum
+		}
+	}
+
+	return maxPageNum, true, nil
+}
+
+// ==================== (7) convenience function  ====================
+
+// Parish extracts a single [types.Parish] from the HTML of one or more
+// [goquery.Document]s of the same parish. This is usually only one document,
+// but if the parish has paginated church registers, all these will be merged
+// into one [types.Parish] struct.
+//
+// The first document in the slice is used to extract the parish metadata and
+// coordinates, while the church registers are extracted from all documents and
+// merged.
+//
+// The parish's url is only required to populate [types.ParishMetadata.URL].
+//
+// An error may be returned if any extraction step fails or no HTML document is
+// provided.
+//
+// Parish is a convenience function that combines [ParishMetadata], [Coordinates],
+// [ChurchRegisters] and [ExternalRef] in one step while handling the case of
+// paginated church registers.
+func Parish(url string, html ...*goquery.Document) (*types.Parish, error) {
+	if len(html) == 0 {
+		return nil, fmt.Errorf("no HTML document provided")
+	}
+
+	firstPage := html[0]
+
+	meta, err := ParishMetadata(firstPage.Selection)
+	if err != nil {
+		return nil, fmt.Errorf("extract metadata: %w", err)
+	}
+
+	result := types.Parish{
+		Metadata: meta,
+	}
+	result.Metadata.URL = url
+
+	coord, err := Coordinates(firstPage.Selection)
+	if err != nil && !errors.Is(err, ErrNoCoordinates) {
+		return nil, fmt.Errorf("extract coordinates: %w", err)
+	}
+	result.Coordinates = coord
+
+	for i, page := range html {
+		registers, err := ChurchRegisters(page.Selection)
+		if err != nil {
+			if errors.Is(err, ErrNoChurchRegisters) {
+				ref, err := ExternalRef(page.Selection)
+				if err != nil {
+					return nil, fmt.Errorf("extract external reference (page=%d): %w", i, err)
+				}
+				result.Metadata.IsReferenceOnly = true
+				result.ExternalReference = ref
+			} else {
+				return nil, fmt.Errorf("extract church registers: %w", err)
+			}
+		}
+		result.ChurchRegisters = append(result.ChurchRegisters, registers...)
+	}
+
+	return &result, nil
 }

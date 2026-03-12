@@ -1,10 +1,13 @@
 package matricula
 
 import (
+	"context"
+	"fmt"
 	"log/slog"
 	"net/http"
 	"time"
 
+	"github.com/PuerkitoBio/goquery"
 	"github.com/gocolly/colly/v2"
 	"github.com/hashicorp/go-retryablehttp"
 )
@@ -95,4 +98,31 @@ func defaultHttpClient(options *httpClientOptions) *http.Client {
 	}
 
 	return client.StandardClient()
+}
+
+// fetchHTML fetches the page at the given URL and returns it as a
+// [goquery.Document].
+func (s *Scraper) fetchHTML(ctx context.Context, url string) (*goquery.Document, error) {
+	req, err := http.NewRequestWithContext(
+		ctx,
+		http.MethodGet,
+		url,
+		nil,
+	)
+	if err != nil {
+		return nil, fmt.Errorf("create request: %w", err)
+	}
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer resp.Body.Close()
+
+	html, err := goquery.NewDocumentFromReader(resp.Body)
+	if err != nil {
+		return nil, fmt.Errorf("parse html: %w", err)
+	}
+
+	return html, nil
 }

@@ -6,6 +6,8 @@ import (
 )
 
 func TestUrlFilenameSuccess(t *testing.T) {
+	t.Parallel()
+
 	cases := []struct {
 		rawURL    string
 		expected  string
@@ -38,6 +40,8 @@ func TestUrlFilenameSuccess(t *testing.T) {
 }
 
 func TestUrlFilenameErrors(t *testing.T) {
+	t.Parallel()
+
 	cases := []string{
 		"https://example.com/",
 		"https://example.com/path/to/",

@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	"fmt"
+	"io"
 	"os"
 	"os/signal"
 	"syscall"
@@ -216,6 +217,18 @@ func renderOptions(ctx context.Context) backupui.RenderOptions {
 	}
 }
 
+func dbCleanup(w io.Writer, b *backup.Backup, opts backup.UpdateStatsOptions) error {
+	fmt.Fprintln(w, "Updating database, please wait... (Press Ctrl+C to abort.)")
+	// acquire a new signal-aware context because the previous one has
+	// been canceled / shadowed by the cache update's context
+	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	if err := b.UpdateStats(sigCtx, opts); err != nil {
+		return cli.Exit(fmt.Errorf("update database stats: %w", err), 1)
+	}
+	return nil
+}
+
 func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 	log := loggerFromCtx(ctx)
 	b, err := backup.New(ctx, backup.NewBackupOptions{
@@ -253,25 +266,11 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(fmt.Errorf("update backup cache: %w", err), 1)
 	}
 
-	cleanup := func() error {
-		fmt.Fprintln(w, "Updating database, please wait... (Press Ctrl+C to abort.)")
-		// acquire a new signal-aware context because the previous one has
-		// been canceled / shadowed by the cache update's context
-		sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		if err := b.UpdateStats(sigCtx, backup.UpdateStatsOptions{
-			LastCacheUpdate: time.Now(),
-		}); err != nil {
-			return cli.Exit(fmt.Errorf("update backup stats: %w", err), 1)
-		}
-		return nil
-	}
-
 	if err := backupui.RenderCacheUpdate(ctx, cancel, statusCh, renderOptions(ctx), backupui.RenderCacheUpdateOptions{
 		HideAlreadyCached: cmd.Bool("hide-rediscovered"),
 	}); err != nil {
 		if printIfCtxErr(err) {
-			return cleanup()
+			return dbCleanup(w, b, backup.UpdateStatsOptions{LastCacheUpdate: time.Now()})
 		} else {
 			return cli.Exit(fmt.Errorf("render cache update: %w", err), 1)
 		}
@@ -279,7 +278,7 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 		fmt.Fprintln(w, "\nCache update completed.")
 	}
 
-	return cleanup()
+	return dbCleanup(w, b, backup.UpdateStatsOptions{LastCacheUpdate: time.Now()})
 }
 
 func syncBackup(ctx context.Context, cmd *cli.Command) error {
@@ -351,23 +350,9 @@ func syncBackup(ctx context.Context, cmd *cli.Command) error {
 	)
 	fmt.Fprintln(w)
 
-	cleanup := func() error {
-		fmt.Fprintln(w, "Updating database, please wait... (Press Ctrl+C to abort.)")
-		// acquire a new signal-aware context because the previous one has
-		// been canceled / shadowed by the cache update's context
-		sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
-		defer stop()
-		if err := b.UpdateStats(sigCtx, backup.UpdateStatsOptions{
-			LastSync: time.Now(),
-		}); err != nil {
-			return cli.Exit(fmt.Errorf("update backup stats: %w", err), 1)
-		}
-		return nil
-	}
-
 	if err := backupui.RenderSync(ctx, cancel, eventCh, target, renderOptions(ctx)); err != nil {
 		if printIfCtxErr(err) {
-			return cleanup()
+			return dbCleanup(w, b, backup.UpdateStatsOptions{LastSync: time.Now()})
 		} else {
 			return cli.Exit(fmt.Errorf("render synchronization: %w", err), 1)
 		}
@@ -375,5 +360,5 @@ func syncBackup(ctx context.Context, cmd *cli.Command) error {
 		fmt.Fprintln(w, "\nSynchronization completed.")
 	}
 
-	return cleanup()
+	return dbCleanup(w, b, backup.UpdateStatsOptions{LastSync: time.Now()})
 }

@@ -50,15 +50,21 @@ report_sizes: true
 changelog:
   sort: asc
   use: github
+  format: "{{.Message}}{{ if .Logins }} by {{ .Logins | englishJoin }}{{ end }} ({{.SHA}})"
+  abbrev: 7
   groups:
     - title: Features
       regexp: '^.*?feat(\([[:word:]]+\))??!?:.+$'
       order: 0
-    - title: "Bug fixes"
+    - title: Fixes
       regexp: '^.*?(?:bug|fix)(\([[:word:]]+\))??!?:.+$'
       order: 1
     - title: Miscellaneous
       order: 999
+  # filters:
+  #   exclude:
+  #     - "^ci:"
+  #     - "^chore:"
 
 checksum:
   name_template: "checksums.txt"
@@ -70,14 +76,17 @@ release:
   # All releases should be drafts and then approved by a human...
   draft: true
   prerelease: auto
-
-
   footer: |
+
+    {{ if .PreviousTag }}
+    **Full Changelog**: https://github.com/lsg551/matricula-online/compare/{{.PreviousTag}}...{{.Version}}
+    {{ else }}
+    **Full Changelog**: https://github.com/lsg551/matricula-online/compare/{{.Version}}
+    {{ end }}
 
     ---
 
-    You can verify the binary via GitHub's
-    [*artifact attestation*](https://docs.github.com/en/actions/how-tos/secure-your-work/use-artifact-attestations/use-artifact-attestations#verifying-artifact-attestations-with-the-github-cli):
+    You can verify the binary after unpacking via GitHub's *artifact attestation* feature:
 
     ```bash
     gh attestation verify ./matricula --repo lsg551/matricula-online

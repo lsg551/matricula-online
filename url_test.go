@@ -3,8 +3,6 @@ package matricula
 import (
 	"net/url"
 	"testing"
-
-	"github.com/lsg551/matricula-online/types"
 )
 
 var pos = []string{
@@ -14,6 +12,8 @@ var pos = []string{
 }
 
 func TestIsChurchRegister(t *testing.T) {
+	t.Parallel()
+
 	for _, input := range pos {
 		u, err := NewURL(input)
 		if err != nil {
@@ -31,30 +31,10 @@ func TestIsChurchRegister(t *testing.T) {
 	}
 }
 
-// eqParams checks whether two url.Values are equal.
-func eqParams(a, b url.Values) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k, va := range a {
-		vb, ok := b[k]
-		if !ok {
-			return false
-		}
-		if len(va) != len(vb) {
-			return false
-		}
-		for i := range va {
-			if va[i] != vb[i] {
-				return false
-			}
-		}
-	}
-	return true
-}
-
 // TestParts tests the [URL.Parts] method.
 func TestParts(t *testing.T) {
+	t.Parallel()
+
 	u, err := NewURL("https://data.matricula-online.eu/en/deutschland/eichstaett/batzhausen/1-01/?pg=1")
 	if err != nil {
 		t.Fatalf("parse url: %v", err)
@@ -83,47 +63,47 @@ func TestParts(t *testing.T) {
 
 // TestSeaerchURL tests the [NewSearchUrl] function and its options.
 func TestSearchURL(t *testing.T) {
+	t.Parallel()
 
 	// NOTE: this test is obviously not tolerant against position changes of
 	// URL parameters, and white-box-tests the function's implementation.
 
 	tests := []struct {
-		options  types.SearchOptions
+		options  []SearchOption
 		expected string
 	}{
 		{
-			options:  types.SearchOptions{},
+			options:  []SearchOption{},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000",
 		},
 		{
-			options:  types.SearchOptions{Place: "Aachen"},
+			options:  []SearchOption{WithPlace("Aachen")},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=Aachen&diocese=&date_range=1500%2C2000",
 		},
 		{
-			options:  types.SearchOptions{Place: "Aachen Test"},
+			options:  []SearchOption{WithPlace("Aachen Test")},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=Aachen+Test&diocese=&date_range=1500%2C2000",
 		},
 		{
-			options:  types.SearchOptions{Diocese: 4},
+			options:  []SearchOption{WithDiocese(4)},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=4&date_range=1500%2C2000",
 		},
 		{
-			options:  types.WithDateFilter([2]int{1800, 1900}),
+			options:  []SearchOption{WithDateFilter(1800, 1900)},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_filter=on&date_range=1800%2C1900",
 		},
 		{
-			options: types.SearchOptions{
-				Place:      "Aachen",
-				Diocese:    4,
-				DateFilter: true,
-				DateRange:  [2]int{1800, 1900},
+			options: []SearchOption{
+				WithPlace("Aachen"),
+				WithDiocese(4),
+				WithDateFilter(1800, 1900),
 			},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=Aachen&diocese=4&date_filter=on&date_range=1800%2C1900",
 		},
 	}
 
 	for _, test := range tests {
-		result := NewSearchUrl(test.options)
+		result := NewSearchUrl(test.options...)
 		resultUrl, err := url.Parse(result)
 		if err != nil {
 			t.Fatalf("parse generated url %q: %v", result, err)
@@ -136,9 +116,78 @@ func TestSearchURL(t *testing.T) {
 		}
 		expectedParams := expectedUrl.Query()
 
-		if !eqParams(resultParams, expectedParams) {
+		if !eqParams(t, resultParams, expectedParams) {
 			t.Errorf("for options %v, expected URL parameters %v, got %v", test.options, expectedParams, resultParams)
 		}
 
+	}
+}
+
+// TestNewParishPaginationUrl tests the [NewParishPaginationUrl] function.
+func TestNewParishPaginationUrl(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string // description of this test case
+		// Named input parameters for target function.
+		parish  URL
+		page    uint8
+		want    string
+		wantErr bool
+	}{
+		{
+			name:    "valid parish URL and page number",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/"),
+			page:    1,
+			want:    "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/",
+			wantErr: false,
+		},
+		{
+			name:    "valid parish URL and page number",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/"),
+			page:    2,
+			want:    "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/?page=2",
+			wantErr: false,
+		},
+		{
+			name:    "negative page number",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/"),
+			page:    0,
+			want:    "",
+			wantErr: true,
+		},
+		{
+			name:    "invalid parish url",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/"),
+			page:    0,
+			want:    "",
+			wantErr: true,
+		},
+		{
+			name:    "invalid parish url",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_AhaM/?pg=1"),
+			page:    0,
+			want:    "",
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, gotErr := NewParishPaginationUrl(tt.parish, tt.page)
+			if gotErr != nil {
+				if !tt.wantErr {
+					t.Errorf("NewParishPaginationUrl() failed: %v", gotErr)
+				}
+				return
+			}
+			if tt.wantErr {
+				t.Fatal("NewParishPaginationUrl() succeeded unexpectedly")
+			}
+			if got != tt.want {
+				t.Errorf("NewParishPaginationUrl() = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }
