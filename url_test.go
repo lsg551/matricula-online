@@ -31,28 +31,6 @@ func TestIsChurchRegister(t *testing.T) {
 	}
 }
 
-// eqParams checks whether two url.Values are equal.
-func eqParams(a, b url.Values) bool {
-	if len(a) != len(b) {
-		return false
-	}
-	for k, va := range a {
-		vb, ok := b[k]
-		if !ok {
-			return false
-		}
-		if len(va) != len(vb) {
-			return false
-		}
-		for i := range va {
-			if va[i] != vb[i] {
-				return false
-			}
-		}
-	}
-	return true
-}
-
 // TestParts tests the [URL.Parts] method.
 func TestParts(t *testing.T) {
 	t.Parallel()
@@ -138,9 +116,78 @@ func TestSearchURL(t *testing.T) {
 		}
 		expectedParams := expectedUrl.Query()
 
-		if !eqParams(resultParams, expectedParams) {
+		if !eqParams(t, resultParams, expectedParams) {
 			t.Errorf("for options %v, expected URL parameters %v, got %v", test.options, expectedParams, resultParams)
 		}
 
+	}
+}
+
+// TestNewParishPaginationUrl tests the [NewParishPaginationUrl] function.
+func TestNewParishPaginationUrl(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string // description of this test case
+		// Named input parameters for target function.
+		parish  URL
+		page    uint8
+		want    string
+		wantErr bool
+	}{
+		{
+			name:    "valid parish URL and page number",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/"),
+			page:    1,
+			want:    "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/",
+			wantErr: false,
+		},
+		{
+			name:    "valid parish URL and page number",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/"),
+			page:    2,
+			want:    "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/?page=2",
+			wantErr: false,
+		},
+		{
+			name:    "negative page number",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/"),
+			page:    0,
+			want:    "",
+			wantErr: true,
+		},
+		{
+			name:    "invalid parish url",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/"),
+			page:    0,
+			want:    "",
+			wantErr: true,
+		},
+		{
+			name:    "invalid parish url",
+			parish:  mustParseURL(t, "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_AhaM/?pg=1"),
+			page:    0,
+			want:    "",
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, gotErr := NewParishPaginationUrl(tt.parish, tt.page)
+			if gotErr != nil {
+				if !tt.wantErr {
+					t.Errorf("NewParishPaginationUrl() failed: %v", gotErr)
+				}
+				return
+			}
+			if tt.wantErr {
+				t.Fatal("NewParishPaginationUrl() succeeded unexpectedly")
+			}
+			if got != tt.want {
+				t.Errorf("NewParishPaginationUrl() = %v, want %v", got, tt.want)
+			}
+		})
 	}
 }

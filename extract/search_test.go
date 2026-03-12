@@ -4,25 +4,8 @@ import (
 	"reflect"
 	"testing"
 
-	"github.com/PuerkitoBio/goquery"
 	"github.com/lsg551/matricula-online/types"
 )
-
-var mockSearch = "testdata/search.html"
-var mockEmptySearch = "testdata/search-empty.html"
-
-var (
-	searchHTML      = mustMockHTML(mockSearch)
-	emptySearchHTML = mustMockHTML(mockEmptySearch)
-)
-
-func mustMockHTML(path string) *goquery.Selection {
-	html, err := mockHTML(path)
-	if err != nil {
-		panic(err)
-	}
-	return html
-}
 
 // TestSearchMetadata tests the [SearchMetadata] function.
 func TestSearchMetadata(t *testing.T) {
@@ -31,13 +14,11 @@ func TestSearchMetadata(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		html        *goquery.Selection
 		expectError bool
 		metadata    types.SearchYield
 	}{
 		{
-			name:        mockSearch,
-			html:        searchHTML,
+			name:        searchHTML,
 			expectError: false,
 			metadata: types.SearchYield{
 				Results: 12640,
@@ -45,15 +26,15 @@ func TestSearchMetadata(t *testing.T) {
 			},
 		},
 		{
-			name:        mockEmptySearch,
-			html:        emptySearchHTML,
+			name:        emptySearchHTML,
 			expectError: true,
 			metadata:    types.SearchYield{},
 		},
 	}
 
 	for _, test := range tests {
-		meta, err := SearchMetadata(test.html)
+		html := loadTestHTML(t, test.name)
+		meta, err := SearchMetadata(html)
 		if test.expectError && err == nil {
 			t.Errorf("expected error for file %q, got none", test.name)
 		}
@@ -72,26 +53,24 @@ func TestSearchResults(t *testing.T) {
 
 	tests := []struct {
 		name        string
-		html        *goquery.Selection
 		expectError bool
 		count       int
 	}{
 		{
-			name:        mockSearch,
-			html:        searchHTML,
+			name:        searchHTML,
 			expectError: false,
 			count:       100,
 		},
 		{
-			name:        mockEmptySearch,
-			html:        emptySearchHTML,
+			name:        emptySearchHTML,
 			expectError: true,
 			count:       0,
 		},
 	}
 
 	for _, test := range tests {
-		results, err := SearchResults(test.html)
+		html := loadTestHTML(t, test.name)
+		results, err := SearchResults(html)
 		if test.expectError && err == nil {
 			t.Errorf("file %q: expected an error, got none", test.name)
 		}
@@ -107,8 +86,9 @@ func TestSearchResults(t *testing.T) {
 // TestSearchPagination tests the [SearchPagination] function.
 func TestSearchPagination(t *testing.T) {
 	t.Parallel()
+	html := loadTestHTML(t, searchHTML)
 
-	nextPageURL, err := SearchPagination(searchHTML)
+	nextPageURL, err := SearchPagination(html)
 	if err != nil {
 		t.Fatalf("unexpected error extracting pagination: %v", err)
 	}
@@ -123,8 +103,9 @@ func TestSearchPagination(t *testing.T) {
 // TestSearchDioceseMap tests the [SearchDioceseMap] function.
 func TestSearchDioceseMap(t *testing.T) {
 	t.Parallel()
+	html := loadTestHTML(t, searchHTML)
 
-	dioceseMap, err := SearchDioceseMap(searchHTML)
+	dioceseMap, err := SearchDioceseMap(html)
 	if err != nil {
 		t.Fatalf("unexpected errors extracting diocese map: %v", err)
 	}

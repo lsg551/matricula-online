@@ -1,106 +1,85 @@
 package extract
 
 import (
-	"os"
+	"errors"
 	"testing"
 
-	"github.com/PuerkitoBio/goquery"
 	"github.com/lsg551/matricula-online/types"
 )
-
-var mockParish = "testdata/parish.html"
-var mockParishWithoutData = "testdata/parish-no-data.html"
-
-var (
-	parishHTML       *goquery.Selection
-	parishNoDataHTML *goquery.Selection
-)
-
-// mockHTML loads the HTML file at the given path and
-// returns it as a goquery Selection.
-func mockHTML(path string) (*goquery.Selection, error) {
-	f, err := os.Open(path)
-	if err != nil {
-		return nil, err
-	}
-	defer f.Close()
-
-	doc, err := goquery.NewDocumentFromReader(f)
-	if err != nil {
-		return nil, err
-	}
-	return doc.Selection, nil
-}
-
-// TestMain loads static test fixtures once for all tests in this file.
-func TestMain(m *testing.M) {
-	var err error
-
-	parishHTML, err = mockHTML(mockParish)
-	if err != nil {
-		panic(err)
-	}
-
-	parishNoDataHTML, err = mockHTML(mockParishWithoutData)
-	if err != nil {
-		panic(err)
-	}
-
-	os.Exit(m.Run())
-}
 
 // TestCoordinates tests the [Coordinates] function.
 func TestCoordinates(t *testing.T) {
 	t.Parallel()
 
-	// both pos and neg should pass
-	c := types.Coordinates{Latitude: 46.28843243680573, Longitude: 15.03993971695533}
+	t.Run("contains coordinates", func(t *testing.T) {
+		t.Parallel()
+		html := loadTestHTML(t, parishHTML)
+		coords, err := Coordinates(html)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+		c := types.Coordinates{Latitude: 46.28843243680573, Longitude: 15.03993971695533}
+		if coords != c {
+			t.Errorf("expected coordinates %v, got %v", c, coords)
+		}
+	})
 
-	// TODO: also test mock pages that do not contain coordinates (fe. Status Animarum)
-	coords, err := Coordinates(parishHTML)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
+	t.Run("contains no coordinates", func(t *testing.T) {
+		t.Parallel()
+		html := loadTestHTML(t, parishWithoutDataHTML)
+		_, err := Coordinates(html)
+		if errors.Is(err, ErrNoCoordinates) {
+			t.Errorf("expected ErrNoCoordinates, got %v", err)
+		}
+	})
 
-	if coords != c {
-		t.Errorf("expected coordinates %v, got %v", c, coords)
-	}
 }
 
 // TestExternalRef tests the [ExternalRef] function.
 func TestExternalRef(t *testing.T) {
 	t.Parallel()
 
-	// for 'testdata/parish-no-data.html', it's:
-	var pos = "http://digitales-archiv.erzbistum-muenchen.de/actaproweb/document/Klas_fc189321-f1bc-4a7e-af7c-c2a0553bb9a2"
-	ref, err := ExternalRef(parishNoDataHTML)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
+	t.Run("actual reference-only", func(t *testing.T) {
+		t.Parallel()
+		html := loadTestHTML(t, parishWithoutDataHTML)
+		ref, err := ExternalRef(html)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+		// NOTE the reference-only page points to this url
+		var reference = "http://digitales-archiv.erzbistum-muenchen.de/actaproweb/document/Klas_fc189321-f1bc-4a7e-af7c-c2a0553bb9a2"
+		if ref != reference {
+			t.Errorf("expected external ref %q, got %q", reference, ref)
+		}
+	})
 
-	if ref != pos {
-		t.Errorf("expected external ref %q, got %q", pos, ref)
-	}
-
-	// now, mockParish should not contain an external ref
-	// (but it might catch false positives)
-	_, err = ExternalRef(parishHTML)
-	if err == nil {
-		t.Errorf("expected error for parish with data, got none")
-	}
+	t.Run("no reference-only", func(t *testing.T) {
+		t.Parallel()
+		html := loadTestHTML(t, parishHTML)
+		_, err := ExternalRef(html)
+		if err == nil {
+			t.Errorf("expected error for parish with data, got none")
+		}
+	})
 }
 
-// TestChurchRegisters tests the [ChurchRegisters] function,
-// with a positive case (= parish with registers).
+// TestChurchRegisters tests the [ChurchRegisters] function.
 func TestChurchRegisters(t *testing.T) {
 	t.Parallel()
+	html := loadTestHTML(t, parishHTML)
 
-	_, err := ChurchRegisters(parishHTML)
-	if err != nil {
-		t.Errorf("unexpected error: %v", err)
-	}
+	t.Run("with church register table", func(t *testing.T) {
+		t.Parallel()
 
-	// TODO: implement the rest of this
+		_, err := ChurchRegisters(html)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+
+		// TODO: implement the rest of this
+	})
+
+	// TODO: add more case for pagination, no table, etc.
 }
 
 // TestChurchRegisters_NoTable tests the [ChurchRegisters] function,
@@ -116,8 +95,9 @@ func TestChurchRegisters(t *testing.T) {
 // TestParishMetadata tests the [ParishMetadata] function.
 func TestParishMetadata(t *testing.T) {
 	t.Parallel()
+	html := loadTestHTML(t, parishHTML)
 
-	metadata, err := ParishMetadata(parishHTML)
+	metadata, err := ParishMetadata(html)
 	if err != nil {
 		t.Errorf("unexpected error: %v", err)
 	}
@@ -138,4 +118,37 @@ func TestParishMetadata(t *testing.T) {
 		t.Errorf("expected Diocese %q, got %q", expected.Diocese, metadata.Diocese)
 	}
 
+}
+
+// TestChurchRegisterPagination tests the [ChurchRegisterPagination] function.
+func TestChurchRegisterPagination(t *testing.T) {
+	t.Parallel()
+
+	t.Run("with pagination", func(t *testing.T) {
+		t.Parallel()
+		html := loadTestHTML(t, parishPaginatedHTML)
+		num, ok, err := ChurchRegisterPagination(html)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+		if !ok {
+			t.Errorf("expected pagination, got none")
+		}
+		var expected = 5 // Status Animarum has 5 pages of pagination
+		if num != expected {
+			t.Errorf("expected pagination num %d, got %d", expected, num)
+		}
+	})
+
+	t.Run("without pagination", func(t *testing.T) {
+		t.Parallel()
+		html := loadTestHTML(t, parishHTML)
+		_, ok, err := ChurchRegisterPagination(html)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+		if ok {
+			t.Errorf("expected no pagination, got pagination")
+		}
+	})
 }
