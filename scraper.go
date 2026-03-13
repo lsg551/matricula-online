@@ -12,64 +12,61 @@ import (
 	"github.com/hashicorp/go-retryablehttp"
 )
 
-// ScraperOptions allows users to customize the behavior of the [Scraper].
-// Use [NewScraper] to create a new [Scraper] with the desired options.
-type ScraperOptions struct {
-	// Logger is used for logging scraper activities. If nil, a no-op logger
-	// [slog.DiscardHandler] is used.
-	Logger *slog.Logger
-	// Optional function to customize the default Colly collector.
-	// Deprecated: Colly will be replaced with a custom http client.
-	DefaultCollector func() *colly.Collector
-	// Optional timeout for HTTP requests.
-	// If zero, a default timeout will be used.
-	HTTPClientTimeout time.Duration
+type ScraperOption func(*Scraper)
+
+// WithLogger allows users to provide a logger for the [Scraper].
+// If not provided, a no-op logger [slog.DiscardHandler] is used instead.
+func WithLogger(l *slog.Logger) ScraperOption {
+	return func(s *Scraper) {
+		s.log = l
+	}
+}
+
+// WithHTTPClient sets a custom [http.Client] for the [Scraper].
+func WithHTTPClient(c http.Client) ScraperOption {
+	return func(s *Scraper) {
+		s.client = &c
+	}
 }
 
 // Scraper is the central entity for scraping operations.
 type Scraper struct {
 	log *slog.Logger
-	// Deprecated: Colly will be replaced with a custom http client.
-	userCollyFactory func() *colly.Collector
 	// client is the http client used for making requests.
 	client *http.Client
+
+	// Deprecated: Colly will be replaced with a custom http client.
+	userCollyFactory func() *colly.Collector
 }
 
 // Create a new [Scraper] with the given options.
-func NewScraper(options *ScraperOptions) *Scraper {
-	var logger *slog.Logger
-	if options != nil && options.Logger != nil {
-		logger = options.Logger
-	} else {
-		logger = slog.New(slog.DiscardHandler)
+func NewScraper(opts ...ScraperOption) *Scraper {
+	s := &Scraper{}
+	for _, opt := range opts {
+		opt(s)
 	}
 
-	return &Scraper{
-		log:              logger,
-		userCollyFactory: options.DefaultCollector,
-		client: defaultHttpClient(&httpClientOptions{
-			Logger:  logger,
-			Timeout: options.HTTPClientTimeout,
-		}),
+	// supply defaults
+	if s.log == nil {
+		s.log = slog.New(slog.DiscardHandler)
 	}
-}
+	if s.client == nil {
+		s.client = defaultHttpClient(s.log)
+	}
 
-type httpClientOptions struct {
-	Logger  *slog.Logger  // Logger will be used by the http client.
-	Timeout time.Duration // Timeout for HTTP requests. If zero, a default timeout will be used.
+	return s
 }
 
 // defaultHttpClient creates a new [http.Client] with retry capabilities and the
 // specified options [httpClientOptions].
-func defaultHttpClient(options *httpClientOptions) *http.Client {
+func defaultHttpClient(l *slog.Logger) *http.Client {
 	client := retryablehttp.NewClient()
+	client.Logger = l
 
-	if options.Logger != nil {
-		client.Logger = options.Logger
-	}
-	if options.Timeout != 0 {
-		client.HTTPClient.Timeout = options.Timeout
-	}
+	// NOTE: Fetching the first search page presumably causes the server to load
+	// the entire search index, which may take a few seconds to complete.
+	// Without an increased timeout, the scraper sometimes times out.
+	client.HTTPClient.Timeout = time.Duration(15) * time.Second
 
 	// Tweak the underlying transport before StandardClient wraps it.
 	if tr, ok := client.HTTPClient.Transport.(*http.Transport); ok {
@@ -94,7 +91,7 @@ func defaultHttpClient(options *httpClientOptions) *http.Client {
 
 		client.HTTPClient.Transport = clone
 	} else {
-		options.Logger.Error("get http transport")
+		l.Error("get http transport")
 	}
 
 	return client.StandardClient()

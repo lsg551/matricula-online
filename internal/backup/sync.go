@@ -87,7 +87,7 @@ func (b *Backup) Sync(ctx context.Context) (<-chan SyncEvent, SyncTarget, error)
 		defer close(eventCh)
 
 		var (
-			s = matricula.NewScraper(&matricula.ScraperOptions{})
+			s = matricula.NewScraper(matricula.WithLogger(b.log))
 		)
 
 		// ensure the backup's [backup.info] object is updated
