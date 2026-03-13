@@ -138,28 +138,32 @@ func validateUrl(url string, t matricula.UrlResource) (matricula.URL, error) {
 	return u, nil
 }
 
-// readStdin reads lines from STDIN until EOF and returns them as a slice of
-// strings. If any error occurs during reading, it is returned. An error is
-// also returned if no input is provided.
+// readInput reads lines from the [io.Reader] until EOF and returns non-empty,
+// trimmed lines.
+func readInput(r io.Reader) ([]string, error) {
+	s := bufio.NewScanner(r)
+
+	// increase scanner token limit so unusually long lines are handled
+	// better (e.g., JSON Lines input)
+	s.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+
+	var lines []string
+	for s.Scan() {
+		if trimmed := strings.TrimSpace(s.Text()); trimmed != "" {
+			lines = append(lines, trimmed)
+		}
+	}
+
+	if err := s.Err(); err != nil {
+		return nil, fmt.Errorf("read: %w", err)
+	}
+
+	return lines, nil
+}
+
+// readStdin reads lines from [os.Stdin] and returns non-empty, trimmed lines.
 func readStdin() ([]string, error) {
-	var input []string
-	reader := bufio.NewReader(os.Stdin)
-	for {
-		line, err := reader.ReadString('\n')
-		if trimmed := strings.TrimSpace(line); len(trimmed) > 0 {
-			input = append(input, trimmed)
-		}
-		if err != nil {
-			if err == io.EOF {
-				break
-			}
-			return nil, fmt.Errorf("read stdin: %w", err)
-		}
-	}
-	if len(input) == 0 {
-		return nil, fmt.Errorf("nothing to read from stdin")
-	}
-	return input, nil
+	return readInput(os.Stdin)
 }
 
 // printIfCtxErr prints a suitable message to stderr for the type of ctx.Err()
