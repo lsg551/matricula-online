@@ -254,11 +254,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 // printGetStats prints the statistics [imageDownloadStats] of the [get] command.
 func printGetStats(stats *imageDownloadStats, finalDirPath string) {
-	var plural string
-	if stats.total == 1 {
-		plural = "s"
-	}
-	fmt.Printf("\nDownload of %d church register%s completed.\n", stats.total, plural)
+	fmt.Printf("\nDownload of %d church register%s completed.\n", stats.total, ui.Plural(int(stats.total), "s"))
 	fmt.Printf("  Images requested: %d\n", stats.requested.Load())
 	fmt.Printf("  Images succeeded: %d\n", stats.succeeded.Load())
 	fmt.Printf("  Images failed:    %d\n", stats.failed.Load())
