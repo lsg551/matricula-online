@@ -53,32 +53,35 @@ func (s *Scraper) ChurchRegisterSources(ctx context.Context, u URL) ([]extract.I
 
 // Image is a single downloaded image from a church register.
 type Image struct {
-	Data  []byte // image data
-	Name  string // label of the specific page in the church register
-	Index int    // zero-based index of the current image
-	Url   string // Direct URL of the image on the server
-	// HTTP response headers for the image request; may be nil if the request
-	// failed before receiving a response.
+	// Url of the image resource on the server. Must not necessarily be a
+	// Matrucula Online server, but could also be a third party, e.g.,
+	// a diocesan archive. This is property is never nil.
+	Url string
+	// Error is non-nil if the image could not be downloaded. In this case,
+	// all other fields except Url will be nil or zero. If Error is nil,
+	// the image was downloaded successfully.
+	Error error
+
+	// Data contains the raw bytes of the downloaded image. It is nil if the
+	// image could not be downloaded.
+	Data []byte
+	// Name is the human-readable label of the image, e.g., the title of the
+	// specific page in the web viewer.
+	Name string
+	// Index is a zero-based index of the current image in the church register.
+	Index int
+	// ResponseHeaders contains the HTTP response headers for the image request;
+	// may be nil if the request failed before receiving a response.
 	ResponseHeaders http.Header
 }
 
-type ImageErr struct {
-	Url string
-	Err error
-}
-
-func (e ImageErr) Error() string {
-	return e.Err.Error()
-}
-
 // ChurchRegisterImages downloads all images of the given urls.
-func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.ImageSource) (<-chan Image, <-chan ImageErr) {
+func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.ImageSource) <-chan Image {
 
 	var (
 		wg    sync.WaitGroup
 		sem   = semaphore.NewWeighted(8) // limit concurrent requests
-		out   = make(chan Image, len(urls))
-		errCh = make(chan ImageErr, len(urls))
+		outCh = make(chan Image, len(urls))
 	)
 
 	// TODO: re-queue failed downloads
@@ -107,29 +110,29 @@ func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.Image
 				nil,
 			)
 			if err != nil {
-				errCh <- ImageErr{Url: source.URL, Err: fmt.Errorf("create request: %w", err)}
+				outCh <- Image{Url: source.URL, Error: fmt.Errorf("create request: %w", err)}
 				return
 			}
 
 			resp, err := s.client.Do(req)
 			if err != nil {
-				errCh <- ImageErr{Url: source.URL, Err: fmt.Errorf("fetch image: %w", err)}
+				outCh <- Image{Url: source.URL, Error: fmt.Errorf("fetch image: %w", err)}
 				return
 			}
 			defer resp.Body.Close()
 
 			if resp.StatusCode != http.StatusOK {
-				errCh <- ImageErr{Url: source.URL, Err: fmt.Errorf("http status: %d", resp.StatusCode)}
+				outCh <- Image{Url: source.URL, Error: fmt.Errorf("http status: %d", resp.StatusCode)}
 				return
 			}
 
 			data, err := io.ReadAll(resp.Body)
 			if err != nil {
-				errCh <- ImageErr{Url: source.URL, Err: fmt.Errorf("read image data: %w", err)}
+				outCh <- Image{Url: source.URL, Error: fmt.Errorf("read image data: %w", err)}
 				return
 			}
 
-			out <- Image{
+			outCh <- Image{
 				Name:            source.Label,
 				Url:             source.URL,
 				Index:           index + 1,
@@ -141,9 +144,8 @@ func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.Image
 
 	go func() {
 		wg.Wait()
-		close(out)
-		close(errCh)
+		close(outCh)
 	}()
 
-	return out, errCh
+	return outCh
 }

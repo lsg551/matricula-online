@@ -156,10 +156,10 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			}),
 		)
 
-		imagesCh, errCh := s.ChurchRegisterImages(ctx, sources)
+		imagesCh := s.ChurchRegisterImages(ctx, sources)
 
 		for {
-			if imagesCh == nil && errCh == nil {
+			if imagesCh == nil {
 				break
 			}
 
@@ -175,6 +175,12 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			case img, ok := <-imagesCh:
 				if !ok {
 					imagesCh = nil
+					continue
+				}
+
+				if img.Error != nil {
+					stats.failed.Add(1)
+					fmt.Fprintf(os.Stderr, "download image %q: %v\n", img.Url, img.Error)
 					continue
 				}
 
@@ -231,14 +237,6 @@ func get(ctx context.Context, cmd *cli.Command) error {
 				bar.Add(1)
 				stats.succeeded.Add(1)
 				stats.bytes.Add(uint64(b))
-
-			case err, ok := <-errCh:
-				if !ok {
-					errCh = nil
-					continue
-				}
-				stats.failed.Add(1)
-				fmt.Fprintf(os.Stderr, "download image %q: %v\n", err.Url, err.Err)
 			}
 		}
 

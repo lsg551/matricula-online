@@ -179,10 +179,10 @@ func syncParish(
 	// [SyncEventFinishDownload] should be emitted for a fatal error that
 	// prevents the synchronization of the whole parish
 
-	imgCh, errCh := s.ChurchRegisterImages(ctx, urls)
+	imgCh := s.ChurchRegisterImages(ctx, urls)
 
 	for {
-		if imgCh == nil && errCh == nil {
+		if imgCh == nil {
 			break
 		}
 
@@ -195,6 +195,15 @@ func syncParish(
 				imgCh = nil
 				continue
 			}
+
+			if img.Error != nil {
+				eventCh <- SyncEventError{
+					ParishUrl: parishUrl,
+					Error:     fmt.Errorf("download image %s: %w", img.Url, img.Error),
+				}
+				continue
+			}
+
 			imgBytes := int64(len(img.Data))
 
 			path, err := saveImg(ctx, info.DataStoreRoot, db, &img)
@@ -226,14 +235,6 @@ func syncParish(
 				SizeDownloaded: bytesDownloaded.Add(imgBytes),
 			}
 
-		case err, ok := <-errCh:
-			if !ok {
-				errCh = nil
-				continue
-			}
-			eventCh <- SyncEventError{
-				Error: fmt.Errorf("download image: %w", err),
-			}
 		}
 	}
 
