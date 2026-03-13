@@ -12,6 +12,7 @@ import (
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/defaults"
 	"github.com/lsg551/matricula-online/internal/ui"
+	"github.com/lsg551/matricula-online/internal/util"
 	"github.com/schollz/progressbar/v3"
 	"github.com/urfave/cli/v3"
 )
@@ -136,6 +137,8 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 		// TODO: add an option for non-interactive mode where only status
 		// messages are printed instead
+		// TODO: use bubbletea's progress bar instead (just so I don't have to use two different libraries)
+
 		bar := progressbar.NewOptions(
 			totalReqs,
 			progressbar.OptionSetWriter(os.Stderr),
@@ -183,60 +186,56 @@ func get(ctx context.Context, cmd *cli.Command) error {
 					fmt.Fprintf(os.Stderr, "download image %q: %v\n", img.Url, img.Error)
 					continue
 				}
+				// From now on, we own img.Body, so make sure to close it...
 
 				var imgFilepath string // absolute path where the image will be saved
+
+				fail := func() {
+					img.Body.Close()
+					stats.failed.Add(1)
+				}
 
 				if outdir != "" { // user provided output directory
 					filename, err := defaults.ImageFilename(&img)
 					if err != nil {
+						fail()
 						fmt.Fprintf(os.Stderr, "determine filename for image %q: %v\n", img.Url, err)
-						stats.failed.Add(1)
 						continue
 					}
 					imgFilepath, err = filepath.Abs(filepath.Join(outdir, filename))
 					if err != nil {
+						fail()
 						fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
-						stats.failed.Add(1)
 						continue
 					}
 				} else { // default location
 					imgFilepath, err = defaults.ImageStorageLocation(register, &img, "matricula-online")
 					if err != nil {
+						fail()
 						fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
-						stats.failed.Add(1)
 						continue
 					}
 				}
 
 				if err := os.MkdirAll(filepath.Dir(imgFilepath), 0o755); err != nil {
+					fail()
 					fmt.Fprintf(os.Stderr, "create directories for image %q: %v\n", img.Url, err)
-					stats.failed.Add(1)
 					continue
 				}
 
-				f, err := os.OpenFile(imgFilepath, os.O_CREATE|os.O_WRONLY, 0o644)
+				bytesWritten, err := util.WriteImage(img.Body, imgFilepath)
 				if err != nil {
-					fmt.Fprintf(os.Stderr, "open file %q: %v\n", imgFilepath, err)
-					stats.failed.Add(1)
+					// ownership of img.Body is NOT transferred to writeImage,
+					// so still need to close it
+					fail()
+					fmt.Fprintf(os.Stderr, "save image %q: %v\n", img.Url, err)
 					continue
 				}
-
-				b, err := f.Write(img.Data)
-				if err != nil {
-					fmt.Fprintf(os.Stderr, "write file %q: %v\n", imgFilepath, err)
-					stats.failed.Add(1)
-					if err := f.Close(); err != nil {
-						logger.Error("close image file", "file", imgFilepath, "error", err)
-					}
-					continue
-				}
-				if err := f.Close(); err != nil {
-					logger.Error("close image file", "file", imgFilepath, "error", err)
-				}
+				img.Body.Close() // close the body after successful download
 
 				bar.Add(1)
 				stats.succeeded.Add(1)
-				stats.bytes.Add(uint64(b))
+				stats.bytes.Add(uint64(bytesWritten))
 			}
 		}
 

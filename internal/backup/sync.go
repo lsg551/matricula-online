@@ -12,6 +12,7 @@ import (
 	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/config"
 	"github.com/lsg551/matricula-online/internal/defaults"
+	"github.com/lsg551/matricula-online/internal/util"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
 
@@ -203,24 +204,25 @@ func syncParish(
 				}
 				continue
 			}
+			// From now on, we own img.Body, so make sure to close it...
 
-			imgBytes := int64(len(img.Data))
-
-			path, err := saveImg(ctx, info.DataStoreRoot, db, &img)
+			path, bytesWritten, err := saveImg(ctx, info.DataStoreRoot, db, &img)
 			if err != nil {
+				img.Body.Close()
 				eventCh <- SyncEventError{
 					ParishUrl: parishUrl,
 					Error:     fmt.Errorf("save image to disk: %w", err),
 				}
 				continue
 			}
+			img.Body.Close() // close the body finally after saving the image to disk
 
 			// mark image as downloaded in the database
 			if _, err := gorm.G[image](db).Where("url = ?", img.Url).Updates(ctx, image{
 				// Url and Label are already set...
 				Downloaded: true,
 				Path:       path,
-				Size:       imgBytes,
+				Size:       bytesWritten,
 			}); err != nil {
 				eventCh <- SyncEventError{
 					ParishUrl: parishUrl,
@@ -232,21 +234,23 @@ func syncParish(
 			eventCh <- SyncEventProgress{
 				ParishUrl:      parishUrl,
 				NumDone:        int(imagesDownloaded.Add(1)),
-				SizeDownloaded: bytesDownloaded.Add(imgBytes),
+				SizeDownloaded: bytesDownloaded.Add(bytesWritten),
 			}
-
 		}
 	}
 
 	eventCh <- SyncEventFinishDownload{parishUrl, nil}
 }
 
+// saveImg saves the given image to disk and returns the path where it was saved
+// relative to the backup's [info.DataStoreRoot], the number of bytes written,
+// and an error if any.
 func saveImg(
 	ctx context.Context,
 	root string,
 	db *gorm.DB,
 	img *matricula.Image,
-) (string, error) {
+) (string, int64, error) {
 	var reg register
 	err := db.WithContext(ctx).
 		Joins("JOIN images ON images.register_id = registers.id").
@@ -254,33 +258,34 @@ func saveImg(
 		First(&reg).
 		Error
 	if err != nil {
-		return "", fmt.Errorf("find register for image url %q: %w", img.Url, err)
+		return "", 0, fmt.Errorf("find register for image url %q: %w", img.Url, err)
 	}
 
 	registerUrl, _ := matricula.NewURL(reg.URL)
 
 	subdirs, err := defaults.ImageSubdirectory(registerUrl)
 	if err != nil {
-		return "", fmt.Errorf("determine subdirectory for register url %q: %w", reg.URL, err)
+		return "", 0, fmt.Errorf("determine subdirectory for register url %q: %w", reg.URL, err)
 	}
 
 	filename, err := defaults.ImageFilename(img)
 	if err != nil {
-		return "", fmt.Errorf("determine filename for image url %q: %w", img.Url, err)
+		return "", 0, fmt.Errorf("determine filename for image url %q: %w", img.Url, err)
 	}
 
 	dest := filepath.Join(root, subdirs, filename)
 
 	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		return "", fmt.Errorf("create directories for image url %q: %w", img.Url, err)
+		return "", 0, fmt.Errorf("create directories for image url %q: %w", img.Url, err)
 	}
 
-	if err := os.WriteFile(dest, img.Data, 0o644); err != nil {
-		return "", fmt.Errorf("write image data to disk for url %q: %w", img.Url, err)
+	bytesWritten, err := util.WriteImage(img.Body, dest)
+	if err != nil {
+		return "", 0, fmt.Errorf("save image %q to disk: %w", img.Url, err)
 	}
 
 	// NOTE: Do not store the absolute path, just relative to DataStoreRoot in [info].
-	return filepath.Join(subdirs, filename), nil
+	return filepath.Join(subdirs, filename), bytesWritten, nil
 }
 
 // updateDbSyncingStats updates the [info] instance with the latest stats

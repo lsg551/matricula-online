@@ -62,9 +62,6 @@ type Image struct {
 	// the image was downloaded successfully.
 	Error error
 
-	// Data contains the raw bytes of the downloaded image. It is nil if the
-	// image could not be downloaded.
-	Data []byte
 	// Name is the human-readable label of the image, e.g., the title of the
 	// specific page in the web viewer.
 	Name string
@@ -73,6 +70,12 @@ type Image struct {
 	// ResponseHeaders contains the HTTP response headers for the image request;
 	// may be nil if the request failed before receiving a response.
 	ResponseHeaders http.Header
+	// Body contains the image data. It is the caller's responsibility to close
+	// this reader after consuming the data.
+	Body io.ReadCloser
+	// ContentLength is the size of the image in bytes, as reported by the
+	// server. Note that this value may be -1 if the value is unknown.
+	ContentLength int64
 }
 
 // ChurchRegisterImages downloads all images of the given urls.
@@ -81,7 +84,7 @@ func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.Image
 	var (
 		wg    sync.WaitGroup
 		sem   = semaphore.NewWeighted(8) // limit concurrent requests
-		outCh = make(chan Image, len(urls))
+		outCh = make(chan Image, 4)
 	)
 
 	// TODO: re-queue failed downloads
@@ -119,16 +122,10 @@ func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.Image
 				outCh <- Image{Url: source.URL, Error: fmt.Errorf("fetch image: %w", err)}
 				return
 			}
-			defer resp.Body.Close()
 
 			if resp.StatusCode != http.StatusOK {
+				resp.Body.Close()
 				outCh <- Image{Url: source.URL, Error: fmt.Errorf("http status: %d", resp.StatusCode)}
-				return
-			}
-
-			data, err := io.ReadAll(resp.Body)
-			if err != nil {
-				outCh <- Image{Url: source.URL, Error: fmt.Errorf("read image data: %w", err)}
 				return
 			}
 
@@ -136,8 +133,9 @@ func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.Image
 				Name:            source.Label,
 				Url:             source.URL,
 				Index:           index + 1,
-				Data:            data,
 				ResponseHeaders: resp.Header,
+				ContentLength:   resp.ContentLength,
+				Body:            resp.Body,
 			}
 		}(item, i)
 	}
