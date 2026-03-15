@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sync/atomic"
@@ -132,7 +133,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 		sources, err := s.ChurchRegisterSources(ctx, register)
 		if err != nil {
-			fmt.Fprintf(os.Stderr, "fetch sourcea urls for %q: %v\n", register.String(), err)
+			fmt.Fprintf(cmd.ErrWriter, "fetch source urls for %q: %v\n", register.String(), err)
 			continue
 		}
 		totalReqs := len(sources)
@@ -144,7 +145,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 		bar := progressbar.NewOptions(
 			totalReqs,
-			progressbar.OptionSetWriter(os.Stderr),
+			progressbar.OptionSetWriter(cmd.ErrWriter),
 			progressbar.OptionEnableColorCodes(true), // TODO: disable dynamically via isatty?
 			progressbar.OptionSetDescription(
 				fmt.Sprintf("[[cyan]%d/%d[reset]] %s", idx+1, total, ui.FormatRegisterUrl(register)),
@@ -174,7 +175,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 				printIfCtxErr(ctx.Err())
 				stats.stop = time.Now()
 				if printStats {
-					printGetStats(stats, userDirPath)
+					printGetStats(stats, userDirPath, cmd.Writer)
 				}
 				return nil // exit gracefully
 
@@ -186,7 +187,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 				if img.Error != nil {
 					stats.failed.Add(1)
-					fmt.Fprintf(os.Stderr, "download image %q: %v\n", img.Url, img.Error)
+					fmt.Fprintf(cmd.ErrWriter, "download image %q: %v\n", img.Url, img.Error)
 					continue
 				}
 				// From now on, we own img.Body, so make sure to close it...
@@ -202,27 +203,27 @@ func get(ctx context.Context, cmd *cli.Command) error {
 					filename, err := defaults.ImageFilename(&img)
 					if err != nil {
 						fail()
-						fmt.Fprintf(os.Stderr, "determine filename for image %q: %v\n", img.Url, err)
+						fmt.Fprintf(cmd.ErrWriter, "determine filename for image %q: %v\n", img.Url, err)
 						continue
 					}
 					imgFilepath, err = filepath.Abs(filepath.Join(outdir, filename))
 					if err != nil {
 						fail()
-						fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
+						fmt.Fprintf(cmd.ErrWriter, "determine path for image %q: %v\n", img.Url, err)
 						continue
 					}
 				} else { // default location
 					imgFilepath, err = defaults.ImageStorageLocation(register, &img, "matricula-online")
 					if err != nil {
 						fail()
-						fmt.Fprintf(os.Stderr, "determine path for image %q: %v\n", img.Url, err)
+						fmt.Fprintf(cmd.ErrWriter, "determine path for image %q: %v\n", img.Url, err)
 						continue
 					}
 				}
 
 				if err := os.MkdirAll(filepath.Dir(imgFilepath), 0o755); err != nil {
 					fail()
-					fmt.Fprintf(os.Stderr, "create directories for image %q: %v\n", img.Url, err)
+					fmt.Fprintf(cmd.ErrWriter, "create directories for image %q: %v\n", img.Url, err)
 					continue
 				}
 
@@ -231,7 +232,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 					// ownership of img.Body is NOT transferred to writeImage,
 					// so still need to close it
 					fail()
-					fmt.Fprintf(os.Stderr, "save image %q: %v\n", img.Url, err)
+					fmt.Fprintf(cmd.ErrWriter, "save image %q: %v\n", img.Url, err)
 					continue
 				}
 				img.Body.Close() // close the body after successful download
@@ -243,24 +244,24 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		}
 
 		bar.Exit()
-		fmt.Println()
+		fmt.Fprintln(cmd.ErrWriter)
 	}
 
 	stats.stop = time.Now()
 	if printStats {
-		printGetStats(stats, userDirPath)
+		printGetStats(stats, userDirPath, cmd.Writer)
 	}
 
 	return nil
 }
 
 // printGetStats prints the statistics [imageDownloadStats] of the [get] command.
-func printGetStats(stats *imageDownloadStats, finalDirPath string) {
-	fmt.Printf("\nDownload of %d church register%s completed.\n", stats.total, ui.Plural(int(stats.total), "s"))
-	fmt.Printf("  Images requested: %d\n", stats.requested.Load())
-	fmt.Printf("  Images succeeded: %d\n", stats.succeeded.Load())
-	fmt.Printf("  Images failed:    %d\n", stats.failed.Load())
-	fmt.Printf("  Bytes downloaded: %s\n", ui.HumanBytes(stats.bytes.Load()))
-	fmt.Printf("  Time taken:       %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
-	fmt.Printf("\nImages have been saved to %s.\n", finalDirPath)
+func printGetStats(stats *imageDownloadStats, finalDirPath string, w io.Writer) {
+	fmt.Fprintf(w, "\nDownload of %d church register%s completed.\n", stats.total, ui.Plural(int(stats.total), "s"))
+	fmt.Fprintf(w, "  Images requested: %d\n", stats.requested.Load())
+	fmt.Fprintf(w, "  Images succeeded: %d\n", stats.succeeded.Load())
+	fmt.Fprintf(w, "  Images failed:    %d\n", stats.failed.Load())
+	fmt.Fprintf(w, "  Bytes downloaded: %s\n", ui.HumanBytes(stats.bytes.Load()))
+	fmt.Fprintf(w, "  Time taken:       %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
+	fmt.Fprintf(w, "\nImages have been saved to %s.\n", finalDirPath)
 }

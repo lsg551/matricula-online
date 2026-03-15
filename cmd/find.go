@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"os"
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/extract"
@@ -137,11 +136,11 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 
 			if item.Error != nil {
 				if errors.Is(item.Error, extract.ErrEndOfPagination) {
-					fmt.Fprintf(os.Stderr, "end of pagination reached\n")
+					fmt.Fprintf(cmd.ErrWriter, "end of pagination reached\n")
 				} else if errors.Is(item.Error, &matricula.FailedSearchResultsPageError{}) {
-					fmt.Fprintf(os.Stderr, "error: fetch search results page %q: %v\n", item.Error.(*matricula.FailedSearchResultsPageError).Url, item.Error)
+					fmt.Fprintf(cmd.ErrWriter, "error: fetch search results page %q: %v\n", item.Error.(*matricula.FailedSearchResultsPageError).Url, item.Error)
 				} else {
-					fmt.Fprintf(os.Stderr, "error: %v\n", item.Error)
+					fmt.Fprintf(cmd.ErrWriter, "error: %v\n", item.Error)
 				}
 				continue
 			}

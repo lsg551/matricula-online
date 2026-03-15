@@ -65,7 +65,11 @@ func (nopCloser) Close() error { return nil }
 // [formatFlag]. It returns an [io.WriteCloser] to write the output to, an
 // [exporter.Exporter] that specifies the data format of the written data, or
 // an error if any validation fails.
-func validateOutputAndFormat(out string, format string) (io.WriteCloser, exporter.Exporter, error) {
+//
+// If the user did not specify --output or set it explicitly to "-", output is
+// directed to defaultOut, which in most cases should be [os.Stdout] (this
+// parameter is mostly only provided as a convenience for testing).
+func validateOutputAndFormat(out string, format string, defaultOut io.Writer) (io.WriteCloser, exporter.Exporter, error) {
 	var (
 		outWriter io.WriteCloser
 		exporter  exporter.Exporter
@@ -112,7 +116,7 @@ func validateOutputAndFormat(out string, format string) (io.WriteCloser, exporte
 
 	// (2) handle output destination
 	if out == "" || out == "-" {
-		outWriter = nopCloser{os.Stdout}
+		outWriter = nopCloser{defaultOut}
 	} else {
 		f, err := os.OpenFile(out, os.O_CREATE|os.O_RDWR, 0o644)
 		if err != nil {
