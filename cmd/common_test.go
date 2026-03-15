@@ -1,36 +1,19 @@
 package main
 
 import (
+	"bytes"
 	"io"
 	"os"
 	"reflect"
 	"strings"
 	"testing"
+
+	"github.com/mattn/go-isatty"
 )
-
-// withStdin temporarily replaces [os.Stdin] with a pipe that provides the given
-// input string. The original [os.Stdin] is restored after the test finishes.
-func withStdin(t *testing.T, input string) {
-	t.Helper()
-
-	r, w, err := os.Pipe()
-	if err != nil {
-		t.Fatalf("os.Pipe: %v", err)
-	}
-
-	_, _ = io.WriteString(w, input)
-	_ = w.Close() // send EOF to reader
-
-	old := os.Stdin
-	os.Stdin = r
-	t.Cleanup(func() {
-		os.Stdin = old
-		_ = r.Close()
-	})
-}
 
 // Test_readInput tests the [readInput] function.
 func Test_readInput(t *testing.T) {
+	t.Parallel()
 	tests := []struct {
 		name    string // description of this test case
 		input   string // input to provide to [readInput]
@@ -98,9 +81,9 @@ func Test_readInput(t *testing.T) {
 			wantErr: false,
 		},
 	}
-
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			got, err := readInput(strings.NewReader(tt.input))
 			if tt.wantErr {
 				if err == nil {
@@ -123,15 +106,71 @@ func Test_readInput(t *testing.T) {
 // The internal logic is outsourced to [readInput] and [Test_readInput], so
 // there's not a lot to test here.
 func Test_readStdin(t *testing.T) {
-	// NOTE: do NOT use t.Parallel() when changing the global os.Stdin
-	withStdin(t, "first\nsecond\n")
+	t.Parallel()
+	stdin := bytes.NewBufferString("first\nsecond\n")
 
-	got, err := readStdin()
+	got, err := readStdin(stdin)
 	if err != nil {
 		t.Fatalf("readStdin() err=%v", err)
 	}
 	want := []string{"first", "second"}
 	if !reflect.DeepEqual(got, want) {
 		t.Fatalf("readStdin() got=%v want=%v", got, want)
+	}
+}
+
+// Test_streamIsTerminal tests the [streamIsTerminal] function.
+func Test_streamIsTerminal(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name       string
+		stream     any
+		want       bool
+		skip       bool
+		skipReason string
+	}{
+		{
+			name:   "os.Stdin is a terminal",
+			stream: os.Stdin,
+			want:   true,
+			// NOTE: this test will fail if run in a non-interactive environment
+			skip:       !isatty.IsTerminal(os.Stdin.Fd()),
+			skipReason: "skipping test that requires a terminal",
+		},
+		{
+			name:   "os.Stdout is a terminal",
+			stream: os.Stdout,
+			want:   true,
+			// NOTE: this test will fail if run in a non-interactive environment
+			skip:       !isatty.IsTerminal(os.Stdout.Fd()),
+			skipReason: "skipping test that requires a terminal",
+		},
+		{
+			name:   "io.Discard is not a terminal",
+			stream: io.Discard,
+			want:   false,
+		},
+		{
+			name:   "io.Reader is not a terminal",
+			stream: strings.NewReader("test"),
+			want:   false,
+		},
+		{
+			name:   "io.Writer is not a terminal",
+			stream: &bytes.Buffer{},
+			want:   false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			if tt.skip {
+				t.Skip("skipping test that requires a terminal")
+			}
+			got := streamIsTerminal(tt.stream)
+			if got != tt.want {
+				t.Errorf("streamIsTerminal(%T) = %v, want %v", tt.stream, got, tt.want)
+			}
+		})
 	}
 }

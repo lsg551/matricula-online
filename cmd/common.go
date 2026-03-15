@@ -12,6 +12,7 @@ import (
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/exporter"
+	"github.com/mattn/go-isatty"
 	"github.com/urfave/cli/v3"
 )
 
@@ -138,32 +139,58 @@ func validateUrl(url string, t matricula.UrlResource) (matricula.URL, error) {
 	return u, nil
 }
 
+// fdStream is implemented by streams that expose a file descriptor.
+// [os.File] satisfies this interface, which allows terminal detection for both
+// readers and writers.
+//
+// This is used in practice to tell whether a [io.Reader] or [io.Writer] is a
+// wrapped [os.Stdout]/[os.Stdin]. Many functions accept [io.Reader]/[io.Writer]
+// instead of [os.File] for testing purposes and abstraction, but later need to
+// access a file descriptor (if any).
+type fdStream interface {
+	Fd() uintptr
+}
+
+// streamIsTerminal checks if a stream such as [io.Writer] or [io.Reader] is a
+// tty by looking for an [os.File]-compatible file descriptor. If the entity
+// can not be asserted as an [os.File] or does not have a file descriptor,
+// the function returns false.
+func streamIsTerminal(s any) bool {
+	if f, ok := s.(fdStream); ok {
+		return isatty.IsTerminal(f.Fd())
+	}
+	return false
+}
+
 // readInput reads lines from the [io.Reader] until EOF and returns non-empty,
 // trimmed lines.
 func readInput(r io.Reader) ([]string, error) {
 	s := bufio.NewScanner(r)
-
 	// increase scanner token limit so unusually long lines are handled
 	// better (e.g., JSON Lines input)
 	s.Buffer(make([]byte, 0, 64*1024), 1024*1024)
-
 	var lines []string
 	for s.Scan() {
 		if trimmed := strings.TrimSpace(s.Text()); trimmed != "" {
 			lines = append(lines, trimmed)
 		}
 	}
-
 	if err := s.Err(); err != nil {
 		return nil, fmt.Errorf("read: %w", err)
 	}
-
 	return lines, nil
 }
 
-// readStdin reads lines from [os.Stdin] and returns non-empty, trimmed lines.
-func readStdin() ([]string, error) {
-	return readInput(os.Stdin)
+// readStdin reads non-empty, trimmed lines from stdin-like input.
+//
+// Example:
+//
+//	urls, err := readStdin(os.Stdin)
+//
+// Note that this function should not be used when the reader/stream
+// is an interactive terminal, which should be checked beforehand.
+func readStdin(r io.Reader) ([]string, error) {
+	return readInput(r)
 }
 
 // printIfCtxErr prints a suitable message to stderr for the type of ctx.Err()

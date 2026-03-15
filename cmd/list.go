@@ -74,7 +74,10 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	)
 
 	if len(input) == 0 {
-		stdin, err := readStdin()
+		if streamIsTerminal(cmd.Reader) {
+			return cli.Exit("no input urls provided via arguments or stdin", 1)
+		}
+		stdin, err := readStdin(cmd.Reader)
 		if err != nil {
 			return cli.Exit(err, 1)
 		}
