@@ -6,11 +6,9 @@ import (
 	"os"
 	"path/filepath"
 	"sync/atomic"
-	"time"
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/extract"
-	"github.com/lsg551/matricula-online/internal/config"
 	"github.com/lsg551/matricula-online/internal/defaults"
 	"github.com/lsg551/matricula-online/internal/util"
 	"gorm.io/gorm"
@@ -90,20 +88,6 @@ func (b *Backup) Sync(ctx context.Context) (<-chan SyncEvent, SyncTarget, error)
 		var (
 			s = matricula.NewScraper(matricula.WithLogger(b.log))
 		)
-
-		// ensure the backup's [backup.info] object is updated
-		defer func() {
-			dbCtx, cancel := context.WithTimeout(context.Background(), 4*time.Second)
-			defer cancel()
-			updatedInfo, err := updateDbSyncingStats(dbCtx, db, &b.info)
-			if err != nil {
-				eventCh <- SyncEventError{
-					Error: fmt.Errorf("update backup info after cache update: %w", err),
-				}
-				return
-			}
-			b.info = updatedInfo
-		}()
 
 		// NOTE: There's no reason not to just loop over all undownloaded images in
 		// batches. Instead, these are grouped by parishes because it's better for
@@ -286,39 +270,4 @@ func saveImg(
 
 	// NOTE: Do not store the absolute path, just relative to DataStoreRoot in [info].
 	return filepath.Join(subdirs, filename), bytesWritten, nil
-}
-
-// updateDbSyncingStats updates the [info] instance with the latest stats
-// after the sync is done and writes it to the database.
-func updateDbSyncingStats(
-	ctx context.Context,
-	db *gorm.DB,
-	stale *info,
-) (info, error) {
-	updatedInfo := *stale
-
-	var syncStats struct {
-		NumDownloads  int64
-		TotalDiskSize int64
-	}
-
-	if result := db.WithContext(ctx).
-		Model(&image{}).
-		Select("COUNT(*) AS num_downloads, COALESCE(SUM(size), 0) AS total_disk_size").
-		Where("downloaded = ?", true).
-		Scan(&syncStats); result.Error != nil {
-
-		return info{}, result.Error
-	}
-
-	updatedInfo.LastSync = time.Now()
-	updatedInfo.VersionWhenUpdated = config.Version
-	updatedInfo.NumDownloads = int(syncStats.NumDownloads)
-	updatedInfo.TotalDiskSize = syncStats.TotalDiskSize
-
-	if result := db.WithContext(ctx).Save(&updatedInfo); result.Error != nil {
-		return info{}, result.Statement.Error
-	}
-
-	return updatedInfo, nil
 }
