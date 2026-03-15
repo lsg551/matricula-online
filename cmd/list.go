@@ -61,7 +61,11 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		logger     = loggerFromCtx(ctx)
 	)
 
-	outWriter, exp, err := validateOutputAndFormat(cmd.String(outputFlagKey), cmd.String(formatFlagKey))
+	outWriter, exp, err := validateOutputAndFormat(
+		cmd.String(outputFlagKey),
+		cmd.String(formatFlagKey),
+		cmd.Writer,
+	)
 	if err != nil {
 		return cli.Exit(err, 1)
 	}

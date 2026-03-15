@@ -85,7 +85,11 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		filterEndYear   = cmd.Int("year-end")
 	)
 
-	outWriter, exp, err := validateOutputAndFormat(cmd.String(outputFlagKey), cmd.String(formatFlagKey))
+	outWriter, exp, err := validateOutputAndFormat(
+		cmd.String(outputFlagKey),
+		cmd.String(formatFlagKey),
+		cmd.Writer,
+	)
 	if err != nil {
 		return cli.Exit(err, 1)
 	}
