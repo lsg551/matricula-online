@@ -43,9 +43,15 @@ func WithDateFilter(start, end int) SearchOption {
 // SearchResult is an individual search result yielded by [Scraper.SearchResults].
 // The entity might also only carry an error (check the Error field is non-nil).
 type SearchResult struct {
-	Error  error               // potential error
-	Total  int                 // total number of search results
-	Result *types.SearchResult // actual search result, if no error occurred
+	// Error is non-nil if an error was encountered while scraping or
+	// post -processing the search result. The error may be
+	// [extract.ErrEndOfPagination] to indicate that the end of pagination
+	// was reached.
+	Error error
+	// Total is the number of search results.
+	Total int
+	// Result is the actual search result, if no error occurred.
+	Result *types.SearchResult
 }
 
 // SearchResults scrapes Matricula Online's search results page with optional
@@ -125,13 +131,17 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 				}
 			}
 
+			// BUG: some search pages only have one page == no pagination...
+
 			nextUrlQueryParams, err := extract.SearchPagination(e.DOM)
 			if err != nil {
-				if errors.Is(err, extract.ErrEndOfPagination) {
-					resultCh <- SearchResult{
-						// return as is so upstream caller can report accordingly
-						Error: err,
-					}
+				if errors.Is(err, extract.ErrNoPagination) {
+					// report that the pagination ended instead of treating it as an error;
+					resultCh <- SearchResult{Error: extract.ErrEndOfPagination}
+					s.log.Debug("search results page has no pagination")
+				} else if errors.Is(err, extract.ErrEndOfPagination) {
+					// return as is so upstream caller can report accordingly
+					resultCh <- SearchResult{Error: err}
 					s.log.Info("end of pagination reached")
 				} else {
 					resultCh <- SearchResult{
@@ -142,6 +152,7 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 			}
 			// visit next page
 			nextUrl := searchBaseUrl + nextUrlQueryParams
+			s.log.Debug("fetch next search results page", "url", nextUrl)
 			if err := c.Visit(nextUrl); err != nil && ctx.Err() == nil {
 				resultCh <- SearchResult{
 					Error: fmt.Errorf("vist page %s: %w", nextUrl, err),
@@ -150,6 +161,7 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 		})
 
 		searchUrl := NewSearchUrl(opts...)
+		s.log.Debug("fetch initial search results page", "url", searchUrl)
 		if ctx.Err() == nil {
 			if err := c.Visit(searchUrl); err != nil && ctx.Err() == nil {
 				resultCh <- SearchResult{

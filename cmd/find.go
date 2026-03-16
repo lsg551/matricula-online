@@ -137,7 +137,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 
 			if item.Error != nil {
 				if errors.Is(item.Error, extract.ErrEndOfPagination) {
-					fmt.Fprintf(cmd.ErrWriter, "end of pagination reached\n")
+					// ignore and continue
 				} else if errors.Is(item.Error, &matricula.FailedSearchResultsPageError{}) {
 					fmt.Fprintf(cmd.ErrWriter, "error: fetch search results page %q: %v\n", item.Error.(*matricula.FailedSearchResultsPageError).Url, item.Error)
 				} else {

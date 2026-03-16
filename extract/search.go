@@ -4,6 +4,7 @@ package extract
 // the *search page*, i.e. https://data.matricula-online.eu/en/suchen
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -18,7 +19,10 @@ import (
 var (
 	// ErrEndOfPagination is returned by [SearchPagination] when no further
 	// pagination page could be found.
-	ErrEndOfPagination = fmt.Errorf("end of pagination reached")
+	ErrEndOfPagination = errors.New("end of pagination reached")
+	// ErrNoPagination is returned by [SearchPagination] when the page does not
+	// contain any pagination in the first place.
+	ErrNoPagination = errors.New("no pagination found")
 )
 
 // SearchMetadata extracts metadata about the search results from the given
@@ -128,6 +132,7 @@ func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
 
 // SearchPagination extracts the URL of the next page of search results from
 // the given goquery selection, which should point to whole page.
+// If the page does not contain any pagination, it returns [ErrNoPagination].
 // If no further page could be found, it returns [ErrEndOfPagination].
 // Other errors are returned as well, if the extraction could not be completed.
 //
@@ -138,10 +143,9 @@ func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
 //
 //	"?place=&amp;diocese=&amp;date_range=1500%2C2000&amp;page=2"
 func SearchPagination(s *goquery.Selection) (string, error) {
-
 	active := s.Find("ul.pagination li.page-item.active")
 	if active.Length() == 0 {
-		return "", fmt.Errorf("no active pagination item found: %v", active.Text())
+		return "", ErrNoPagination
 	}
 
 	next := active.Next()
