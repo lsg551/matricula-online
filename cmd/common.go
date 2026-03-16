@@ -37,10 +37,16 @@ func isValidFormat(format string) bool {
 // extension in the [exporters] registry. This key of the exporter is returned.
 // If no match is found, [ErrInvalidExportFormat] is returned. Untyped errors
 // may be returned as well (e.g., no valid file path).
-func inferFormat(output string) (string, error) {
-	ext := filepath.Ext(output)
-	if ext == "" {
-		return "", fmt.Errorf("parse output file extension: %s", output)
+func inferFormat(path string) (string, error) {
+	// NOTE: `.jsonl`, a hidden file with no extension but name == format,
+	// is resolved by [filepath.Ext] to `jsonl` – to prevent this from being
+	// misinterpreted as a valid format, the function checks that the stem of
+	// the file name is not empty as well (i.e., there is actually an extension).
+	base := filepath.Base(path)
+	ext := filepath.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	if ext == "" || stem == "" {
+		return "", fmt.Errorf("parse output file extension: %s", path)
 	}
 	for suffix := range exporters {
 		if strings.EqualFold(ext[1:], suffix) {

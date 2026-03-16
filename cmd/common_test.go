@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"reflect"
@@ -170,6 +171,125 @@ func Test_streamIsTerminal(t *testing.T) {
 			got := streamIsTerminal(tt.stream)
 			if got != tt.want {
 				t.Errorf("streamIsTerminal(%T) = %v, want %v", tt.stream, got, tt.want)
+			}
+		})
+	}
+}
+
+// Test_inferFormat tests the [inferFormat] function.
+func Test_inferFormat(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name      string
+		path      string // user-provided value, usually --output <path>
+		want      string // expected exporter key
+		wantErr   bool
+		wantErrIs error
+	}{
+		// --- positive test cases ---
+		{
+			name: "valid .jsonl extension",
+			path: "output.jsonl",
+			want: "jsonl",
+		},
+		{
+			// assume case-insensitivity
+			name: "valid .jsonl extension case insensitive",
+			path: "output.JSonL",
+			want: "jsonl",
+		},
+		{
+			name: "valid .jsonl extension with absolute path",
+			path: "/my-path/to/output.jsonl",
+			want: "jsonl",
+		},
+		{
+			name: "valid .jsonl extension with relative path",
+			path: "my-rel-path/to/output.jsonl",
+			want: "jsonl",
+		},
+		{
+			name: "valid .jsonl extension with relative path",
+			path: "./my-rel-path/to/output.jsonl",
+			want: "jsonl",
+		},
+		{
+			name: "valid .jsonl extension with relative path",
+			path: "../my-rel-path/to/output.jsonl",
+			want: "jsonl",
+		},
+		{
+			name: "valid .jsonl extension with Windows-style path",
+			path: "C:\\my-path\\to\\output.jsonl",
+			want: "jsonl",
+		},
+		{
+			name: "valid .jsonl extension with Windows-style relative path",
+			path: "my-path\\to\\output.jsonl",
+			want: "jsonl",
+		},
+		{
+			name: "valid .jsonl extension with Windows-style relative path",
+			path: ".\\my-path\\to\\output.jsonl",
+			want: "jsonl",
+		},
+		{
+			name: "valid .jsonl extension with Windows-style network path",
+			path: "\\my-path\\to\\output.jsonl",
+			want: "jsonl",
+		},
+		{
+			name: "valid .jsonl extension with Windows-style path extended-length",
+			path: "\\\\?\\C:\\Very\\Long\\Path\\to\\output.jsonl",
+			want: "jsonl",
+		},
+		// {
+		// 	// TODO: add X, which should also be a valid exporter;
+		// 	name:    "hidden file with no extension but name==format",
+		// 	path:    ".X.jsonl",
+		// 	want:    "",
+		// 	wantErr: true,
+		// },
+		// --- negative test cases ---
+		{
+			name:    "hidden file with no extension but name==format",
+			path:    "test/.jsonl",
+			want:    "",
+			wantErr: true,
+		},
+		{
+			// NOTE:
+			name:    "hidden file with no extension but name==format",
+			path:    ".jsonl",
+			want:    "",
+			wantErr: true,
+		},
+		{
+			name:      "invalid .xlsx extension",
+			path:      "output.xlsx",
+			want:      "",
+			wantErr:   true,
+			wantErrIs: ErrInvalidExportFormat,
+		},
+		{
+			name:    "no extension",
+			path:    "output",
+			want:    "",
+			wantErr: true,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, gotErr := inferFormat(tt.path)
+			if (gotErr != nil) != tt.wantErr {
+				t.Fatalf("inferFormat() error = %v, wantErr %v, err=%v", gotErr != nil, tt.wantErr, gotErr)
+			}
+			if tt.wantErrIs != nil && !errors.Is(gotErr, tt.wantErrIs) {
+				t.Fatalf("inferFormat() error = %v, wantErrIs %v", gotErr, tt.wantErrIs)
+			}
+			if gotErr == nil && got != tt.want {
+				t.Fatalf("inferFormat() got = %v, want %v", got, tt.want)
 			}
 		})
 	}
