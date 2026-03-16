@@ -263,5 +263,7 @@ func printGetStats(stats *imageDownloadStats, finalDirPath string, w io.Writer) 
 	fmt.Fprintf(w, "  Images failed:    %d\n", stats.failed.Load())
 	fmt.Fprintf(w, "  Bytes downloaded: %s\n", ui.HumanBytes(stats.bytes.Load()))
 	fmt.Fprintf(w, "  Time taken:       %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
-	fmt.Fprintf(w, "\nImages have been saved to %s.\n", finalDirPath)
+	if stats.succeeded.Load() > 0 {
+		fmt.Fprintf(w, "\nImages have been saved to %s.\n", finalDirPath)
+	}
 }
