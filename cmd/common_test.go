@@ -3,12 +3,14 @@ package main
 import (
 	"bytes"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"reflect"
 	"strings"
 	"testing"
 
+	"github.com/lsg551/matricula-online/internal/exporter"
 	"github.com/mattn/go-isatty"
 )
 
@@ -290,6 +292,123 @@ func Test_inferFormat(t *testing.T) {
 			}
 			if gotErr == nil && got != tt.want {
 				t.Fatalf("inferFormat() got = %v, want %v", got, tt.want)
+			}
+		})
+	}
+}
+
+// mockCmd is a lightweight mock for the [cli.Command] struct, implementing the
+// [flagState] interface.
+type mockCmd struct {
+	isSet map[string]bool
+}
+
+// newMockCmd creates a new [mockCmd] with the specified flags set to true.
+// [mockCmd.IsSet] will return true for any flag name in flags.
+func newMockCmd(flags ...string) mockCmd {
+	isSet := make(map[string]bool)
+	for _, f := range flags {
+		isSet[f] = true
+	}
+	return mockCmd{isSet: isSet}
+}
+
+// IsSet mocks [cli.Command.IsSet].
+func (m mockCmd) IsSet(name string) bool {
+	return m.isSet[name]
+}
+
+// Test_validateOutputAndFormat tests the [validateOutputAndFormat] function.
+func Test_validateOutputAndFormat(t *testing.T) {
+	t.Parallel()
+
+	stdout := &bytes.Buffer{}
+	outPath := t.TempDir() + "/output.jsonl"
+
+	tests := []struct {
+		name         string
+		out          string
+		format       string
+		cmd          mockCmd
+		wantErr      bool
+		wantExporter exporter.Exporter
+		writerAssert func(t *testing.T, w io.WriteCloser) error
+	}{
+		// NOTE: the behaviour depends on the two flags [formatFlag] and
+		// [outputFlag] and their default values as well as the inter-play
+		// in [validateOutputAndFormat]
+		//
+		// Permutations to test:
+		// 1.  defaults for -o ("-") and -f ([formatFlagDefault])
+		// 2   -o=<PATH> and -f is default (should infer format from path)
+		// 3.  -o is default and -f=<FORMAT>
+		// 4.1 -o=<PATH> and -f=<FORMAT> (matching)
+		// 4.2 -o=<PATH> and -f=<FORMAT> (mismatch)
+		{
+			name:         "output and format defaults",
+			out:          outputFlagDefault,
+			format:       formatFlagDefault,
+			cmd:          newMockCmd(),
+			wantExporter: exporters[formatFlagDefault],
+			writerAssert: func(t *testing.T, w io.WriteCloser) error {
+				t.Helper()
+				// whitebox-knowledge: the function wraps the defaultOut io.Writer
+				// in a nopCloser and only that, so defaultOut==nopCloser
+				nc, ok := w.(nopCloser)
+				if !ok {
+					return fmt.Errorf("expected nopCloser, got %T", w)
+				}
+				if nc.Writer != stdout {
+					return fmt.Errorf("expected nopCloser to wrap defaultOut")
+				}
+				return nil
+			},
+		},
+		{
+			name: "output set to a path, format default",
+			// TODO: use a different extension than the default .jsonl once more
+			// exporters are added to avoid false negatives
+			out:          outPath,
+			format:       "",
+			cmd:          mockCmd{isSet: map[string]bool{}},
+			wantExporter: exporters[formatFlagDefault],
+			writerAssert: func(t *testing.T, w io.WriteCloser) error {
+				t.Helper()
+				f, ok := w.(*os.File)
+				if !ok {
+					return fmt.Errorf("expected *os.File, got %T", w)
+				}
+				if f.Name() != outPath {
+					return fmt.Errorf("unexpected file path: got %q want %q", f.Name(), outPath)
+				}
+				if err := f.Close(); err != nil {
+					return fmt.Errorf("close output file: %w", err)
+				}
+				return nil
+			},
+		},
+		// TODO: add more test cases, but implement more exporters first and
+		// make the registry a parameter of the function
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			gotWriter, gotExporter, gotErr := validateOutputAndFormat(tt.out, tt.format, stdout, tt.cmd)
+			if gotErr != nil {
+				if !tt.wantErr {
+					t.Errorf("validateOutputAndFormat() failed: %v", gotErr)
+				}
+				return
+			}
+			if tt.wantErr {
+				t.Fatal("validateOutputAndFormat() succeeded unexpectedly")
+			}
+			if tt.writerAssert != nil {
+				if err := tt.writerAssert(t, gotWriter); err != nil {
+					t.Fatalf("validateOutputAndFormat() writer assertion failed: %v", err)
+				}
+			}
+			if gotExporter.Suffix() != tt.wantExporter.Suffix() {
+				t.Fatalf("validateOutputAndFormat() exporter suffix = %q, want %q", gotExporter.Suffix(), tt.wantExporter.Suffix())
 			}
 		})
 	}

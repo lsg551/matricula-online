@@ -88,6 +88,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		cmd.String(outputFlagKey),
 		cmd.String(formatFlagKey),
 		cmd.Writer,
+		cmd,
 	)
 	if err != nil {
 		return cli.Exit(err, 1)

@@ -67,6 +67,11 @@ type nopCloser struct{ io.Writer }
 
 func (nopCloser) Close() error { return nil }
 
+// flagState abstracts the [cli.Command.IsSet] method.
+type flagState interface {
+	IsSet(name string) bool
+}
+
 // validateOutputAndFormat handles validation of the [outputFlag] and
 // [formatFlag]. It returns an [io.WriteCloser] to write the output to, an
 // [exporter.Exporter] that specifies the data format of the written data, or
@@ -75,42 +80,55 @@ func (nopCloser) Close() error { return nil }
 // If the user did not specify --output or set it explicitly to "-", output is
 // directed to defaultOut, which in most cases should be [os.Stdout] (this
 // parameter is mostly only provided as a convenience for testing).
-func validateOutputAndFormat(out string, format string, defaultOut io.Writer) (io.WriteCloser, exporter.Exporter, error) {
+func validateOutputAndFormat(out, format string, defaultOut io.Writer, cmd flagState) (io.WriteCloser, exporter.Exporter, error) {
+	if defaultOut == nil {
+		return nil, nil, fmt.Errorf("default output cannot be nil")
+	}
+	if cmd == nil {
+		return nil, nil, fmt.Errorf("flag state cannot be nil")
+	}
+
 	var (
 		outWriter io.WriteCloser
 		exporter  exporter.Exporter
 	)
 
-	// Assumptions:
-	// * --output is entirely optional; default behaviour is to write to STDOUT;
-	// * --format is technically optional (has no default value), but it assumes
-	//   [formatFlagDefault] if not overridden by the user;
+	// Assumptions
+	// ===========
+	//
+	// 1. --output is always set, default is "-"/stdout;
+	// 2. --format is always set, default is "jsonl";
+	// 3. both are guaranteed to be valid and non-empty
+	// 4. if --output is set to a valid file:
+	//   a. if --format is not set, use [inferFormat] to infer it from the path
+	//   b. else check that both match, and raise an error if not
+	//
 
 	// (1) handle export format
-	if out != "" && out != "-" {
+	if out == "-" {
+		format = formatFlagDefault
+	} else {
 		// if --output is set to a file, try to infer the format
 		inferredFormat, err := inferFormat(out)
-		if err != nil && errors.Is(err, ErrInvalidExportFormat) {
-			// means the file extension is not recognised
-			ext := filepath.Ext(out)
-			return nil, nil, fmt.Errorf("inferred export format invalid: %s", ext[1:])
-		}
 		if err != nil {
-			// means some other validation error occurred (e.g., no valid file path)
+			if errors.Is(err, ErrInvalidExportFormat) {
+				// means the file extension is not recognised
+				ext := filepath.Ext(out)
+				return nil, nil, fmt.Errorf("inferred export format invalid: %s", ext[1:])
+			}
+			// means some other validation error occurred
 			return nil, nil, fmt.Errorf("infer export format: %w", err)
 		}
-		// check that if --format is explicitly set, it matches the inferred
-		// format, otherwise raise an error
-		if format != "" && (format != inferredFormat) {
-			return nil, nil, fmt.Errorf("--format=%s and inferred --output (%s) do not match", format, inferredFormat)
-		}
-		// otherwise it's safe to use the inferred format
-		format = inferredFormat
-	} else {
-		// --output is empty or "-", so …
-		if format == "" {
-			// … if --format is not set, use the non-explicit default
-			format = formatFlagDefault
+		if cmd.IsSet(formatFlagKey) && (format != inferredFormat) {
+			// check that if --format is explicitly set, it matches the inferred
+			// format, otherwise raise an error
+			return nil, nil, fmt.Errorf(
+				"--format=%s and inferred --output (%s) do not match",
+				format, inferredFormat,
+			)
+		} else {
+			// otherwise it's safe to use the inferred format
+			format = inferredFormat
 		}
 	}
 
@@ -121,7 +139,7 @@ func validateOutputAndFormat(out string, format string, defaultOut io.Writer) (i
 	exporter = exp
 
 	// (2) handle output destination
-	if out == "" || out == "-" {
+	if out == "-" {
 		outWriter = nopCloser{defaultOut}
 	} else {
 		f, err := os.OpenFile(out, os.O_CREATE|os.O_RDWR, 0o644)
@@ -233,6 +251,10 @@ func printIfCtxErr(err error) bool {
 // =============================================================================
 
 var (
+
+	// TODO: this can be simplified with cmd.IsSet(…); didn't know this existed
+	// when I created this flag
+
 	formatFlagKey = "format"
 	// default export format used by --format
 	formatFlagDefault = "jsonl"
@@ -242,9 +264,11 @@ var (
 	// but [formatFlagDefault] provides a default format when --output is not set
 	// (or set to '-').
 	formatFlag = &cli.StringFlag{
-		Name:    formatFlagKey,
-		Aliases: []string{"f"},
-		Usage:   fmt.Sprintf("specify the output `FORMAT`, available: %v", strings.Join(exporters.Suffixes(), ", ")),
+		Name:             formatFlagKey,
+		Aliases:          []string{"f"},
+		Usage:            fmt.Sprintf("specify the output `FORMAT`, available: %v", strings.Join(exporters.Suffixes(), ", ")),
+		Value:            formatFlagDefault,
+		ValidateDefaults: true,
 		Validator: func(s string) error {
 			if s == "" {
 				return cli.Exit(fmt.Errorf("no exporter format specified: %v", s), 1)
@@ -254,23 +278,37 @@ var (
 			}
 			return nil
 		},
-		// NOTE: do NOT set a default value here, set it later … makes validation easier
-		// Value:   formatFlagDefault,
-		Required:    false,
-		DefaultText: formatFlagDefault,
 	}
 
-	outputFlagKey = "output"
+	outputFlagDefault = "-"
+	outputFlagKey     = "output"
 	// --output is a convenience flag; by default, the output is written to
 	// STDOUT, and the user can redirect wherever they want. If output is set,
 	// the format should be inferred (and an error raised in case of mismatch),
 	// and written to the specified file instead. If the value is "–", this
 	// flag may just be ignored and the output written to STDOUT as usual.
 	outputFlag = &cli.StringFlag{
-		Name:      outputFlagKey,
-		Aliases:   []string{"o"},
-		Usage:     "write to `FILE` instead of STDOUT; --format is automatically inferred",
-		TakesFile: true,
+		Name:             outputFlagKey,
+		Aliases:          []string{"o"},
+		Usage:            "write to a `FILE` or stdout if \"-\"; --format is automatically inferred",
+		Value:            outputFlagDefault,
+		ValidateDefaults: true,
+		TakesFile:        true,
+		Validator: func(s string) error {
+			if s == "" {
+				return cli.Exit(fmt.Errorf("output file cannot be empty"), 1)
+			}
+			if s != "-" {
+				if _, err := os.Stat(s); err != nil {
+					if errors.Is(err, os.ErrNotExist) {
+						// file does not exist, which is fine (it will be created)
+						return nil
+					}
+					return cli.Exit(fmt.Errorf("invalid output file: %w", err), 1)
+				}
+			}
+			return nil
+		},
 	}
 
 	parallelFlagKey = "parallel"
