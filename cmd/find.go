@@ -2,11 +2,9 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/lsg551/matricula-online"
-	"github.com/lsg551/matricula-online/extract"
 	v "github.com/lsg551/matricula-online/internal/validators"
 
 	"github.com/urfave/cli/v3"
@@ -39,6 +37,11 @@ filters may not be accurate or result in undefined behaviour.`,
 	Flags: []cli.Flag{
 		formatFlag,
 		outputFlag,
+		// TODO: implement the --parallel flag for this command.
+		// Prerequisite: the scraper needs to support this, because it returns
+		// a channel of results... Ideally, implement this in the scraper's http
+		// client
+		// parallelFlag,
 		&cli.BoolFlag{
 			Name:   "diocese-ids",
 			Usage:  "show available diocese IDs for filtering and exit",
@@ -119,6 +122,8 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		"date_filter_active", filterStartYear != 0 || filterEndYear != 0,
 	)
 
+	var hasSearchResults bool
+
 	for {
 		if resultCh == nil {
 			break
@@ -134,22 +139,21 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 				resultCh = nil
 				continue
 			}
-
 			if item.Error != nil {
-				if errors.Is(item.Error, extract.ErrEndOfPagination) {
-					// ignore and continue
-				} else if errors.Is(item.Error, &matricula.FailedSearchResultsPageError{}) {
-					fmt.Fprintf(cmd.ErrWriter, "error: fetch search results page %q: %v\n", item.Error.(*matricula.FailedSearchResultsPageError).Url, item.Error)
-				} else {
-					fmt.Fprintf(cmd.ErrWriter, "error: %v\n", item.Error)
-				}
+				fmt.Fprintf(cmd.ErrWriter, "error: %v\n", item.Error)
 				continue
 			}
-
+			hasSearchResults = true
 			if err := exp.Export(outWriter, *item.Result); err != nil {
 				return cli.Exit(fmt.Errorf("export result %q: %w", item.Result.URL, err), 1)
 			}
 		}
 	}
+
+	if !hasSearchResults {
+		fmt.Fprintln(cmd.ErrWriter, "no search results found")
+		// exit gracefully, this is not an error
+	}
+
 	return nil
 }

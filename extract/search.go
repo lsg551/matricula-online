@@ -17,12 +17,13 @@ import (
 )
 
 var (
-	// ErrEndOfPagination is returned by [SearchPagination] when no further
-	// pagination page could be found.
+	// ErrEndOfPagination is returned when no further pagination
+	// page could be found.
 	ErrEndOfPagination = errors.New("end of pagination reached")
-	// ErrNoPagination is returned by [SearchPagination] when the page does not
-	// contain any pagination in the first place.
-	ErrNoPagination = errors.New("no pagination found")
+	// ErrNoPagination is returnedwhen the page does not contain
+	// any pagination in the first place.
+	ErrNoPagination    = errors.New("no pagination found")
+	ErrNoSearchResults = errors.New("no search results found")
 )
 
 // SearchMetadata extracts metadata about the search results from the given
@@ -107,8 +108,22 @@ func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchResult, e
 // selection, which should point to the main content of the search results page.
 // Each search result page must be parsed separately, as the results are
 // paginated.
+//
+// If no search results could be found, it returns [ErrNoSearchResults]. (Note
+// that this could also indicate some other issue with the loading of the page.)
+// Other errors for parsing etc. may be returned as well.
 func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
-	table := s.Find("div.results a")
+	h3 := s.Find("div.search h3")
+	resultsElement := s.Find("div.search dev.results")
+	if h3.Length() > 0 && resultsElement.Length() == 0 {
+		// If no results were found, it returns a localized message like "Search
+		// not successful"; because it's not guaranteed to be in English, we
+		// just check if there's an <h3> element AND the results div is not
+		// present...
+		return nil, ErrNoSearchResults
+	}
+
+	table := resultsElement.Find("a")
 	if table.Length() == 0 {
 		return nil, fmt.Errorf("no search results found in selection %q", s.Text())
 	}

@@ -2,11 +2,9 @@ package backup
 
 import (
 	"context"
-	"errors"
 	"fmt"
 
 	"github.com/lsg551/matricula-online"
-	"github.com/lsg551/matricula-online/extract"
 	"golang.org/x/sync/errgroup"
 	"gorm.io/gorm"
 	"gorm.io/gorm/logger"
@@ -67,7 +65,10 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 		defer close(eventCh)
 
 		resultCh := s.SearchResults(ctx)
-		var total int
+		var (
+			total            int
+			hasSearchResults bool
+		)
 
 		for {
 			if resultCh == nil {
@@ -85,14 +86,13 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 				}
 
 				if item.Error != nil {
-					if errors.Is(item.Error, extract.ErrEndOfPagination) {
-						return
-					}
 					eventCh <- CacheUpdateEventError{
 						Error: fmt.Errorf("fetch search results: %w", item.Error),
 					}
 					continue
 				}
+
+				hasSearchResults = true
 
 				if total == 0 {
 					total = item.Total
@@ -121,6 +121,9 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 			}
 		}
 
+		if !hasSearchResults {
+			// TODO: handle this?
+		}
 	}()
 
 	return eventCh, nil

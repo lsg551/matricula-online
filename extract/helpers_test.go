@@ -18,8 +18,9 @@ const (
 	churchRegisterHTML = "church-register.html" // web view of a church register
 
 	// --- search ---
-	searchHTML      = "search.html"       // loaded search results (first page)
-	emptySearchHTML = "search-empty.html" // empty search page
+	searchHTML          = "search.html"            // loaded search results (first page)
+	emptySearchHTML     = "search-empty.html"      // empty search page / uninitialized search page
+	noResultsSearchHTML = "search-no-results.html" // search page with no results
 )
 
 // loadTestHTML is a fixture that loads the HTML as a [goquery.Selection] for

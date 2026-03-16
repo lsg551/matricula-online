@@ -1,6 +1,7 @@
 package extract
 
 import (
+	"errors"
 	"reflect"
 	"testing"
 
@@ -48,38 +49,51 @@ func TestSearchMetadata(t *testing.T) {
 // TestSearchResults tests the [SearchResults] function.
 func TestSearchResults(t *testing.T) {
 	t.Parallel()
-	// pos should pass, neg should fail
-	// NOTE: this does not actually test the correctness of the results
-
 	tests := []struct {
-		name        string
-		expectError bool
-		count       int
+		name           string
+		html           string
+		wantNumResults int
+		wantErr        bool
+		wantErrIs      error
 	}{
 		{
-			name:        searchHTML,
-			expectError: false,
-			count:       100,
+			name:           "full search results page",
+			html:           searchHTML,
+			wantNumResults: 100,
 		},
 		{
-			name:        emptySearchHTML,
-			expectError: true,
-			count:       0,
+			name:           "empty search page",
+			html:           emptySearchHTML,
+			wantNumResults: 0,
+			wantErr:        true,
+			// NOTE: this is usually checked beforehand / this function should
+			// not even be called not even called for non-initialized search
+			// pages, so just check for *any* error
+			// wantErrIs: ,
+		},
+		{
+			name:           "unsuccessful search with no results",
+			html:           noResultsSearchHTML,
+			wantNumResults: 0,
+			wantErr:        true,
+			wantErrIs:      ErrNoSearchResults,
 		},
 	}
-
-	for _, test := range tests {
-		html := loadTestHTML(t, test.name)
-		results, err := SearchResults(html)
-		if test.expectError && err == nil {
-			t.Errorf("file %q: expected an error, got none", test.name)
-		}
-		if !test.expectError && err != nil {
-			t.Errorf("file %q: unexpected errors: %v", test.name, err)
-		}
-		if len(results) != test.count {
-			t.Errorf("file %q: expected %d results, got %d", test.name, test.count, len(results))
-		}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			html := loadTestHTML(t, tt.html)
+			results, err := SearchResults(html)
+			if tt.wantErr && err == nil {
+				t.Errorf("SearchResults() succeeded unexpectedly")
+			}
+			if tt.wantErrIs != nil && !errors.Is(err, tt.wantErrIs) {
+				t.Errorf("SearchResults() error = %v, want %v", err, tt.wantErrIs)
+			}
+			if err == nil && len(results) != tt.wantNumResults {
+				t.Errorf("SearchResults() returned %d results, want %d", len(results), tt.wantNumResults)
+			}
+		})
 	}
 }
 

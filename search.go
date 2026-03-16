@@ -13,14 +13,6 @@ import (
 // searchBaseUrl is the base URL for search queries. It does not yield any results.
 const searchBaseUrl = "https://data.matricula-online.eu/de/suchen/"
 
-// an entire page failed containing multiple lost [types.SearchResult]s
-type FailedSearchResultsPageError struct {
-	Url string
-	err error
-}
-
-func (e *FailedSearchResultsPageError) Error() string { return e.err.Error() }
-
 type SearchOption func(*types.SearchOptions)
 
 func WithPlace(p string) SearchOption {
@@ -44,9 +36,7 @@ func WithDateFilter(start, end int) SearchOption {
 // The entity might also only carry an error (check the Error field is non-nil).
 type SearchResult struct {
 	// Error is non-nil if an error was encountered while scraping or
-	// post -processing the search result. The error may be
-	// [extract.ErrEndOfPagination] to indicate that the end of pagination
-	// was reached.
+	// post-processing the search result.
 	Error error
 	// Total is the number of search results.
 	Total int
@@ -54,19 +44,18 @@ type SearchResult struct {
 	Result *types.SearchResult
 }
 
-// SearchResults scrapes Matricula Online's search results page with optional
-// search criteria (see [types.SearchOptions]). If no search criteria are
-// provided, the search results will include all known results, which is
-// identical to listing all parishes/locations hosted on Matricula Online.
+// SearchResults scrapes Matricula Online's [search results page].
 //
-// A channel of [SearchResult] is returned, which will yield individual search
-// results one by one, except an error is encountered during scraping or post-
-// processing, in which case the Error field of [SearchResult] will be non-nil.
+// If no search criteria [SearchOption] are configured, the search may yield all
+// parishes/locations hosted on Matricula Online.
+// A channel of [SearchResult]s is returned, which will yield individual search
+// results one by one or carry errors. If the search does not yield any search
+// results, the channel is closed without sending any non-error value.
 //
-// If an entire search results page (e.g., [FailedSearchResultsPageError]),
-// multiple search results will be lost. The total number of results is included
-// in [SearchResult] and the individual index of each result can be obtained from
-// the Index field of [types.SearchResult].
+// The total number of results is included in [SearchResult] and the individual
+// index of each result can be obtained from the Index field of [types.SearchResult].
+//
+// [search results page]: https://data.matricula-online.eu/de/suchen/
 func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-chan SearchResult {
 	// TODO: remove colly, use go-retryable by default, use an errgroup instead
 
@@ -89,14 +78,8 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 			}
 		})
 		c.OnError(func(r *colly.Response, err error) {
-			// http errors: because entire pages of results are scraped
-			// multiple results might fail
-			// TODO: how to handle this better?
 			resultCh <- SearchResult{
-				Error: &FailedSearchResultsPageError{
-					Url: r.Request.URL.String(),
-					err: err,
-				},
+				Error: fmt.Errorf("fetch page %s: %w", r.Request.URL.String(), err),
 			}
 		})
 		c.OnHTML("html", func(e *colly.HTMLElement) {
@@ -104,7 +87,21 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 				// exit early if the context was canceled before parsing this page
 				return
 			}
+			results, err := extract.SearchResults(e.DOM)
+			if err != nil {
+				if errors.Is(err, extract.ErrNoSearchResults) {
+					// no search results -> function returns -> channel closes
+					s.log.Info(err.Error())
+				} else {
+					resultCh <- SearchResult{
+						Error: fmt.Errorf("extract search results: %w", err),
+					}
+				}
+				return
+			}
 			if total == 0 {
+				// NOTE: if there are no search results, this will fail, so wait if
+				// extract.SearchResults above fails...
 				if yield, err := extract.SearchMetadata(e.DOM); err != nil {
 					s.log.Error("extract search yield", "error", err)
 				} else {
@@ -112,37 +109,21 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 				}
 			}
 
-			results, err := extract.SearchResults(e.DOM)
-			if err != nil {
-				if ctx.Err() == nil {
-					resultCh <- SearchResult{
-						Error: fmt.Errorf("extract search results: %w", err),
-					}
-				}
-				return
-			}
 			// send each result/row as a single [SearchResult]
 			for _, r := range results {
-				if ctx.Err() == nil {
-					resultCh <- SearchResult{
-						Total:  total,
-						Result: r,
-					}
+				resultCh <- SearchResult{
+					Total:  total,
+					Result: r,
 				}
 			}
-
-			// BUG: some search pages only have one page == no pagination...
 
 			nextUrlQueryParams, err := extract.SearchPagination(e.DOM)
 			if err != nil {
-				if errors.Is(err, extract.ErrNoPagination) {
-					// report that the pagination ended instead of treating it as an error;
-					resultCh <- SearchResult{Error: extract.ErrEndOfPagination}
-					s.log.Debug("search results page has no pagination")
-				} else if errors.Is(err, extract.ErrEndOfPagination) {
-					// return as is so upstream caller can report accordingly
-					resultCh <- SearchResult{Error: err}
-					s.log.Info("end of pagination reached")
+				if errors.Is(err, extract.ErrEndOfPagination) ||
+					errors.Is(err, extract.ErrNoPagination) {
+					// no more next page -> function returns -> channel closes
+					// do not treat this as an error
+					s.log.Info(err.Error())
 				} else {
 					resultCh <- SearchResult{
 						Error: fmt.Errorf("extract pagination: %w", err),

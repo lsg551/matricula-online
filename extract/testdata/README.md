@@ -68,4 +68,9 @@ accordingly.
         <td>Empty search page where no page was yet performed.</td>
         <td><a href="https://data.matricula-online.eu/en/suchen/">"Search for Places" (empty)</a></td>
     </tr>
+    <tr>
+        <td><a href="./search-no-results.html"><code>search-no-results.html</code></a></td>
+        <td>Search results page without any unsuccessful / no search results</td>
+        <td><a href="https://data.matricula-online.eu/en/suchen/?place=abcdefg&diocese=&date_range=1500%2C2000">"Search for Places" (random search criteria)</a></td>
+    </tr>
 </table>
