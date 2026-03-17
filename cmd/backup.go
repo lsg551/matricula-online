@@ -12,7 +12,6 @@ import (
 	"github.com/lsg551/matricula-online/internal/backup"
 	"github.com/lsg551/matricula-online/internal/ui"
 	"github.com/lsg551/matricula-online/internal/ui/backupui"
-	"github.com/mattn/go-isatty"
 	"github.com/urfave/cli/v3"
 )
 
@@ -136,7 +135,7 @@ func showBackupInfo(ctx context.Context, cmd *cli.Command) error {
 		), 1)
 	}
 
-	w := os.Stderr
+	w := cmd.Writer
 
 	dbPath, _ := b.DatabasePath() // initialized, no error expected
 	info, _ := b.Info()           // initialized, no error expected
@@ -196,24 +195,22 @@ func initBackup(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(fmt.Errorf("Backup already initialized."), 1)
 	}
 
-	w := os.Stderr
-
 	if err := b.Init(ctx, backup.InitializationOptions{
 		DataStoreRoot: cmd.StringArg("storage"),
 	}); err != nil {
 		return cli.Exit(fmt.Errorf("initialize backup: %w", err), 1)
 	}
 
-	fmt.Fprintln(w, "Backup initialized successfully.")
+	fmt.Fprintln(cmd.Writer, "Backup initialized successfully.")
 	return nil
 }
 
-func renderOptions(ctx context.Context) backupui.RenderOptions {
+func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions {
 	return backupui.RenderOptions{
 		Logger:      loggerFromCtx(ctx),
-		Writer:      os.Stderr,
+		Writer:      cmd.ErrWriter,
 		UseColor:    useColorStderr(ctx),
-		Interactive: !isatty.IsTerminal(os.Stderr.Fd()),
+		Interactive: !streamIsTerminal(cmd.ErrWriter),
 	}
 }
 
@@ -245,7 +242,7 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 		), 1)
 	}
 
-	w := os.Stderr
+	w := cmd.ErrWriter
 
 	info, err := b.Info()
 	if err != nil {
@@ -266,7 +263,7 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(fmt.Errorf("update backup cache: %w", err), 1)
 	}
 
-	if err := backupui.RenderCacheUpdate(ctx, cancel, statusCh, renderOptions(ctx), backupui.RenderCacheUpdateOptions{
+	if err := backupui.RenderCacheUpdate(ctx, cancel, statusCh, renderOptions(ctx, cmd), backupui.RenderCacheUpdateOptions{
 		HideAlreadyCached: cmd.Bool("hide-rediscovered"),
 	}); err != nil {
 		if printIfCtxErr(err) {
@@ -297,7 +294,7 @@ func syncBackup(ctx context.Context, cmd *cli.Command) error {
 		), 1)
 	}
 
-	w := os.Stderr
+	w := cmd.ErrWriter
 
 	info, err := b.Info()
 	if err != nil {
@@ -350,7 +347,7 @@ func syncBackup(ctx context.Context, cmd *cli.Command) error {
 	)
 	fmt.Fprintln(w)
 
-	if err := backupui.RenderSync(ctx, cancel, eventCh, target, renderOptions(ctx)); err != nil {
+	if err := backupui.RenderSync(ctx, cancel, eventCh, target, renderOptions(ctx, cmd)); err != nil {
 		if printIfCtxErr(err) {
 			return dbCleanup(w, b, backup.UpdateStatsOptions{LastSync: time.Now()})
 		} else {

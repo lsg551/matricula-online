@@ -61,7 +61,12 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		logger     = loggerFromCtx(ctx)
 	)
 
-	outWriter, exp, err := validateOutputAndFormat(cmd.String(outputFlagKey), cmd.String(formatFlagKey))
+	outWriter, exp, err := validateOutputAndFormat(
+		cmd.String(outputFlagKey),
+		cmd.String(formatFlagKey),
+		cmd.Writer,
+		cmd,
+	)
 	if err != nil {
 		return cli.Exit(err, 1)
 	}
@@ -74,9 +79,15 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	)
 
 	if len(input) == 0 {
-		stdin, err := readStdin()
+		if streamIsTerminal(cmd.Reader) {
+			return cli.Exit("no input urls provided via arguments or stdin", 1)
+		}
+		stdin, err := readStdin(cmd.Reader)
 		if err != nil {
 			return cli.Exit(err, 1)
+		}
+		if len(stdin) == 0 {
+			return cli.Exit("no input urls provided via arguments or stdin", 1)
 		}
 		input = stdin
 	}
@@ -124,7 +135,7 @@ func listChurchRegisters(
 ) error {
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(int(concurrentReqs))
-	s := matricula.NewScraper(&matricula.ScraperOptions{})
+	s := matricula.NewScraper(matricula.WithLogger(logger))
 	logger.Debug("created errgroup", "concurrency", concurrentReqs)
 
 	for _, u := range urls {

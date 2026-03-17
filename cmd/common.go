@@ -12,6 +12,7 @@ import (
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/exporter"
+	"github.com/mattn/go-isatty"
 	"github.com/urfave/cli/v3"
 )
 
@@ -36,10 +37,16 @@ func isValidFormat(format string) bool {
 // extension in the [exporters] registry. This key of the exporter is returned.
 // If no match is found, [ErrInvalidExportFormat] is returned. Untyped errors
 // may be returned as well (e.g., no valid file path).
-func inferFormat(output string) (string, error) {
-	ext := filepath.Ext(output)
-	if ext == "" {
-		return "", fmt.Errorf("parse output file extension: %s", output)
+func inferFormat(path string) (string, error) {
+	// NOTE: `.jsonl`, a hidden file with no extension but name == format,
+	// is resolved by [filepath.Ext] to `jsonl` – to prevent this from being
+	// misinterpreted as a valid format, the function checks that the stem of
+	// the file name is not empty as well (i.e., there is actually an extension).
+	base := filepath.Base(path)
+	ext := filepath.Ext(base)
+	stem := strings.TrimSuffix(base, ext)
+	if ext == "" || stem == "" {
+		return "", fmt.Errorf("parse output file extension: %s", path)
 	}
 	for suffix := range exporters {
 		if strings.EqualFold(ext[1:], suffix) {
@@ -60,46 +67,68 @@ type nopCloser struct{ io.Writer }
 
 func (nopCloser) Close() error { return nil }
 
+// flagState abstracts the [cli.Command.IsSet] method.
+type flagState interface {
+	IsSet(name string) bool
+}
+
 // validateOutputAndFormat handles validation of the [outputFlag] and
 // [formatFlag]. It returns an [io.WriteCloser] to write the output to, an
 // [exporter.Exporter] that specifies the data format of the written data, or
 // an error if any validation fails.
-func validateOutputAndFormat(out string, format string) (io.WriteCloser, exporter.Exporter, error) {
+//
+// If the user did not specify --output or set it explicitly to "-", output is
+// directed to defaultOut, which in most cases should be [os.Stdout] (this
+// parameter is mostly only provided as a convenience for testing).
+func validateOutputAndFormat(out, format string, defaultOut io.Writer, cmd flagState) (io.WriteCloser, exporter.Exporter, error) {
+	if defaultOut == nil {
+		return nil, nil, fmt.Errorf("default output cannot be nil")
+	}
+	if cmd == nil {
+		return nil, nil, fmt.Errorf("flag state cannot be nil")
+	}
+
 	var (
 		outWriter io.WriteCloser
 		exporter  exporter.Exporter
 	)
 
-	// Assumptions:
-	// * --output is entirely optional; default behaviour is to write to STDOUT;
-	// * --format is technically optional (has no default value), but it assumes
-	//   [formatFlagDefault] if not overridden by the user;
+	// Assumptions
+	// ===========
+	//
+	// 1. --output is always set, default is "-"/stdout;
+	// 2. --format is always set, default is "jsonl";
+	// 3. both are guaranteed to be valid and non-empty
+	// 4. if --output is set to a valid file:
+	//   a. if --format is not set, use [inferFormat] to infer it from the path
+	//   b. else check that both match, and raise an error if not
+	//
 
 	// (1) handle export format
-	if out != "" && out != "-" {
+	if out == "-" {
+		format = formatFlagDefault
+	} else {
 		// if --output is set to a file, try to infer the format
 		inferredFormat, err := inferFormat(out)
-		if err != nil && errors.Is(err, ErrInvalidExportFormat) {
-			// means the file extension is not recognised
-			ext := filepath.Ext(out)
-			return nil, nil, fmt.Errorf("inferred export format invalid: %s", ext[1:])
-		}
 		if err != nil {
-			// means some other validation error occurred (e.g., no valid file path)
+			if errors.Is(err, ErrInvalidExportFormat) {
+				// means the file extension is not recognised
+				ext := filepath.Ext(out)
+				return nil, nil, fmt.Errorf("inferred export format invalid: %s", ext[1:])
+			}
+			// means some other validation error occurred
 			return nil, nil, fmt.Errorf("infer export format: %w", err)
 		}
-		// check that if --format is explicitly set, it matches the inferred
-		// format, otherwise raise an error
-		if format != "" && (format != inferredFormat) {
-			return nil, nil, fmt.Errorf("--format=%s and inferred --output (%s) do not match", format, inferredFormat)
-		}
-		// otherwise it's safe to use the inferred format
-		format = inferredFormat
-	} else {
-		// --output is empty or "-", so …
-		if format == "" {
-			// … if --format is not set, use the non-explicit default
-			format = formatFlagDefault
+		if cmd.IsSet(formatFlagKey) && (format != inferredFormat) {
+			// check that if --format is explicitly set, it matches the inferred
+			// format, otherwise raise an error
+			return nil, nil, fmt.Errorf(
+				"--format=%s and inferred --output (%s) do not match",
+				format, inferredFormat,
+			)
+		} else {
+			// otherwise it's safe to use the inferred format
+			format = inferredFormat
 		}
 	}
 
@@ -110,8 +139,8 @@ func validateOutputAndFormat(out string, format string) (io.WriteCloser, exporte
 	exporter = exp
 
 	// (2) handle output destination
-	if out == "" || out == "-" {
-		outWriter = nopCloser{os.Stdout}
+	if out == "-" {
+		outWriter = nopCloser{defaultOut}
 	} else {
 		f, err := os.OpenFile(out, os.O_CREATE|os.O_RDWR, 0o644)
 		if err != nil {
@@ -138,28 +167,58 @@ func validateUrl(url string, t matricula.UrlResource) (matricula.URL, error) {
 	return u, nil
 }
 
-// readStdin reads lines from STDIN until EOF and returns them as a slice of
-// strings. If any error occurs during reading, it is returned. An error is
-// also returned if no input is provided.
-func readStdin() ([]string, error) {
-	var input []string
-	reader := bufio.NewReader(os.Stdin)
-	for {
-		line, err := reader.ReadString('\n')
-		if trimmed := strings.TrimSpace(line); len(trimmed) > 0 {
-			input = append(input, trimmed)
-		}
-		if err != nil {
-			if err == io.EOF {
-				break
-			}
-			return nil, fmt.Errorf("read stdin: %w", err)
+// fdStream is implemented by streams that expose a file descriptor.
+// [os.File] satisfies this interface, which allows terminal detection for both
+// readers and writers.
+//
+// This is used in practice to tell whether a [io.Reader] or [io.Writer] is a
+// wrapped [os.Stdout]/[os.Stdin]. Many functions accept [io.Reader]/[io.Writer]
+// instead of [os.File] for testing purposes and abstraction, but later need to
+// access a file descriptor (if any).
+type fdStream interface {
+	Fd() uintptr
+}
+
+// streamIsTerminal checks if a stream such as [io.Writer] or [io.Reader] is a
+// tty by looking for an [os.File]-compatible file descriptor. If the entity
+// can not be asserted as an [os.File] or does not have a file descriptor,
+// the function returns false.
+func streamIsTerminal(s any) bool {
+	if f, ok := s.(fdStream); ok {
+		return isatty.IsTerminal(f.Fd())
+	}
+	return false
+}
+
+// readInput reads lines from the [io.Reader] until EOF and returns non-empty,
+// trimmed lines.
+func readInput(r io.Reader) ([]string, error) {
+	s := bufio.NewScanner(r)
+	// increase scanner token limit so unusually long lines are handled
+	// better (e.g., JSON Lines input)
+	s.Buffer(make([]byte, 0, 64*1024), 1024*1024)
+	var lines []string
+	for s.Scan() {
+		if trimmed := strings.TrimSpace(s.Text()); trimmed != "" {
+			lines = append(lines, trimmed)
 		}
 	}
-	if len(input) == 0 {
-		return nil, fmt.Errorf("nothing to read from stdin")
+	if err := s.Err(); err != nil {
+		return nil, fmt.Errorf("read: %w", err)
 	}
-	return input, nil
+	return lines, nil
+}
+
+// readStdin reads non-empty, trimmed lines from stdin-like input.
+//
+// Example:
+//
+//	urls, err := readStdin(os.Stdin)
+//
+// Note that this function should not be used when the reader/stream
+// is an interactive terminal, which should be checked beforehand.
+func readStdin(r io.Reader) ([]string, error) {
+	return readInput(r)
 }
 
 // printIfCtxErr prints a suitable message to stderr for the type of ctx.Err()
@@ -192,6 +251,10 @@ func printIfCtxErr(err error) bool {
 // =============================================================================
 
 var (
+
+	// TODO: this can be simplified with cmd.IsSet(…); didn't know this existed
+	// when I created this flag
+
 	formatFlagKey = "format"
 	// default export format used by --format
 	formatFlagDefault = "jsonl"
@@ -201,9 +264,11 @@ var (
 	// but [formatFlagDefault] provides a default format when --output is not set
 	// (or set to '-').
 	formatFlag = &cli.StringFlag{
-		Name:    formatFlagKey,
-		Aliases: []string{"f"},
-		Usage:   fmt.Sprintf("specify the output `FORMAT`, available: %v", strings.Join(exporters.Suffixes(), ", ")),
+		Name:             formatFlagKey,
+		Aliases:          []string{"f"},
+		Usage:            fmt.Sprintf("specify the output `FORMAT`, available: %v", strings.Join(exporters.Suffixes(), ", ")),
+		Value:            formatFlagDefault,
+		ValidateDefaults: true,
 		Validator: func(s string) error {
 			if s == "" {
 				return cli.Exit(fmt.Errorf("no exporter format specified: %v", s), 1)
@@ -213,23 +278,37 @@ var (
 			}
 			return nil
 		},
-		// NOTE: do NOT set a default value here, set it later … makes validation easier
-		// Value:   formatFlagDefault,
-		Required:    false,
-		DefaultText: formatFlagDefault,
 	}
 
-	outputFlagKey = "output"
+	outputFlagDefault = "-"
+	outputFlagKey     = "output"
 	// --output is a convenience flag; by default, the output is written to
 	// STDOUT, and the user can redirect wherever they want. If output is set,
 	// the format should be inferred (and an error raised in case of mismatch),
 	// and written to the specified file instead. If the value is "–", this
 	// flag may just be ignored and the output written to STDOUT as usual.
 	outputFlag = &cli.StringFlag{
-		Name:      outputFlagKey,
-		Aliases:   []string{"o"},
-		Usage:     "write to `FILE` instead of STDOUT; --format is automatically inferred",
-		TakesFile: true,
+		Name:             outputFlagKey,
+		Aliases:          []string{"o"},
+		Usage:            "write to a `FILE` or stdout if \"-\"; --format is automatically inferred",
+		Value:            outputFlagDefault,
+		ValidateDefaults: true,
+		TakesFile:        true,
+		Validator: func(s string) error {
+			if s == "" {
+				return cli.Exit(fmt.Errorf("output file cannot be empty"), 1)
+			}
+			if s != "-" {
+				if _, err := os.Stat(s); err != nil {
+					if errors.Is(err, os.ErrNotExist) {
+						// file does not exist, which is fine (it will be created)
+						return nil
+					}
+					return cli.Exit(fmt.Errorf("invalid output file: %w", err), 1)
+				}
+			}
+			return nil
+		},
 	}
 
 	parallelFlagKey = "parallel"

@@ -17,7 +17,7 @@ type JSONLines struct{}
 
 func (e JSONLines) Name() string   { return "JSON Lines" }
 func (e JSONLines) Suffix() string { return "jsonl" }
-func (e JSONLines) TagKey() string { return "json" }
+func (e JSONLines) TagKey() string { return "jsonl" }
 
 func (e JSONLines) Export(w io.Writer, data any) error {
 	enc := json.NewEncoder(w)

@@ -4,6 +4,7 @@ package extract
 // the *search page*, i.e. https://data.matricula-online.eu/en/suchen
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"strconv"
@@ -16,9 +17,13 @@ import (
 )
 
 var (
-	// ErrEndOfPagination is returned by [SearchPagination] when no further
-	// pagination page could be found.
-	ErrEndOfPagination = fmt.Errorf("end of pagination reached")
+	// ErrEndOfPagination is returned when no further pagination
+	// page could be found.
+	ErrEndOfPagination = errors.New("end of pagination reached")
+	// ErrNoPagination is returnedwhen the page does not contain
+	// any pagination in the first place.
+	ErrNoPagination    = errors.New("no pagination found")
+	ErrNoSearchResults = errors.New("no search results found")
 )
 
 // SearchMetadata extracts metadata about the search results from the given
@@ -103,8 +108,22 @@ func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchResult, e
 // selection, which should point to the main content of the search results page.
 // Each search result page must be parsed separately, as the results are
 // paginated.
+//
+// If no search results could be found, it returns [ErrNoSearchResults]. (Note
+// that this could also indicate some other issue with the loading of the page.)
+// Other errors for parsing etc. may be returned as well.
 func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
-	table := s.Find("div.results a")
+	h3 := s.Find("div.search h3")
+	resultsElement := s.Find("div.search dev.results")
+	if h3.Length() > 0 && resultsElement.Length() == 0 {
+		// If no results were found, it returns a localized message like "Search
+		// not successful"; because it's not guaranteed to be in English, we
+		// just check if there's an <h3> element AND the results div is not
+		// present...
+		return nil, ErrNoSearchResults
+	}
+
+	table := resultsElement.Find("a")
 	if table.Length() == 0 {
 		return nil, fmt.Errorf("no search results found in selection %q", s.Text())
 	}
@@ -128,6 +147,7 @@ func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
 
 // SearchPagination extracts the URL of the next page of search results from
 // the given goquery selection, which should point to whole page.
+// If the page does not contain any pagination, it returns [ErrNoPagination].
 // If no further page could be found, it returns [ErrEndOfPagination].
 // Other errors are returned as well, if the extraction could not be completed.
 //
@@ -138,10 +158,9 @@ func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
 //
 //	"?place=&amp;diocese=&amp;date_range=1500%2C2000&amp;page=2"
 func SearchPagination(s *goquery.Selection) (string, error) {
-
 	active := s.Find("ul.pagination li.page-item.active")
 	if active.Length() == 0 {
-		return "", fmt.Errorf("no active pagination item found: %v", active.Text())
+		return "", ErrNoPagination
 	}
 
 	next := active.Next()

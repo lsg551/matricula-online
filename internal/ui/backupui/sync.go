@@ -44,7 +44,7 @@ func RenderSync(
 	if eventStream == nil {
 		return nil
 	}
-	if !o.Interactive {
+	if o.Interactive {
 		// TODO: implement
 		return fmt.Errorf("static rendering: not implemented")
 	}
