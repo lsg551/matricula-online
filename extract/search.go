@@ -125,7 +125,7 @@ func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
 
 	table := resultsElement.Find("a")
 	if table.Length() == 0 {
-		return nil, fmt.Errorf("no search results found in selection %q", s.Text())
+		return nil, fmt.Errorf("no search results found in selection")
 	}
 
 	var rows []*goquery.Selection
