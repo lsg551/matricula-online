@@ -114,8 +114,9 @@ func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchResult, e
 // Other errors for parsing etc. may be returned as well.
 func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
 	h3 := s.Find("div.search h3")
-	resultsElement := s.Find("div.search dev.results")
-	if h3.Length() > 0 && resultsElement.Length() == 0 {
+	table := s.Find("div.results a")
+
+	if h3.Length() > 0 && table.Length() == 0 {
 		// If no results were found, it returns a localized message like "Search
 		// not successful"; because it's not guaranteed to be in English, we
 		// just check if there's an <h3> element AND the results div is not
@@ -123,9 +124,8 @@ func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
 		return nil, ErrNoSearchResults
 	}
 
-	table := resultsElement.Find("a")
 	if table.Length() == 0 {
-		return nil, fmt.Errorf("no search results found in selection")
+		return nil, fmt.Errorf("no search results in selection")
 	}
 
 	var rows []*goquery.Selection

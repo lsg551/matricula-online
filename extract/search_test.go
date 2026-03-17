@@ -87,6 +87,9 @@ func TestSearchResults(t *testing.T) {
 			if tt.wantErr && err == nil {
 				t.Errorf("SearchResults() succeeded unexpectedly")
 			}
+			if !tt.wantErr && err != nil {
+				t.Errorf("SearchResults() unexpected error: %v", err)
+			}
 			if tt.wantErrIs != nil && !errors.Is(err, tt.wantErrIs) {
 				t.Errorf("SearchResults() error = %v, want %v", err, tt.wantErrIs)
 			}
