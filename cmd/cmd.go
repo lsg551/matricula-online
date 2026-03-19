@@ -16,10 +16,12 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-type stopFuncKey struct{}
-type loggerCtxKey struct{}
-type useColorStderrCtxKey struct{}
-type useColorStdoutCtxKey struct{}
+type (
+	stopFuncKey          struct{}
+	loggerCtxKey         struct{}
+	useColorStderrCtxKey struct{}
+	useColorStdoutCtxKey struct{}
+)
 
 // defaultLogger creates a new [slog.Logger] with the specified level, writing
 // to the provided [io.Writer]. If color is enabled, log messages will be
@@ -196,7 +198,7 @@ func loggerFromCtx(ctx context.Context) *slog.Logger {
 	return slog.New(slog.DiscardHandler)
 }
 
-// useColorStderr returns true if color output to [os.Stderr] should be
+// useColorStderr returns true if color output to [cmd.ErrWriter] should be
 // enabled. It is tty-aware and respects the user's --color choice (if set).
 func useColorStderr(ctx context.Context) bool {
 	if v := ctx.Value(useColorStderrCtxKey{}); v != nil {
@@ -207,7 +209,7 @@ func useColorStderr(ctx context.Context) bool {
 	panic("useColorStderr value not found in context")
 }
 
-// useColorStdout returns true if color output to [os.Stdout] should be
+// useColorStdout returns true if color output to [cmd.Writer] should be
 // enabled. It is tty-aware and respects the user's --color choice (if set).
 func useColorStdout(ctx context.Context) bool {
 	if v := ctx.Value(useColorStdoutCtxKey{}); v != nil {
