@@ -172,12 +172,11 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 			select {
 			case <-ctx.Done():
-				printIfCtxErr(ctx.Err())
 				stats.stop = time.Now()
 				if printStats {
 					printGetStats(stats, userDirPath, cmd.Writer)
 				}
-				return nil // exit gracefully
+				return ctx.Err()
 
 			case img, ok := <-imagesCh:
 				if !ok {

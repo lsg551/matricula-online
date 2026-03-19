@@ -113,9 +113,7 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if err := listChurchRegisters(ctx, urls, outWriter, exp, concurrent, logger); err != nil {
-		if !printIfCtxErr(ctx.Err()) {
-			return cli.Exit(err, 1)
-		}
+		return err
 	}
 
 	return nil
@@ -141,16 +139,23 @@ func listChurchRegisters(
 	for _, u := range urls {
 
 		g.Go(func() error {
-			logger.Debug("requested parish register", "url", u.String())
-			parish, err := s.Parish(ctx, u)
-			if err != nil {
-				return fmt.Errorf("scraping parish %q: %w", u, err)
+			for {
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				default:
+					logger.Debug("requested parish register", "url", u.String())
+					parish, err := s.Parish(ctx, u)
+					if err != nil {
+						return fmt.Errorf("scraping parish %q: %w", u, err)
+					}
+					if err := exp.Export(w, *parish); err != nil {
+						return fmt.Errorf("exporting parish %q: %w", u, err)
+					}
+					logger.Info("scraped parish register", "url", u.String(), "registers_count", len(parish.ChurchRegisters))
+					return nil
+				}
 			}
-			if err := exp.Export(w, *parish); err != nil {
-				return fmt.Errorf("exporting parish %q: %w", u, err)
-			}
-			logger.Info("scraped parish register", "url", u.String(), "registers_count", len(parish.ChurchRegisters))
-			return nil
 		})
 
 	}
