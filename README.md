@@ -19,17 +19,18 @@ Download the specific binary for your OS/architecture, unpack and run it.
 #### Installer Script
 
 The easiest way to install the CLI is using the installer script, which
-automatically downloads the correct binary:
+automatically downloads the correct binary.
+
+**Linux, macOS**:
 
 ```bash
-# Linux, macOS (x86 and arm)
 curl -fsSL https://raw.githubusercontent.com/lsg551/matricula-online/main/install.sh | bash
+```
 
-# Windows (PowerShell; x86 and arm)
+**Windows**:
+
+```powershell
 irm https://raw.githubusercontent.com/lsg551/matricula-online/main/install.ps1 | iex
-
-# verify the installation was successful
-matricula --version
 ```
 
 #### Other Installation Methods
