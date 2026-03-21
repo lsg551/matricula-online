@@ -50,9 +50,21 @@ func (s *Scraper) fetchParish(ctx context.Context, urls ...string) ([]*goquery.D
 	return docs, nil
 }
 
-// Parish scrapes a parish page by its URL and returns the parish metadata,
-// its church registers, its coordinates etc. (see [Parish] for details).
-// Example: https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/
+// TODO: accept `url string` instead (easier for the user), then validate internally
+
+// TODO: after removing gocolly, accept a variadic type to scrape one or more parishes
+
+// Parish scrapes a parish page by its url and returns the parish metadata
+// [types.Parish].
+//
+// Example:
+//
+//	url, _ := matricula.NewURL("https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/")
+//	parish, err := scraper.Parish(context.Background(), url)
+//
+// This scrapes the metadata of [Križevci pri Ljutomeru], a parish in Slovenia.
+//
+// [Križevci pri Ljutomeru]: https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/
 func (s *Scraper) Parish(ctx context.Context, url URL) (*types.Parish, error) {
 	if r, err := url.Resource(); err != nil {
 		return &types.Parish{}, fmt.Errorf("invalid url: %w", err)

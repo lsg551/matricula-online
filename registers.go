@@ -12,6 +12,9 @@ import (
 	"golang.org/x/sync/semaphore"
 )
 
+// TODO: make this aceept `url string` instead (easier for the user),
+// then validate internally.
+
 // ChurchRegisterSources scrapes the church register HTML and extracts the urls
 // of its images via [extract.SourceURLs]. These urls point to the actual
 // images on the server and can be used to download the images. (Note that the
@@ -51,7 +54,10 @@ func (s *Scraper) ChurchRegisterSources(ctx context.Context, u URL) ([]extract.I
 	return sources, nil
 }
 
-// Image is a single downloaded image from a church register.
+// Image is a single downloaded image from a church register. It contains the
+// actual image data as well as some metadata.
+//
+// Check that Error is nil before accessing any other field (except Url).
 type Image struct {
 	// Url of the image resource on the server. Must not necessarily be a
 	// Matrucula Online server, but could also be a third party, e.g.,
@@ -78,9 +84,12 @@ type Image struct {
 	ContentLength int64
 }
 
-// ChurchRegisterImages downloads all images of the given urls.
+// ChurchRegisterImages downloads the given image urls and yields the image data
+// over a channel containing [Image]s.
+//
+// Use [Scraper.ChurchRegisterSources] to obtain the image urls of a
+// church register.
 func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.ImageSource) <-chan Image {
-
 	var (
 		wg    sync.WaitGroup
 		sem   = semaphore.NewWeighted(8) // limit concurrent requests

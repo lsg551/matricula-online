@@ -22,7 +22,10 @@ func WithLogger(l *slog.Logger) ScraperOption {
 	}
 }
 
-// WithHTTPClient sets a custom [http.Client] for the [Scraper].
+// WithHTTPClient sets a custom [http.Client] used by the [Scraper].
+//
+// This is generally not necessary, as [Scraper] already uses a fine-tuned
+// retryable client. Setting a custom one overrides the default one.
 func WithHTTPClient(c http.Client) ScraperOption {
 	return func(s *Scraper) {
 		s.client = &c
@@ -39,7 +42,7 @@ type Scraper struct {
 	userCollyFactory func() *colly.Collector
 }
 
-// Create a new [Scraper] with the given options.
+// NewScraper creates a new [Scraper] with the given options.
 func NewScraper(opts ...ScraperOption) *Scraper {
 	s := &Scraper{}
 	for _, opt := range opts {

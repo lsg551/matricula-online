@@ -8,9 +8,11 @@ import (
 	"time"
 )
 
-// Acquired by sending a HEAD request to the image url.
-// Not necessarily all fields are populated, depending on the server's
-// response.
+// ImageMetadata contains metadata about a single scraped image.
+//
+// NOTE: The data is acquired by sending a HEAD request to the image url,
+// Therefore not necessarily all fields are populated, depending on the
+// server's response.
 type ImageMetadata struct {
 	LastModified  time.Time // Last-Modified HTTP header
 	ETag          string    // ETag HTTP header
@@ -21,7 +23,6 @@ type ImageMetadata struct {
 // metadata [ImageMetadata] about the image, for example,
 // its size (Content-Length).
 func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata, error) {
-
 	req, err := http.NewRequestWithContext(ctx, "HEAD", url, nil)
 	if err != nil {
 		return ImageMetadata{}, fmt.Errorf("create HTTP request: %w", err)
@@ -63,5 +64,4 @@ func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata,
 	}
 
 	return meta, nil
-
 }

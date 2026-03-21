@@ -15,16 +15,35 @@ const searchBaseUrl = "https://data.matricula-online.eu/de/suchen/"
 
 type SearchOption func(*types.SearchOptions)
 
+// WithPlace uses the [types.SearchOptions.Place] option – a free-text search
+// paramters of Matricula Online's
+//
+// Use this with caution, as Matricula Online's free-text search implementation
+// tends to be vague.
 func WithPlace(p string) SearchOption {
 	return func(o *types.SearchOptions) {
 		o.Place = p
 	}
 }
+
+// WithDiocese uses the [types.SearchOptions.Diocese] option to limit search
+// results to a specified diocese.
+//
+// Matricula Online expects an integer – a enum key that maps to the diocese name.
+// To get this mapping, either inspect the "Diocese" field in the HTML of the
+// [Search for Places] website; or use `matricula find --diocese-ids` in the
+// terminal to see available options.
+//
+// [Search for Places]: https://data.matricula-online.eu/en/suchen/
 func WithDiocese(d int) SearchOption {
 	return func(o *types.SearchOptions) {
 		o.Diocese = d
 	}
 }
+
+// WithDateFilter uses the [types.SearchOptions.DateRange] option to limi
+// search results to a specific period of time (YYYY, YYYY). Both start and
+// end should be 4-digit integers.
 func WithDateFilter(start, end int) SearchOption {
 	return func(o *types.SearchOptions) {
 		o.DateFilter = true
@@ -33,7 +52,7 @@ func WithDateFilter(start, end int) SearchOption {
 }
 
 // SearchResult is an individual search result yielded by [Scraper.SearchResults].
-// The entity might also only carry an error (check the Error field is non-nil).
+// The entity might only carry an error (check the Error field is non-nil).
 type SearchResult struct {
 	// Error is non-nil if an error was encountered while scraping or
 	// post-processing the search result.
@@ -64,9 +83,7 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 	go func() {
 		defer close(resultCh)
 
-		var (
-			total int // number of results in total (length of types.SearchResult)
-		)
+		var total int // number of results in total (length of types.SearchResult)
 
 		c := colly.NewCollector(colly.StdlibContext(ctx))
 		c.WithTransport(s.client.Transport)
