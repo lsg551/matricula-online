@@ -13,6 +13,7 @@ import (
 
 var findCmdRegistry = exporter.Registry{
 	"jsonl": exporter.JSONLines{},
+	"csv":   exporter.CSVExporter{},
 }
 
 var findCmd = &cli.Command{
