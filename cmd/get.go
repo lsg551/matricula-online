@@ -165,11 +165,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 		imagesCh := s.ChurchRegisterImages(ctx, sources)
 
-		for {
-			if imagesCh == nil {
-				break
-			}
-
+		for imagesCh != nil {
 			select {
 			case <-ctx.Done():
 				stats.stop = time.Now()

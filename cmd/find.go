@@ -123,11 +123,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 
 	var hasSearchResults bool
 
-	for {
-		if resultCh == nil {
-			break
-		}
-
+	for resultCh != nil {
 		select {
 		case <-ctx.Done():
 			// bubble context cancellation up to main
