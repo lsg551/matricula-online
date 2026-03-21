@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -178,91 +179,100 @@ func Test_streamIsTerminal(t *testing.T) {
 	}
 }
 
+var xmlMockExporter = newMockExporter("XML", "xml")
+
+var mockRegistry = exporter.Registry{
+	"jsonl": exporter.JSONLines{},
+	"csv":   exporter.CSVExporter{},
+	"mock":  newMockExporter("Mock Format", "mock"),
+	"xml":   xmlMockExporter,
+}
+
 // Test_inferFormat tests the [inferFormat] function.
 func Test_inferFormat(t *testing.T) {
 	t.Parallel()
-	tests := []struct {
+
+	type inferFormatTest struct {
 		name      string
 		path      string // user-provided value, usually --output <path>
 		want      string // expected exporter key
 		wantErr   bool
 		wantErrIs error
-	}{
+	}
+
+	tests := []inferFormatTest{
 		// --- positive test cases ---
 		{
-			name: "valid .jsonl extension",
-			path: "output.jsonl",
-			want: "jsonl",
-		},
-		{
 			// assume case-insensitivity
-			name: "valid .jsonl extension case insensitive",
+			name: "valid extension case insensitive",
 			path: "output.JSonL",
 			want: "jsonl",
 		},
 		{
-			name: "valid .jsonl extension with absolute path",
-			path: "/my-path/to/output.jsonl",
-			want: "jsonl",
+			name: "valid extension with absolute path",
+			path: "/my-path/to/output.csv",
+			want: "csv",
 		},
 		{
-			name: "valid .jsonl extension with relative path",
-			path: "my-rel-path/to/output.jsonl",
-			want: "jsonl",
+			name: "valid extension with relative path",
+			path: "my-rel-path/to/output.xml",
+			want: "xml",
 		},
 		{
-			name: "valid .jsonl extension with relative path",
+			name: "valid extension with relative path",
 			path: "./my-rel-path/to/output.jsonl",
 			want: "jsonl",
 		},
 		{
-			name: "valid .jsonl extension with relative path",
+			name: "valid extension with relative path",
 			path: "../my-rel-path/to/output.jsonl",
 			want: "jsonl",
 		},
 		{
-			name: "valid .jsonl extension with Windows-style path",
+			name: "valid extension with Windows-style path",
 			path: "C:\\my-path\\to\\output.jsonl",
 			want: "jsonl",
 		},
 		{
-			name: "valid .jsonl extension with Windows-style relative path",
+			name: "valid extension with Windows-style relative path",
 			path: "my-path\\to\\output.jsonl",
 			want: "jsonl",
 		},
 		{
-			name: "valid .jsonl extension with Windows-style relative path",
+			name: "valid extension with Windows-style relative path",
 			path: ".\\my-path\\to\\output.jsonl",
 			want: "jsonl",
 		},
 		{
-			name: "valid .jsonl extension with Windows-style network path",
+			name: "valid extension with Windows-style network path",
 			path: "\\my-path\\to\\output.jsonl",
 			want: "jsonl",
 		},
 		{
-			name: "valid .jsonl extension with Windows-style path extended-length",
+			name: "valid extension with Windows-style path extended-length",
 			path: "\\\\?\\C:\\Very\\Long\\Path\\to\\output.jsonl",
 			want: "jsonl",
 		},
-		// {
-		// 	// TODO: add X, which should also be a valid exporter;
-		// 	name:    "hidden file with no extension but name==format",
-		// 	path:    ".X.jsonl",
-		// 	want:    "",
-		// 	wantErr: true,
-		// },
+		{
+			name: "hidden file with name being a valid exporter",
+			path: ".csv.jsonl",
+			want: "jsonl",
+		},
 		// --- negative test cases ---
+		{
+			name:      "json instead of jsonl suffix",
+			path:      "output.json",
+			wantErr:   true,
+			wantErrIs: ErrInvalidExportFormat,
+		},
 		{
 			name:    "hidden file with no extension but name==format",
 			path:    "test/.jsonl",
-			want:    "",
 			wantErr: true,
 		},
 		{
-			// NOTE:
 			name:    "hidden file with no extension but name==format",
-			path:    ".jsonl",
+			path:    ".csv",
 			want:    "",
 			wantErr: true,
 		},
@@ -280,10 +290,20 @@ func Test_inferFormat(t *testing.T) {
 			wantErr: true,
 		},
 	}
+
+	// for each extension, just a simple test...
+	for suffix := range mockRegistry {
+		tests = append(tests, inferFormatTest{
+			name: fmt.Sprintf("valid %s file", suffix),
+			path: "test." + suffix,
+			want: suffix,
+		})
+	}
+
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got, gotErr := inferFormat(tt.path)
+			got, gotErr := inferFormat(tt.path, mockRegistry)
 			if (gotErr != nil) != tt.wantErr {
 				t.Fatalf("inferFormat() error = %v, wantErr %v, err=%v", gotErr != nil, tt.wantErr, gotErr)
 			}
@@ -300,17 +320,19 @@ func Test_inferFormat(t *testing.T) {
 // mockCmd is a lightweight mock for the [cli.Command] struct, implementing the
 // [flagState] interface.
 type mockCmd struct {
-	isSet map[string]bool
+	isSet      map[string]bool
+	flagValues map[string]string
 }
 
-// newMockCmd creates a new [mockCmd] with the specified flags set to true.
+// newMockCmd creates a new [mockCmd].
+//
+// with the specified flag  set to true.
 // [mockCmd.IsSet] will return true for any flag name in flags.
-func newMockCmd(flags ...string) mockCmd {
-	isSet := make(map[string]bool)
-	for _, f := range flags {
-		isSet[f] = true
+func newMockCmd(values map[string]string, set map[string]bool) mockCmd {
+	return mockCmd{
+		isSet:      set,
+		flagValues: values,
 	}
-	return mockCmd{isSet: isSet}
 }
 
 // IsSet mocks [cli.Command.IsSet].
@@ -318,97 +340,134 @@ func (m mockCmd) IsSet(name string) bool {
 	return m.isSet[name]
 }
 
+// String mocks [cli.Command.String].
+func (m mockCmd) String(name string) string {
+	v, ok := m.flagValues[name]
+	if !ok {
+		return ""
+	}
+	return v
+}
+
 // Test_validateOutputAndFormat tests the [validateOutputAndFormat] function.
 func Test_validateOutputAndFormat(t *testing.T) {
 	t.Parallel()
 
+	// NOTE: the behaviour depends on the two flags [formatFlag] and
+	// [outputFlag] and their default values as well as the inter-play
+	// in [validateOutputAndFormat]
+	//
+	// Permutations to test:
+	// 1.  defaults for -o ("-") and -f ([formatFlagDefault])
+	// 2.  -o=<PATH> and -f is default (should infer format from path)
+	// 3.  -o is default and -f=<FORMAT>
+	// 4.1 -o=<PATH> and -f=<FORMAT> (match)
+	// 4.2 -o=<PATH> and -f=<FORMAT> (mismatch)
+
 	stdout := &bytes.Buffer{}
-	outPath := t.TempDir() + "/output.jsonl"
+	mockPath := filepath.Join(t.TempDir(), "output.mock")
 
 	tests := []struct {
-		name         string
-		out          string
-		format       string
-		cmd          mockCmd
-		wantErr      bool
-		wantExporter exporter.Exporter
-		writerAssert func(t *testing.T, w io.WriteCloser) error
+		name    string
+		cmd     mockCmd
+		wantErr bool
+		assert  func(t *testing.T, s exporter.Sink) error
 	}{
-		// NOTE: the behaviour depends on the two flags [formatFlag] and
-		// [outputFlag] and their default values as well as the inter-play
-		// in [validateOutputAndFormat]
-		//
-		// Permutations to test:
-		// 1.  defaults for -o ("-") and -f ([formatFlagDefault])
-		// 2   -o=<PATH> and -f is default (should infer format from path)
-		// 3.  -o is default and -f=<FORMAT>
-		// 4.1 -o=<PATH> and -f=<FORMAT> (matching)
-		// 4.2 -o=<PATH> and -f=<FORMAT> (mismatch)
 		{
-			name:         "output and format defaults",
-			out:          outputFlagDefault,
-			format:       formatFlagDefault,
-			cmd:          newMockCmd(),
-			wantExporter: exporters[formatFlagDefault],
-			writerAssert: func(t *testing.T, w io.WriteCloser) error {
+			name: "#1 default output and default format",
+			cmd: newMockCmd(map[string]string{
+				"output": outputFlagDefault,
+				"format": formatFlagDefault,
+			}, map[string]bool{}),
+			assert: func(t *testing.T, sink exporter.Sink) error {
 				t.Helper()
-				// whitebox-knowledge: the function wraps the defaultOut io.Writer
-				// in a nopCloser and only that, so defaultOut==nopCloser
-				nc, ok := w.(nopCloser)
-				if !ok {
-					return fmt.Errorf("expected nopCloser, got %T", w)
-				}
-				if nc.Writer != stdout {
-					return fmt.Errorf("expected nopCloser to wrap defaultOut")
+				// TODO: test that the writer is stdout
+				if s := sink.Exporter().Suffix(); s != formatFlagDefault {
+					return fmt.Errorf("expected %s, got %s", formatFlagDefault, s)
 				}
 				return nil
 			},
 		},
 		{
-			name: "output set to a path, format default",
-			// TODO: use a different extension than the default .jsonl once more
-			// exporters are added to avoid false negatives
-			out:          outPath,
-			format:       "",
-			cmd:          mockCmd{isSet: map[string]bool{}},
-			wantExporter: exporters[formatFlagDefault],
-			writerAssert: func(t *testing.T, w io.WriteCloser) error {
+			name: "#2 custom output and default format",
+			cmd: newMockCmd(map[string]string{
+				"output": mockPath,
+				"format": formatFlagDefault,
+			}, map[string]bool{
+				"output": true,
+				// Setting `-f=<default>` should return false for IsSet("format"),
+				// causing the function to infer the format from --output
+			}),
+			assert: func(t *testing.T, sink exporter.Sink) error {
 				t.Helper()
-				f, ok := w.(*os.File)
-				if !ok {
-					return fmt.Errorf("expected *os.File, got %T", w)
-				}
-				if f.Name() != outPath {
-					return fmt.Errorf("unexpected file path: got %q want %q", f.Name(), outPath)
-				}
-				if err := f.Close(); err != nil {
-					return fmt.Errorf("close output file: %w", err)
+				// TODO: test that writer is a file
+				if s := sink.Exporter().Suffix(); s != "mock" {
+					return fmt.Errorf("expected %s, got %s", "mock", s)
 				}
 				return nil
 			},
 		},
-		// TODO: add more test cases, but implement more exporters first and
-		// make the registry a parameter of the function
+		{
+			name: "#3 default output and custom format",
+			cmd: newMockCmd(map[string]string{
+				"output": outputFlagDefault,
+				"format": "mock", // everything possible to stdout
+			}, map[string]bool{
+				"format": true,
+			}),
+			assert: func(t *testing.T, sink exporter.Sink) error {
+				t.Helper()
+				// TODO: test that writer is stdout
+				if s := sink.Exporter().Suffix(); s != "mock" {
+					return fmt.Errorf("expected %s, got %s", "mock", s)
+				}
+				return nil
+			},
+		},
+		{
+			name: "#4.1 custom output and custom format (match)",
+			cmd: newMockCmd(map[string]string{
+				"output": mockPath,
+				"format": "mock",
+			}, map[string]bool{
+				"output": true,
+				"format": true,
+			}),
+			assert: func(t *testing.T, sink exporter.Sink) error {
+				t.Helper()
+				// TODO: test that writer is a file
+				if s := sink.Exporter().Suffix(); s != "mock" {
+					return fmt.Errorf("expected %s, got %s", "mock", s)
+				}
+				return nil
+			},
+		},
+		{
+			name: "#4.2 custom output and custom format (mismatch)",
+			cmd: newMockCmd(map[string]string{
+				"output": mockPath,
+				"format": "csv",
+				// output~format mismatch => error
+			}, map[string]bool{
+				"output": true,
+				"format": true,
+			}),
+			wantErr: true,
+		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			gotWriter, gotExporter, gotErr := validateOutputAndFormat(tt.out, tt.format, stdout, tt.cmd)
-			if gotErr != nil {
-				if !tt.wantErr {
-					t.Errorf("validateOutputAndFormat() failed: %v", gotErr)
+			gotSink, gotErr := validateOutputAndFormat(tt.cmd, mockRegistry, stdout)
+			if !tt.wantErr && gotErr != nil {
+				t.Fatalf("validateOutputAndFormat() failed unexpectedly: %v", gotErr)
+			}
+			if tt.wantErr && gotErr == nil {
+				t.Fatalf("validateOutputAndFormat() succeeded unexpectedly")
+			}
+			if gotErr == nil && tt.assert != nil {
+				if err := tt.assert(t, gotSink); err != nil {
+					t.Fatalf("validateOutputAndFormat() assert: %v", err)
 				}
-				return
-			}
-			if tt.wantErr {
-				t.Fatal("validateOutputAndFormat() succeeded unexpectedly")
-			}
-			if tt.writerAssert != nil {
-				if err := tt.writerAssert(t, gotWriter); err != nil {
-					t.Fatalf("validateOutputAndFormat() writer assertion failed: %v", err)
-				}
-			}
-			if gotExporter.Suffix() != tt.wantExporter.Suffix() {
-				t.Fatalf("validateOutputAndFormat() exporter suffix = %q, want %q", gotExporter.Suffix(), tt.wantExporter.Suffix())
 			}
 		})
 	}

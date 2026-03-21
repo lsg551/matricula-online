@@ -5,10 +5,15 @@ import (
 	"fmt"
 
 	"github.com/lsg551/matricula-online"
+	"github.com/lsg551/matricula-online/internal/exporter"
 	v "github.com/lsg551/matricula-online/internal/validators"
 
 	"github.com/urfave/cli/v3"
 )
+
+var findCmdRegistry = exporter.Registry{
+	"jsonl": exporter.JSONLines{},
+}
 
 var findCmd = &cli.Command{
 	Name:   "find",
@@ -35,7 +40,7 @@ Online (see the "Search" section at the url mentioned above), and available
 filters may not be accurate or result in undefined behaviour.`,
 	Suggest: true,
 	Flags: []cli.Flag{
-		formatFlag,
+		newFormatFlag(findCmdRegistry),
 		outputFlag,
 		// TODO: implement the --parallel flag for this command.
 		// Prerequisite: the scraper needs to support this, because it returns
@@ -76,7 +81,6 @@ filters may not be accurate or result in undefined behaviour.`,
 }
 
 func findParishes(ctx context.Context, cmd *cli.Command) error {
-
 	var (
 		logger = loggerFromCtx(ctx)
 
@@ -87,21 +91,15 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		filterEndYear   = cmd.Int("year-end")
 	)
 
-	outWriter, exp, err := validateOutputAndFormat(
-		cmd.String(outputFlagKey),
-		cmd.String(formatFlagKey),
-		cmd.Writer,
-		cmd,
-	)
+	sink, err := validateOutputAndFormat(cmd, findCmdRegistry, cmd.Writer)
 	if err != nil {
-		return cli.Exit(err, 1)
+		return cli.Exit(fmt.Errorf("create sink: %w", err), 1)
 	}
-	defer outWriter.Close()
+	defer sink.Close()
 	logger.Debug(
 		"set output medium",
 		"output", cmd.String(outputFlagKey),
-		"output_type", fmt.Sprintf("%T", outWriter),
-		"exporter", exp.Name(),
+		"exporter", sink.Exporter().Name(),
 	)
 
 	scraper := matricula.NewScraper(matricula.WithLogger(logger))
@@ -144,7 +142,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 				continue
 			}
 			hasSearchResults = true
-			if err := exp.Export(outWriter, *item.Result); err != nil {
+			if err := sink.Export(*item.Result); err != nil {
 				return cli.Exit(fmt.Errorf("export result %q: %w", item.Result.URL, err), 1)
 			}
 		}
