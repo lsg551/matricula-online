@@ -10,10 +10,6 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// BUG: some parishes, like Status Animarum, have PAGINATED TABLES TOO,
-// see https://data.matricula-online.eu/de//deutschland/muenster/0-status-animarum/?page=1
-// this is not yet supported
-
 // parishPaginationUrls generates the URLs for the paginated church register
 // listing of a parish, given the start and end page numbers (both inclusive).
 func parishPaginationUrls(parish URL, start, stop int) ([]string, error) {
@@ -85,7 +81,7 @@ func (s *Scraper) Parish(ctx context.Context, url URL) (*types.Parish, error) {
 			return nil, fmt.Errorf("fetch parish pagination: %w", err)
 		}
 
-		var htmls = make([]*goquery.Document, 0, len(pages)+1)
+		htmls := make([]*goquery.Document, 0, len(pages)+1)
 		htmls = append(htmls, html)
 		htmls = append(htmls, pages...)
 
