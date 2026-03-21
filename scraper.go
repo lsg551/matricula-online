@@ -8,7 +8,6 @@ import (
 	"time"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/gocolly/colly/v2"
 	"github.com/hashicorp/go-retryablehttp"
 )
 
@@ -37,9 +36,6 @@ type Scraper struct {
 	log *slog.Logger
 	// client is the http client used for making requests.
 	client *http.Client
-
-	// Deprecated: Colly will be replaced with a custom http client.
-	userCollyFactory func() *colly.Collector
 }
 
 // NewScraper creates a new [Scraper] with the given options.
