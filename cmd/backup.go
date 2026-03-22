@@ -130,6 +130,8 @@ func showBackupInfo(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(fmt.Errorf("load backup info: %w", err), 1)
 	}
 	if !b.IsInitialized() {
+		// TODO: main prepends a "Error: " ... can this be removed?
+		// BUG: somehow an extra newline is printed after the text...
 		return cli.Exit(fmt.Sprintln(
 			"No backup created yet.",
 			"Run `matricula backup init` to create a new one.",
@@ -193,7 +195,7 @@ func initBackup(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(fmt.Errorf("create backup instance: %w", err), 1)
 	}
 	if b.IsInitialized() {
-		return cli.Exit(fmt.Errorf("Backup already initialized."), 1)
+		return cli.Exit(fmt.Errorf("Backup already initialized"), 1)
 	}
 
 	if err := b.Init(ctx, backup.InitializationOptions{
@@ -214,6 +216,13 @@ func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions
 		Interactive: !streamIsTerminal(cmd.ErrWriter),
 	}
 }
+
+// BUG: this won't work for parishes that are not yet completed!
+// The issue is not dbCleanup – but the bakckup implementation itself, which
+// only writes completed parishes.
+// FIXME: on context cancellation, also write incompleted parishes...
+// This would require new logic though, because a parish is marked as
+// completed once completely scraped...
 
 // dbCleanup is a helper that uses [backup.Backup.UpdateStats] to update the
 // database after a sync or cache update. It should always be invoked, i.e.,

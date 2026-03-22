@@ -18,6 +18,11 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
+// BUG: when downloading a few images (~160), a lot of these erors occured:
+// save image "http://hosted-images.matricula-online.eu/images/matricula/BiADM/Matricula-KB/Chemnitz/Tote%20Chemnitz/Tote%20Chemnitz%201871-1881/IMG_8175.jpg":
+// write file "/home/luisschulte/Developer/personal/matricula-online/matricula-online/deutschland/dresden/chemnitz/11/IMG_8175.jpg":
+// context canceled
+
 var getCmd = &cli.Command{
 	Name:  "get",
 	Usage: "download a church register",
