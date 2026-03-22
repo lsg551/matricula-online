@@ -58,14 +58,16 @@ func NewScraper(opts ...ScraperOption) *Scraper {
 
 // defaultHttpClient creates a new [http.Client] with retry capabilities and the
 // specified options [httpClientOptions].
-func defaultHttpClient(l *slog.Logger) *http.Client {
+func defaultHttpClient(logger *slog.Logger) *http.Client {
 	client := retryablehttp.NewClient()
-	client.Logger = l
+	logger = logger.With("component", "retryable-http-client")
+	client.Logger = logger
 
 	// NOTE: Fetching the first search page presumably causes the server to load
 	// the entire search index, which may take a few seconds to complete.
 	// Without an increased timeout, the scraper sometimes times out.
-	client.HTTPClient.Timeout = time.Duration(15) * time.Second
+	// Images are also slow.
+	client.HTTPClient.Timeout = time.Duration(60) * time.Second
 
 	// Tweak the underlying transport before StandardClient wraps it.
 	if tr, ok := client.HTTPClient.Transport.(*http.Transport); ok {
@@ -90,7 +92,7 @@ func defaultHttpClient(l *slog.Logger) *http.Client {
 
 		client.HTTPClient.Transport = clone
 	} else {
-		l.Error("get http transport")
+		logger.Error("get http transport")
 	}
 
 	return client.StandardClient()
