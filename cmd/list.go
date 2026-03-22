@@ -139,7 +139,7 @@ func listChurchRegisters(
 					return ctx.Err()
 				default:
 					logger.Debug("requested parish register", "url", u.String())
-					parish, err := s.Parish(ctx, u)
+					parish, err := s.Parish(ctx, u.String())
 					if err != nil {
 						return fmt.Errorf("scraping parish %q: %w", u, err)
 					}

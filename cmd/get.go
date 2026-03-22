@@ -131,7 +131,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 	for idx, register := range urls {
 
-		sources, err := s.ChurchRegisterSources(ctx, register)
+		sources, err := s.ChurchRegisterSources(ctx, register.String())
 		if err != nil {
 			fmt.Fprintf(cmd.ErrWriter, "fetch source urls for %q: %v\n", register.String(), err)
 			continue

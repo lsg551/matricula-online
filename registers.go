@@ -12,15 +12,31 @@ import (
 	"golang.org/x/sync/semaphore"
 )
 
-// TODO: make this aceept `url string` instead (easier for the user),
-// then validate internally.
-
 // ChurchRegisterSources scrapes the church register HTML and extracts the urls
 // of its images via [extract.SourceURLs]. These urls point to the actual
 // images on the server and can be used to download the images. (Note that the
 // hosting server is not necessarily from Matricula Online, but could also be
 // from a third party, e.g., a diocesan archive.)
-func (s *Scraper) ChurchRegisterSources(ctx context.Context, u URL) ([]extract.ImageSource, error) {
+//
+// Example:
+//
+//	url := "https://data.matricula-online.eu/en/deutschland/dresden/chemnitz/01/"
+//	srcs, err := scraper.ChurchRegisterSources(context.Background(), url)
+//
+// If url is not valid, [ErrInvalidURL] is returned. If url is valid but does
+// not point to a church register, another untyped error is returned. Other
+// errors may be returned for various network or parsing issues.
+func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]extract.ImageSource, error) {
+	u, err := NewURL(url)
+	if err != nil {
+		return nil, err
+	}
+	if r, err := u.Resource(); err != nil {
+		return nil, err
+	} else if r != UrlResourceRegister {
+		return nil, fmt.Errorf("invalid url: expected church register, got %s", r)
+	}
+
 	req, err := http.NewRequestWithContext(
 		ctx,
 		"GET",
@@ -87,8 +103,8 @@ type Image struct {
 // ChurchRegisterImages downloads the given image urls and yields the image data
 // over a channel containing [Image]s.
 //
-// Use [Scraper.ChurchRegisterSources] to obtain the image urls of a
-// church register.
+// Use [Scraper.ChurchRegisterSources] first to obtain the image urls
+// [extract.ImageSource].
 func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.ImageSource) <-chan Image {
 	var (
 		wg    sync.WaitGroup

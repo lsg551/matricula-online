@@ -50,29 +50,35 @@ func (s *Scraper) fetchParish(ctx context.Context, urls ...string) ([]*goquery.D
 	return docs, nil
 }
 
-// TODO: accept `url string` instead (easier for the user), then validate internally
-
 // TODO: after removing gocolly, accept a variadic type to scrape one or more parishes
 
-// Parish scrapes a parish page by its url and returns the parish metadata
+// Parish scrapes a parish page by its url and returns its metadata
 // [types.Parish].
 //
 // Example:
 //
-//	url, _ := matricula.NewURL("https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/")
+//	url := "https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/"
 //	parish, err := scraper.Parish(context.Background(), url)
 //
 // This scrapes the metadata of [Križevci pri Ljutomeru], a parish in Slovenia.
 //
+// If url is not valid, [ErrInvalidURL] is returned. If url is valid but does
+// not point to a parish, another untyped error is returned. Other errors may be
+// returned for various network or parsing issues.
+//
 // [Križevci pri Ljutomeru]: https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/
-func (s *Scraper) Parish(ctx context.Context, url URL) (*types.Parish, error) {
-	if r, err := url.Resource(); err != nil {
-		return &types.Parish{}, fmt.Errorf("invalid url: %w", err)
+func (s *Scraper) Parish(ctx context.Context, url string) (*types.Parish, error) {
+	u, err := NewURL(url)
+	if err != nil {
+		return nil, err // [ErrInvalidURL]
+	}
+	if r, err := u.Resource(); err != nil {
+		return nil, err
 	} else if r != UrlResourceParish {
-		return &types.Parish{}, fmt.Errorf("invalid url: expected parish, got %s", r)
+		return nil, fmt.Errorf("invalid url: expected parish, got %s", r)
 	}
 
-	html, err := s.fetchHTML(ctx, url.String())
+	html, err := s.fetchHTML(ctx, u.String())
 	if err != nil {
 		return nil, fmt.Errorf("fetch parish page: %w", err)
 	}
@@ -83,7 +89,7 @@ func (s *Scraper) Parish(ctx context.Context, url URL) (*types.Parish, error) {
 	}
 
 	if ok {
-		urls, err := parishPaginationUrls(url, 2, end)
+		urls, err := parishPaginationUrls(u, 2, end)
 		if err != nil {
 			return nil, fmt.Errorf("generate pagination urls: %w", err)
 		}
@@ -97,7 +103,7 @@ func (s *Scraper) Parish(ctx context.Context, url URL) (*types.Parish, error) {
 		htmls = append(htmls, html)
 		htmls = append(htmls, pages...)
 
-		parish, err := extract.Parish(url.String(), htmls...)
+		parish, err := extract.Parish(u.String(), htmls...)
 		if err != nil {
 			return &types.Parish{}, fmt.Errorf("extract parish: %w", err)
 		}
@@ -105,7 +111,7 @@ func (s *Scraper) Parish(ctx context.Context, url URL) (*types.Parish, error) {
 		return parish, nil
 	}
 
-	parish, err := extract.Parish(url.String(), html)
+	parish, err := extract.Parish(u.String(), html)
 	if err != nil {
 		return &types.Parish{}, fmt.Errorf("extract parish: %w", err)
 	}

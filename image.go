@@ -23,6 +23,9 @@ type ImageMetadata struct {
 // metadata [ImageMetadata] about the image, for example,
 // its size (Content-Length).
 func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata, error) {
+	// NOTE: image urls might be hosted on other servers than Matricula Online,
+	// i.e., the host will be different – URL validation would fail...
+
 	req, err := http.NewRequestWithContext(ctx, "HEAD", url, nil)
 	if err != nil {
 		return ImageMetadata{}, fmt.Errorf("create HTTP request: %w", err)

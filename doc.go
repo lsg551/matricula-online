@@ -21,6 +21,8 @@
 // Online. Package [extract] includes low-level HTML extraction functions
 // for Matricula Online.
 //
+// URLs can be validated and examined via [URL], specifically for user input.
+//
 // # Example
 //
 // All highlighted scraping functionalities are methods of [Scraper]. Create
@@ -28,13 +30,9 @@
 //
 //	scraper := matricula.NewScraper()
 //
-// User-provided URLs must be wrapped by [URL] for validation. Create a new
-// one via [NewURL]:
-//
-//	url, err := matricula.NewURL("https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/")
-//
 // Then, for example, scrape the parish metadata:
 //
+//	url := "https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/"
 //	parish, err := scraper.Parish(context.Background(), url)
 //
 // [data.matricula-online.eu]: https://data.matricula-online.eu/en/
