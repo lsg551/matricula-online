@@ -120,9 +120,7 @@ func (b *Backup) Init(ctx context.Context, options InitializationOptions) error 
 		return nil
 	}
 
-	var (
-		dataStoreRoot string
-	)
+	var dataStoreRoot string
 
 	if options.DataStoreRoot != "" {
 		dataStoreRoot = options.DataStoreRoot
@@ -130,6 +128,10 @@ func (b *Backup) Init(ctx context.Context, options InitializationOptions) error 
 		dataStoreRoot = DefaultDataStoreRoot
 	}
 	b.log.Debug("set data store root path", "data_store_root", dataStoreRoot)
+
+	if err := os.MkdirAll(dataStoreRoot, 0o755); err != nil {
+		return fmt.Errorf("create backup directory: %w", err)
+	}
 
 	db, err := gorm.Open(sqlite.Open(b.dbPath), &gorm.Config{
 		Logger: logger.Default.LogMode(logger.Silent),
