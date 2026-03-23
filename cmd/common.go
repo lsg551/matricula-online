@@ -286,6 +286,27 @@ func newFormatFlag(r exporter.Registry) *cli.StringFlag {
 	}
 }
 
+// newParallelFlag creates a new [cli.Uint8Flag] for --parallel/-p.
+//
+// It's identical to the global value [parallelFlag], except it allows to set
+// the usage text and the default value.
+func newParallelFlag(usage string, defaultValue uint8) *cli.Uint8Flag {
+	return &cli.Uint8Flag{
+		Name:             parallelFlagKey,
+		Aliases:          []string{"p"},
+		Usage:            usage,
+		Value:            defaultValue,
+		DefaultText:      "auto",
+		ValidateDefaults: true,
+		Validator: func(u uint8) error {
+			if u == 0 {
+				return cli.Exit(fmt.Errorf("'parallel' must be at least 1: %d", u), 1)
+			}
+			return nil
+		},
+	}
+}
+
 var (
 	formatFlagKey = "format"
 	// default export format used by --format
@@ -334,20 +355,7 @@ var (
 	// The default text therefore shows "auto". Note that "parallel" is used
 	// synonymously with "concurrent" as a user-facing term, but most often
 	// it's actually concurreny that's being controlled here.
-	parallelFlag = &cli.Uint8Flag{
-		Name:             parallelFlagKey,
-		Aliases:          []string{"p"},
-		Usage:            "number of parallel tasks",
-		Value:            1,
-		DefaultText:      "auto",
-		ValidateDefaults: true,
-		Validator: func(u uint8) error {
-			if u == 0 {
-				return cli.Exit(fmt.Errorf("'parallel' must be at least 1: %d", u), 1)
-			}
-			return nil
-		},
-	}
+	parallelFlag = newParallelFlag("number of parallel tasks", 1)
 
 	statsFlagKey = "stats"
 	// Specifies whether to print stats about the operation. Default is true.
