@@ -49,6 +49,7 @@ func NewScraper(opts ...ScraperOption) *Scraper {
 	if s.log == nil {
 		s.log = slog.New(slog.DiscardHandler)
 	}
+	s.log = s.log.With("component", "scraper")
 	if s.client == nil {
 		s.client = defaultHttpClient(s.log)
 	}
@@ -60,8 +61,24 @@ func NewScraper(opts ...ScraperOption) *Scraper {
 // specified options [httpClientOptions].
 func defaultHttpClient(logger *slog.Logger) *http.Client {
 	client := retryablehttp.NewClient()
-	logger = logger.With("component", "retryable-http-client")
 	client.Logger = logger
+
+	// client.RequestLogHook = // internally already has a log for this
+
+	client.ResponseLogHook = func(l retryablehttp.Logger, r *http.Response) {
+		if r.StatusCode >= 400 && r.StatusCode < 600 {
+			logger.Error("received response",
+				"url", r.Request.URL.String(),
+				"status", r.StatusCode,
+			)
+		} else {
+			logger.Debug("received response",
+				"url", r.Request.URL.String(),
+				"status", r.StatusCode,
+				"content_length", r.ContentLength,
+			)
+		}
+	}
 
 	// NOTE: Fetching the first search page presumably causes the server to load
 	// the entire search index, which may take a few seconds to complete.
