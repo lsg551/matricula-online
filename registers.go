@@ -100,32 +100,49 @@ type Image struct {
 	ContentLength int64
 }
 
+type scrapeChurchRegisterImagesOptions struct {
+	concurrent int
+}
+
+type ScrapeChurchRegisterImagesOption func(*scrapeChurchRegisterImagesOptions)
+
+func WithConcurrency(concurrent int) ScrapeChurchRegisterImagesOption {
+	return func(o *scrapeChurchRegisterImagesOptions) {
+		o.concurrent = max(1, concurrent)
+	}
+}
+
 // ChurchRegisterImages downloads the given image urls and yields the image data
 // over a channel containing [Image]s.
 //
 // Use [Scraper.ChurchRegisterSources] first to obtain the image urls
 // [extract.ImageSource].
-func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.ImageSource) <-chan Image {
+func (s *Scraper) ChurchRegisterImages(
+	ctx context.Context,
+	urls []extract.ImageSource,
+	opts ...ScrapeChurchRegisterImagesOption,
+) <-chan Image {
+	options := scrapeChurchRegisterImagesOptions{
+		concurrent: 1,
+	}
+	for _, opt := range opts {
+		opt(&options)
+	}
+
+	// Ensure that the semaphore and the buffered channel have the same size; if
+	// the size of the buffered channel is less than the semaphore, it risks
+	// timeouts when the caller is slow to complete reading the responde body.
+	// If that still doesn't work, use callbacks instead.
+	s.log.Debug("set concurrency level", "concurrent_requests", options.concurrent)
+
 	var (
 		wg    sync.WaitGroup
-		sem   = semaphore.NewWeighted(8) // limit concurrent requests
-		outCh = make(chan Image, 4)
+		sem   = semaphore.NewWeighted(int64(options.concurrent))
+		outCh = make(chan Image, options.concurrent)
 	)
 
-	// TODO: re-queue failed downloads
-	// BUG: one image failed with: download image "…": read image data: unexpected EOF
-
-	for i, item := range urls {
-		wg.Add(1)
-		go func(source extract.ImageSource, index int) {
-			defer wg.Done()
-
-			select {
-			case <-ctx.Done():
-				return
-			default:
-			}
-
+	for index, source := range urls {
+		wg.Go(func() {
 			if err := sem.Acquire(ctx, 1); err != nil {
 				return // only errors if the context is cancelled
 			}
@@ -162,7 +179,7 @@ func (s *Scraper) ChurchRegisterImages(ctx context.Context, urls []extract.Image
 				ContentLength:   resp.ContentLength,
 				Body:            resp.Body,
 			}
-		}(item, i)
+		})
 	}
 
 	go func() {
