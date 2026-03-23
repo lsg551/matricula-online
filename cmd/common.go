@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -226,29 +225,6 @@ func readInput(r io.Reader) ([]string, error) {
 // is an interactive terminal, which should be checked beforehand.
 func readStdin(r io.Reader) ([]string, error) {
 	return readInput(r)
-}
-
-// printIfCtxErr prints a suitable message to stderr for the type of ctx.Err()
-// and returns with true. If the context has not been canceled, it does nothing
-// and returns immediately with false.
-//
-// Example:
-//
-//	if !printIfCtxErr(ctx.Err()) {
-//		// no context cancellation, handle a different error
-//	}
-//
-// Instead of ctx.Err() as an argument, any error may be passed instead.
-func printIfCtxErr(err error) bool {
-	if errors.Is(err, context.Canceled) {
-		fmt.Fprintf(os.Stderr, "\noperation canceled by user\n")
-		return true
-	}
-	if errors.Is(err, context.DeadlineExceeded) {
-		fmt.Fprintf(os.Stderr, "\noperation timed out\n")
-		return true
-	}
-	return false
 }
 
 // =============================================================================
