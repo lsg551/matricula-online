@@ -209,11 +209,12 @@ func initBackup(ctx context.Context, cmd *cli.Command) error {
 }
 
 func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions {
+	_, cp := colorprofilesFromCtx(ctx)
 	return backupui.RenderOptions{
-		Logger:      loggerFromCtx(ctx),
-		Writer:      cmd.ErrWriter,
-		UseColor:    useColorStderr(ctx),
-		Interactive: !streamIsTerminal(cmd.ErrWriter),
+		Logger:       loggerFromCtx(ctx),
+		Writer:       cmd.ErrWriter,
+		Colorprofile: cp,
+		Interactive:  !streamIsTerminal(cmd.ErrWriter),
 	}
 }
 

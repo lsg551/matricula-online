@@ -12,6 +12,7 @@ import (
 	"sync/atomic"
 	"time"
 
+	"github.com/charmbracelet/colorprofile"
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/defaults"
 	"github.com/lsg551/matricula-online/internal/ui"
@@ -149,10 +150,13 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		//
 		// TODO: use bubbletea's one for consistency
 
+		// FIXME: setting --no-color works – but it prints the color codes as raw text...
+
+		_, cp := colorprofilesFromCtx(ctx)
 		bar := progressbar.NewOptions(
 			totalReqs,
 			progressbar.OptionSetWriter(cmd.ErrWriter),
-			progressbar.OptionEnableColorCodes(true), // TODO: disable dynamically via isatty?
+			progressbar.OptionEnableColorCodes(cp != colorprofile.NoTTY), // TODO: disable dynamically via isatty?
 			progressbar.OptionSetDescription(
 				fmt.Sprintf("[[cyan]%d/%d[reset]] %s", idx+1, total, ui.FormatRegisterUrl(register)),
 			),
@@ -182,6 +186,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			for img := range imagesCh {
 				err := handleImageResult(register, img, outdir, stats, bar, logger)
 				if err != nil {
+					// FIXME: this also prints cancelled images when Ctrl+C – do not print that...
 					fmt.Fprintln(cmd.ErrWriter, err)
 				}
 			}

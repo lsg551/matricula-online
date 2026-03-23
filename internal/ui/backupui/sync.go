@@ -53,7 +53,7 @@ func RenderSync(
 	program := tea.NewProgram(model,
 		tea.WithContext(ctx),
 		tea.WithOutput(o.Writer),
-		// TODO: disable color if o.UseColor is false
+		tea.WithColorProfile(o.Colorprofile),
 	)
 
 	go func() {
