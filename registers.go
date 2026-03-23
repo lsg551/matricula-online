@@ -74,6 +74,8 @@ func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]extr
 // actual image data as well as some metadata.
 //
 // Check that Error is nil before accessing any other field (except Url).
+// The caller is responsible for closing the body [io.ReadCloser] if no error
+// is returned!
 type Image struct {
 	// Url of the image resource on the server. Must not necessarily be a
 	// Matrucula Online server, but could also be a third party, e.g.,
@@ -106,6 +108,17 @@ type scrapeChurchRegisterImagesOptions struct {
 
 type ScrapeChurchRegisterImagesOption func(*scrapeChurchRegisterImagesOptions)
 
+// WithConcurrency controls how many download connections are allowed to exist
+// at the same time before new ones can be made. The concurrency is end-to-end,
+// meaning a "download connection" starts with the HTTP request and ends when
+// the response body is fully read and closed.
+//
+// This also directly affects the channel size of [Image]s returned by
+// [Scraper.ChurchRegisterImages]. [Image.Body] must be closed within the HTTP
+// timeout; otherwise the context will be canceled. The caller should therefore
+// ensure enough reading capacity of the channel.
+//
+// If not set, the default value is 1.
 func WithConcurrency(concurrent int) ScrapeChurchRegisterImagesOption {
 	return func(o *scrapeChurchRegisterImagesOptions) {
 		o.concurrent = max(1, concurrent)
@@ -114,9 +127,28 @@ func WithConcurrency(concurrent int) ScrapeChurchRegisterImagesOption {
 
 // ChurchRegisterImages downloads the given image urls and yields the image data
 // over a channel containing [Image]s.
-//
 // Use [Scraper.ChurchRegisterSources] first to obtain the image urls
 // [extract.ImageSource].
+//
+// Example:
+//
+//	imgCh := scraper.ChurchRegisterImages(context.Background(), urls)
+//
+//	for img := range imgCh {
+//	    if img.Error != nil {
+//	        // handle error
+//	        continue
+//	    }
+//	    if err := io.Copy(file, img.Body); err != nil {
+//			img.Body.Close()
+//			continue
+//	    }
+//	    img.Body.Close()
+//	}
+//
+// Note that a new request is only made after the previous response body has
+// been read from [Image.Body] and been closed. Use [WithConcurrency] to
+// control this limit.
 func (s *Scraper) ChurchRegisterImages(
 	ctx context.Context,
 	urls []extract.ImageSource,
@@ -128,12 +160,7 @@ func (s *Scraper) ChurchRegisterImages(
 	for _, opt := range opts {
 		opt(&options)
 	}
-
-	// Ensure that the semaphore and the buffered channel have the same size; if
-	// the size of the buffered channel is less than the semaphore, it risks
-	// timeouts when the caller is slow to complete reading the responde body.
-	// If that still doesn't work, use callbacks instead.
-	s.log.Debug("set concurrency level", "concurrent_requests", options.concurrent)
+	s.log.Debug("set concurrency level", "concurrent", options.concurrent)
 
 	var (
 		wg    sync.WaitGroup
@@ -146,7 +173,7 @@ func (s *Scraper) ChurchRegisterImages(
 			if err := sem.Acquire(ctx, 1); err != nil {
 				return // only errors if the context is cancelled
 			}
-			defer sem.Release(1)
+			release := func() { sem.Release(1) }
 
 			req, err := http.NewRequestWithContext(
 				ctx,
@@ -155,29 +182,43 @@ func (s *Scraper) ChurchRegisterImages(
 				nil,
 			)
 			if err != nil {
+				release()
 				outCh <- Image{Url: source.URL, Error: fmt.Errorf("create request: %w", err)}
 				return
 			}
 
 			resp, err := s.client.Do(req)
 			if err != nil {
+				release()
 				outCh <- Image{Url: source.URL, Error: fmt.Errorf("fetch image: %w", err)}
 				return
 			}
 
 			if resp.StatusCode != http.StatusOK {
 				resp.Body.Close()
+				release()
 				outCh <- Image{Url: source.URL, Error: fmt.Errorf("http status: %d", resp.StatusCode)}
 				return
 			}
 
-			outCh <- Image{
+			body := newReleasingReadCloser(resp.Body, release)
+
+			img := Image{
 				Name:            source.Label,
 				Url:             source.URL,
 				Index:           index + 1,
 				ResponseHeaders: resp.Header,
 				ContentLength:   resp.ContentLength,
-				Body:            resp.Body,
+				Body:            body,
+			}
+
+			select {
+			case outCh <- img:
+				// From now on, the caller is responsible for closing...
+			case <-ctx.Done():
+				// close body + release semaphore
+				_ = body.Close()
+				return
 			}
 		})
 	}

@@ -51,7 +51,6 @@ Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
 			DefaultText: "./matricula-online/",
 		},
 		statsFlag,
-		// "parallel downloads" is a bit misleading / fibbed here...
 		newParallelFlag("number of parallel downloads", 32),
 	},
 }
@@ -184,12 +183,12 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		worker := func() {
 			defer wg.Done()
 			for img := range imagesCh {
+				logger.Debug("worker received image result", "url", img.Url, "error", img.Error)
 				err := handleImageResult(register, img, outdir, stats, bar, logger)
 				if err != nil {
 					if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 						continue // user canceled; suppress noisy expected errors
 					}
-					// FIXME: this also prints cancelled images when Ctrl+C – do not print that...
 					fmt.Fprintln(cmd.ErrWriter, err)
 				}
 			}
