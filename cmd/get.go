@@ -186,6 +186,9 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			for img := range imagesCh {
 				err := handleImageResult(register, img, outdir, stats, bar, logger)
 				if err != nil {
+					if ctx.Err() != nil || errors.Is(err, context.Canceled) {
+						continue // user canceled; suppress noisy expected errors
+					}
 					// FIXME: this also prints cancelled images when Ctrl+C – do not print that...
 					fmt.Fprintln(cmd.ErrWriter, err)
 				}
