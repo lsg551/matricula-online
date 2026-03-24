@@ -11,6 +11,7 @@ import (
 	"charm.land/bubbles/v2/progress"
 	"charm.land/bubbles/v2/spinner"
 	"charm.land/lipgloss/v2"
+	"github.com/charmbracelet/colorprofile"
 	"github.com/lsg551/matricula-online/internal/ui"
 )
 
@@ -44,10 +45,10 @@ func defaultSpinner() spinner.Model {
 
 // RenderOptions are common options for rendering CLI output to the terminal.
 type RenderOptions struct {
-	Logger      *slog.Logger // Logger for debug/info/warning messages.
-	Writer      io.Writer    // Destination for the rendered output.
-	UseColor    bool         // Use colored output.
-	Interactive bool         // Dynamic (tty) vs static (non-tty) output.
+	Logger       *slog.Logger         // Logger for debug/info/warning messages.
+	Writer       io.Writer            // Destination for the rendered output.
+	Colorprofile colorprofile.Profile // Use colored output.
+	Interactive  bool                 // Dynamic (tty) vs static (non-tty) output.
 }
 
 func fmtIndex(i, total int) string {

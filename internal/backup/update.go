@@ -52,7 +52,7 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 
 	s := matricula.NewScraper(matricula.WithLogger(b.log))
 	db, err := gorm.Open(sqlite.Open(b.dbPath), &gorm.Config{
-		Logger:          logger.Default.LogMode(logger.Error),
+		Logger:          logger.Default.LogMode(logger.Silent),
 		CreateBatchSize: 100,
 	})
 	if err != nil {
@@ -246,11 +246,7 @@ func fetchRegisters(
 	url string,
 	s *matricula.Scraper,
 ) (*parish, error) {
-	parishuUrl, err := matricula.NewURL(url)
-	if err != nil {
-		return nil, fmt.Errorf("invalid parish url: %w", err)
-	}
-	p, err := s.Parish(ctx, parishuUrl)
+	p, err := s.Parish(ctx, url)
 	if err != nil {
 		return nil, fmt.Errorf("fetch parish data: %w", err)
 	}
@@ -285,17 +281,13 @@ func fetchImageSources(
 	url string,
 	s *matricula.Scraper,
 ) ([]image, error) {
-	registerUrl, err := matricula.NewURL(url)
-	if err != nil {
-		return nil, fmt.Errorf("invalid register url: %w", err)
-	}
-	sources, err := s.ChurchRegisterSources(ctx, registerUrl)
+	sources, err := s.ChurchRegisterSources(ctx, url)
 	if err != nil {
 		return nil, fmt.Errorf("fetch church register sources: %w", err)
 	}
 
 	// pre-allocate the slice with the known length to avoid using a mutex
-	var images = make([]image, len(sources))
+	images := make([]image, len(sources))
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(-1)
 

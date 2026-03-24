@@ -2,7 +2,6 @@ package main
 
 import (
 	"bufio"
-	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -16,28 +15,14 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var (
-	ErrInvalidExportFormat = fmt.Errorf("invalid export format")
-)
-
-// exporters is a registry of available output formats for the exported data.
-var exporters = exporter.Registry{
-	"jsonl": exporter.JSONLines{},
-}
-
-// isValidFormat checks if the (user-provided) format is valid by looking up
-// the [exporters] registry.
-func isValidFormat(format string) bool {
-	_, ok := exporters[format]
-	return ok
-}
+var ErrInvalidExportFormat = fmt.Errorf("invalid export format")
 
 // inferFormat tries to infer the export format usually specified by
 // [formatFlag] from a (user-provided) file path by looking up the file
-// extension in the [exporters] registry. This key of the exporter is returned.
+// extension in the [exporter.Registry]. This key of the exporter is returned.
 // If no match is found, [ErrInvalidExportFormat] is returned. Untyped errors
 // may be returned as well (e.g., no valid file path).
-func inferFormat(path string) (string, error) {
+func inferFormat(path string, r exporter.Registry) (string, error) {
 	// NOTE: `.jsonl`, a hidden file with no extension but name == format,
 	// is resolved by [filepath.Ext] to `jsonl` – to prevent this from being
 	// misinterpreted as a valid format, the function checks that the stem of
@@ -48,7 +33,7 @@ func inferFormat(path string) (string, error) {
 	if ext == "" || stem == "" {
 		return "", fmt.Errorf("parse output file extension: %s", path)
 	}
-	for suffix := range exporters {
+	for suffix := range r {
 		if strings.EqualFold(ext[1:], suffix) {
 			return suffix, nil
 		}
@@ -67,10 +52,13 @@ type nopCloser struct{ io.Writer }
 
 func (nopCloser) Close() error { return nil }
 
-// flagState abstracts the [cli.Command.IsSet] method.
+// flagState abstracts a few of the methods from [cli.Command].
 type flagState interface {
-	IsSet(name string) bool
+	IsSet(name string) bool    // tells if a user actively set --name
+	String(name string) string // retrieves the value of --name
 }
+
+// TODO: rename `determineSink` or something
 
 // validateOutputAndFormat handles validation of the [outputFlag] and
 // [formatFlag]. It returns an [io.WriteCloser] to write the output to, an
@@ -80,17 +68,29 @@ type flagState interface {
 // If the user did not specify --output or set it explicitly to "-", output is
 // directed to defaultOut, which in most cases should be [os.Stdout] (this
 // parameter is mostly only provided as a convenience for testing).
-func validateOutputAndFormat(out, format string, defaultOut io.Writer, cmd flagState) (io.WriteCloser, exporter.Exporter, error) {
+func validateOutputAndFormat(
+	cmd flagState,
+	registry exporter.Registry,
+	defaultOut io.Writer,
+) (exporter.Sink, error) {
+	var (
+		output = cmd.String(outputFlagKey)
+		format = cmd.String(formatFlagKey)
+	)
+
 	if defaultOut == nil {
-		return nil, nil, fmt.Errorf("default output cannot be nil")
+		return nil, fmt.Errorf("nil default defaultOut")
 	}
 	if cmd == nil {
-		return nil, nil, fmt.Errorf("flag state cannot be nil")
+		return nil, fmt.Errorf("nil command")
+	}
+	if output == "" || format == "" {
+		return nil, fmt.Errorf("nil output or format")
 	}
 
 	var (
-		outWriter io.WriteCloser
-		exporter  exporter.Exporter
+		w   io.WriteCloser
+		exp exporter.Exporter
 	)
 
 	// Assumptions
@@ -99,30 +99,31 @@ func validateOutputAndFormat(out, format string, defaultOut io.Writer, cmd flagS
 	// 1. --output is always set, default is "-"/stdout;
 	// 2. --format is always set, default is "jsonl";
 	// 3. both are guaranteed to be valid and non-empty
-	// 4. if --output is set to a valid file:
+	//
+	// Heuristics
+	// ==========
+	//
+	// If --output is set to a valid file:
 	//   a. if --format is not set, use [inferFormat] to infer it from the path
 	//   b. else check that both match, and raise an error if not
 	//
 
 	// (1) handle export format
-	if out == "-" {
-		format = formatFlagDefault
-	} else {
+	if output != "-" {
 		// if --output is set to a file, try to infer the format
-		inferredFormat, err := inferFormat(out)
+		inferredFormat, err := inferFormat(output, registry)
 		if err != nil {
 			if errors.Is(err, ErrInvalidExportFormat) {
 				// means the file extension is not recognised
-				ext := filepath.Ext(out)
-				return nil, nil, fmt.Errorf("inferred export format invalid: %s", ext[1:])
+				ext := filepath.Ext(output)
+				return nil, fmt.Errorf("invalid inferred export format: %s", ext[1:])
 			}
-			// means some other validation error occurred
-			return nil, nil, fmt.Errorf("infer export format: %w", err)
+			return nil, fmt.Errorf("infer export format: %w", err)
 		}
 		if cmd.IsSet(formatFlagKey) && (format != inferredFormat) {
 			// check that if --format is explicitly set, it matches the inferred
 			// format, otherwise raise an error
-			return nil, nil, fmt.Errorf(
+			return nil, fmt.Errorf(
 				"--format=%s and inferred --output (%s) do not match",
 				format, inferredFormat,
 			)
@@ -132,24 +133,29 @@ func validateOutputAndFormat(out, format string, defaultOut io.Writer, cmd flagS
 		}
 	}
 
-	exp, ok := exporters.ExporterBySuffix(format)
-	if !ok {
-		return nil, nil, fmt.Errorf("exporter format not in registry: %v", format)
+	if e, ok := registry.ExporterBySuffix(format); !ok {
+		return nil, fmt.Errorf("unkown exporter format: %v", format)
+	} else {
+		exp = e
 	}
-	exporter = exp
 
 	// (2) handle output destination
-	if out == "-" {
-		outWriter = nopCloser{defaultOut}
+	if output == "-" {
+		w = nopCloser{defaultOut}
 	} else {
-		f, err := os.OpenFile(out, os.O_CREATE|os.O_RDWR, 0o644)
+		f, err := os.OpenFile(output, os.O_CREATE|os.O_RDWR, 0o644)
 		if err != nil {
-			return nil, nil, fmt.Errorf("open output file: %w", err)
+			return nil, fmt.Errorf("open output file: %w", err)
 		}
-		outWriter = f
+		w = f
 	}
 
-	return outWriter, exporter, nil
+	sink, err := exporter.NewSink(w, exp)
+	if err != nil {
+		return nil, fmt.Errorf("create sink: %w", err)
+	}
+
+	return sink, nil
 }
 
 // validateUrl checks that the url is valid and of resource type t.
@@ -221,64 +227,68 @@ func readStdin(r io.Reader) ([]string, error) {
 	return readInput(r)
 }
 
-// printIfCtxErr prints a suitable message to stderr for the type of ctx.Err()
-// and returns with true. If the context has not been canceled, it does nothing
-// and returns immediately with false.
-//
-// Example:
-//
-//	if !printIfCtxErr(ctx.Err()) {
-//		// no context cancellation, handle a different error
-//	}
-//
-// Instead of ctx.Err() as an argument, any error may be passed instead.
-func printIfCtxErr(err error) bool {
-	if errors.Is(err, context.Canceled) {
-		fmt.Fprintf(os.Stderr, "\noperation canceled by user\n")
-		return true
-	}
-	if errors.Is(err, context.DeadlineExceeded) {
-		fmt.Fprintf(os.Stderr, "\noperation timed out\n")
-		return true
-	}
-	return false
-}
-
 // =============================================================================
 //
 //	re-usable / shared flags
 //
 // =============================================================================
 
-var (
-
-	// TODO: this can be simplified with cmd.IsSet(…); didn't know this existed
-	// when I created this flag
-
-	formatFlagKey = "format"
-	// default export format used by --format
-	formatFlagDefault = "jsonl"
-	// --format is used to explictly specify the output format. The data format
-	// must be supported by [exporters], otherwise an error is raised.
-	// Note that --format has no default value in favor of --output inference,
-	// but [formatFlagDefault] provides a default format when --output is not set
-	// (or set to '-').
-	formatFlag = &cli.StringFlag{
-		Name:             formatFlagKey,
-		Aliases:          []string{"f"},
-		Usage:            fmt.Sprintf("specify the output `FORMAT`, available: %v", strings.Join(exporters.Suffixes(), ", ")),
+// newFormatFlag creates a new [cli.StringFlag] for --format/-f.
+//
+// --format is used to explictly specify the output format. The data format
+// must be supported by [exporters], otherwise an error is raised.
+// Note that --format has no default value in favor of --output inference,
+// but [formatFlagDefault] provides a default format when --output is not set
+// (or set to '-').
+func newFormatFlag(r exporter.Registry) *cli.StringFlag {
+	return &cli.StringFlag{
+		Name:    formatFlagKey,
+		Aliases: []string{"f"},
+		Usage: fmt.Sprintf(
+			"specify the output `FORMAT`, available: %v",
+			strings.Join(r.Suffixes(), ", "),
+		),
 		Value:            formatFlagDefault,
 		ValidateDefaults: true,
 		Validator: func(s string) error {
 			if s == "" {
 				return cli.Exit(fmt.Errorf("no exporter format specified: %v", s), 1)
 			}
-			if !isValidFormat(s) {
+			if _, ok := r[s]; !ok {
 				return cli.Exit(fmt.Errorf("unknown exporter format: %v", s), 1)
 			}
 			return nil
 		},
 	}
+}
+
+// newParallelFlag creates a new [cli.Uint8Flag] for --parallel/-p.
+//
+// It's identical to the global value [parallelFlag], except it allows to set
+// the usage text and the default value.
+func newParallelFlag(usage string, defaultValue uint8) *cli.Uint8Flag {
+	return &cli.Uint8Flag{
+		Name:             parallelFlagKey,
+		Aliases:          []string{"p"},
+		Usage:            usage,
+		Value:            defaultValue,
+		DefaultText:      "auto",
+		ValidateDefaults: true,
+		Validator: func(u uint8) error {
+			if u == 0 {
+				return cli.Exit(fmt.Errorf("'parallel' must be at least 1: %d", u), 1)
+			}
+			return nil
+		},
+	}
+}
+
+var (
+	formatFlagKey = "format"
+	// default export format used by --format
+	formatFlagDefault = "jsonl"
+	// NOTE: use [newFormatFlag] instead
+	// formatFlag
 
 	outputFlagDefault = "-"
 	outputFlagKey     = "output"
@@ -321,20 +331,7 @@ var (
 	// The default text therefore shows "auto". Note that "parallel" is used
 	// synonymously with "concurrent" as a user-facing term, but most often
 	// it's actually concurreny that's being controlled here.
-	parallelFlag = &cli.Uint8Flag{
-		Name:             parallelFlagKey,
-		Aliases:          []string{"p"},
-		Usage:            "number of parallel tasks",
-		Value:            1,
-		DefaultText:      "auto",
-		ValidateDefaults: true,
-		Validator: func(u uint8) error {
-			if u == 0 {
-				return cli.Exit(fmt.Errorf("'parallel' must be at least 1: %d", u), 1)
-			}
-			return nil
-		},
-	}
+	parallelFlag = newParallelFlag("number of parallel tasks", 1)
 
 	statsFlagKey = "stats"
 	// Specifies whether to print stats about the operation. Default is true.

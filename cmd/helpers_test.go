@@ -7,6 +7,8 @@ import (
 	"os"
 	"strings"
 	"testing"
+
+	"github.com/lsg551/matricula-online/internal/exporter"
 )
 
 // withStdin temporarily replaces [os.Stdin] with a pipe that provides the given
@@ -28,6 +30,22 @@ func withStdin(t *testing.T, input string) {
 		os.Stdin = old
 		_ = r.Close()
 	})
+}
+
+type mockExporter struct {
+	name   string
+	suffix string
+}
+
+func (e mockExporter) Name() string   { return e.name }
+func (e mockExporter) Suffix() string { return e.suffix }
+func (e mockExporter) TagKey() string { return e.suffix }
+func (e mockExporter) Export(w io.Writer, data any) error {
+	return nil
+}
+
+func newMockExporter(name, suffix string) exporter.Exporter {
+	return mockExporter{name, suffix}
 }
 
 // =============================================================================

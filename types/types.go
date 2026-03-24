@@ -82,8 +82,12 @@ type SearchYield struct {
 // SearchResult represents a single search result entry, as shown in the list
 // of results on the search results page.
 type SearchResult struct {
-	Name     string // name of the parish
-	URL      string // URL to the parish page
-	Location string // combination of parish and diocese or broader region
-	Index    int    // index number of the parish in the search results
+	// Name is the display name of the parish.
+	Name string `json:"name" csv:"name"`
+	// URL to the parish's page.
+	URL string `json:"url" csv:"url"`
+	// Location is a combination of parish and diocese (or region).
+	Location string `json:"location" csv:"location"`
+	// Index is the index of the search result.
+	Index int `json:"search_index" csv:"search_index"`
 }

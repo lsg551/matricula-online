@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	"log/slog"
 
 	"github.com/lsg551/matricula-online"
@@ -12,6 +11,10 @@ import (
 	"github.com/urfave/cli/v3"
 	"golang.org/x/sync/errgroup"
 )
+
+var listCmdRegistry = exporter.Registry{
+	"jsonl": exporter.JSONLines{},
+}
 
 // Number of concurrent goroutines to request and parse parish registers by
 // default. Also the maximum concurrency level if the user does not specify
@@ -41,7 +44,7 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 		},
 	},
 	Flags: []cli.Flag{
-		formatFlag,
+		newFormatFlag(listCmdRegistry),
 		outputFlag,
 		parallelFlag,
 		// TODO: optionally add --progress that show a progress bar (tty)
@@ -53,7 +56,6 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 // handleListCmd takes care of [listCmd], specifically parsing and validating
 // arguments and flags, before delegating the actual work to [listChurchRegisters].
 func handleListCmd(ctx context.Context, cmd *cli.Command) error {
-
 	var (
 		input      = cmd.StringArgs("url")
 		urls       []matricula.URL
@@ -61,21 +63,15 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		logger     = loggerFromCtx(ctx)
 	)
 
-	outWriter, exp, err := validateOutputAndFormat(
-		cmd.String(outputFlagKey),
-		cmd.String(formatFlagKey),
-		cmd.Writer,
-		cmd,
-	)
+	sink, err := validateOutputAndFormat(cmd, listCmdRegistry, cmd.Writer)
 	if err != nil {
-		return cli.Exit(err, 1)
+		return cli.Exit(fmt.Errorf("create sink: %w", err), 1)
 	}
-	defer outWriter.Close()
+	defer sink.Close()
 	logger.Debug(
 		"set output medium",
 		"output", cmd.String(outputFlagKey),
-		"output_type", fmt.Sprintf("%T", outWriter),
-		"exporter", exp.Name(),
+		"exporter", sink.Exporter().Name(),
 	)
 
 	if len(input) == 0 {
@@ -112,10 +108,8 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		logger.Debug("auto-set concurrency level", "concurrency", concurrent)
 	}
 
-	if err := listChurchRegisters(ctx, urls, outWriter, exp, concurrent, logger); err != nil {
-		if !printIfCtxErr(ctx.Err()) {
-			return cli.Exit(err, 1)
-		}
+	if err := listChurchRegisters(ctx, urls, sink, concurrent, logger); err != nil {
+		return err
 	}
 
 	return nil
@@ -128,8 +122,7 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 func listChurchRegisters(
 	ctx context.Context,
 	urls []matricula.URL,
-	w io.Writer,
-	exp exporter.Exporter,
+	sink exporter.Sink,
 	concurrentReqs uint8,
 	logger *slog.Logger,
 ) error {
@@ -139,20 +132,25 @@ func listChurchRegisters(
 	logger.Debug("created errgroup", "concurrency", concurrentReqs)
 
 	for _, u := range urls {
-
 		g.Go(func() error {
-			logger.Debug("requested parish register", "url", u.String())
-			parish, err := s.Parish(ctx, u)
-			if err != nil {
-				return fmt.Errorf("scraping parish %q: %w", u, err)
+			for {
+				select {
+				case <-ctx.Done():
+					return ctx.Err()
+				default:
+					logger.Debug("requested parish register", "url", u.String())
+					parish, err := s.Parish(ctx, u.String())
+					if err != nil {
+						return fmt.Errorf("scraping parish %q: %w", u, err)
+					}
+					if err := sink.Export(*parish); err != nil {
+						return fmt.Errorf("exporting parish %q: %w", u, err)
+					}
+					logger.Info("scraped parish register", "url", u.String(), "registers_count", len(parish.ChurchRegisters))
+					return nil
+				}
 			}
-			if err := exp.Export(w, *parish); err != nil {
-				return fmt.Errorf("exporting parish %q: %w", u, err)
-			}
-			logger.Info("scraped parish register", "url", u.String(), "registers_count", len(parish.ChurchRegisters))
-			return nil
 		})
-
 	}
 
 	if err := g.Wait(); err != nil {

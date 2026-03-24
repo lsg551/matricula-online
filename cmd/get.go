@@ -5,11 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
+	"sync"
 	"sync/atomic"
 	"time"
 
+	"github.com/charmbracelet/colorprofile"
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/defaults"
 	"github.com/lsg551/matricula-online/internal/ui"
@@ -48,6 +51,7 @@ Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
 			DefaultText: "./matricula-online/",
 		},
 		statsFlag,
+		newParallelFlag("number of parallel downloads", 32),
 	},
 }
 
@@ -71,7 +75,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		outdir     = cmd.String("output-dir")
 		logger     = loggerFromCtx(ctx)
 		printStats = cmd.Bool(statsFlagKey)
-
+		concurrent = cmd.Uint8(parallelFlagKey)
 		// used to guide the user to their final output location
 		userDirPath string
 	)
@@ -131,22 +135,27 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 	for idx, register := range urls {
 
-		sources, err := s.ChurchRegisterSources(ctx, register)
+		sources, err := s.ChurchRegisterSources(ctx, register.String())
 		if err != nil {
+			// FIXME: count this as failed...
 			fmt.Fprintf(cmd.ErrWriter, "fetch source urls for %q: %v\n", register.String(), err)
 			continue
 		}
 		totalReqs := len(sources)
 		stats.requested.Add(uint64(totalReqs))
 
-		// TODO: add an option for non-interactive mode where only status
-		// messages are printed instead
-		// TODO: use bubbletea's progress bar instead (just so I don't have to use two different libraries)
+		// TODO: make the progressbar the dynamic one, support a static rendering
+		// force static if logging is enabled
+		//
+		// TODO: use bubbletea's one for consistency
 
+		// FIXME: setting --no-color works – but it prints the color codes as raw text...
+
+		_, cp := colorprofilesFromCtx(ctx)
 		bar := progressbar.NewOptions(
 			totalReqs,
 			progressbar.OptionSetWriter(cmd.ErrWriter),
-			progressbar.OptionEnableColorCodes(true), // TODO: disable dynamically via isatty?
+			progressbar.OptionEnableColorCodes(cp != colorprofile.NoTTY), // TODO: disable dynamically via isatty?
 			progressbar.OptionSetDescription(
 				fmt.Sprintf("[[cyan]%d/%d[reset]] %s", idx+1, total, ui.FormatRegisterUrl(register)),
 			),
@@ -163,86 +172,34 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			}),
 		)
 
-		imagesCh := s.ChurchRegisterImages(ctx, sources)
+		var wg sync.WaitGroup
 
-		for {
-			if imagesCh == nil {
-				break
-			}
+		imagesCh := s.ChurchRegisterImages(
+			ctx,
+			sources,
+			matricula.WithConcurrency(int(concurrent)),
+		)
 
-			select {
-			case <-ctx.Done():
-				printIfCtxErr(ctx.Err())
-				stats.stop = time.Now()
-				if printStats {
-					printGetStats(stats, userDirPath, cmd.Writer)
-				}
-				return nil // exit gracefully
-
-			case img, ok := <-imagesCh:
-				if !ok {
-					imagesCh = nil
-					continue
-				}
-
-				if img.Error != nil {
-					stats.failed.Add(1)
-					fmt.Fprintf(cmd.ErrWriter, "download image %q: %v\n", img.Url, img.Error)
-					continue
-				}
-				// From now on, we own img.Body, so make sure to close it...
-
-				var imgFilepath string // absolute path where the image will be saved
-
-				fail := func() {
-					img.Body.Close()
-					stats.failed.Add(1)
-				}
-
-				if outdir != "" { // user provided output directory
-					filename, err := defaults.ImageFilename(&img)
-					if err != nil {
-						fail()
-						fmt.Fprintf(cmd.ErrWriter, "determine filename for image %q: %v\n", img.Url, err)
-						continue
-					}
-					imgFilepath, err = filepath.Abs(filepath.Join(outdir, filename))
-					if err != nil {
-						fail()
-						fmt.Fprintf(cmd.ErrWriter, "determine path for image %q: %v\n", img.Url, err)
-						continue
-					}
-				} else { // default location
-					imgFilepath, err = defaults.ImageStorageLocation(register, &img, "matricula-online")
-					if err != nil {
-						fail()
-						fmt.Fprintf(cmd.ErrWriter, "determine path for image %q: %v\n", img.Url, err)
-						continue
-					}
-				}
-
-				if err := os.MkdirAll(filepath.Dir(imgFilepath), 0o755); err != nil {
-					fail()
-					fmt.Fprintf(cmd.ErrWriter, "create directories for image %q: %v\n", img.Url, err)
-					continue
-				}
-
-				bytesWritten, err := util.WriteImage(img.Body, imgFilepath)
+		worker := func() {
+			defer wg.Done()
+			for img := range imagesCh {
+				logger.Debug("worker received image result", "url", img.Url, "error", img.Error)
+				err := handleImageResult(register, img, outdir, stats, bar, logger)
 				if err != nil {
-					// ownership of img.Body is NOT transferred to writeImage,
-					// so still need to close it
-					fail()
-					fmt.Fprintf(cmd.ErrWriter, "save image %q: %v\n", img.Url, err)
-					continue
+					if ctx.Err() != nil || errors.Is(err, context.Canceled) {
+						continue // user canceled; suppress noisy expected errors
+					}
+					fmt.Fprintln(cmd.ErrWriter, err)
 				}
-				img.Body.Close() // close the body after successful download
-
-				bar.Add(1)
-				stats.succeeded.Add(1)
-				stats.bytes.Add(uint64(bytesWritten))
 			}
 		}
 
+		for range concurrent {
+			wg.Add(1)
+			go worker()
+		}
+
+		wg.Wait()
 		bar.Exit()
 		fmt.Fprintln(cmd.ErrWriter)
 	}
@@ -251,6 +208,87 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	if printStats {
 		printGetStats(stats, userDirPath, cmd.Writer)
 	}
+
+	return ctx.Err() // or nil if cancelled
+}
+
+func handleImageResult(
+	register matricula.URL,
+	img matricula.Image,
+	outdir string,
+	stats *imageDownloadStats,
+	bar *progressbar.ProgressBar,
+	logger *slog.Logger,
+) error {
+	if img.Error != nil {
+		stats.failed.Add(1)
+		return fmt.Errorf("download image %q: %w", img.Url, img.Error)
+	}
+	// From now on, we own img.Body, so make sure to close it...
+
+	var imgFilepath string // absolute path where the image will be saved
+
+	fail := func() {
+		if err := img.Body.Close(); err != nil {
+			logger.Error("close image response body", "error", err)
+		}
+		stats.failed.Add(1)
+	}
+
+	if outdir != "" { // user provided output directory
+		filename, err := defaults.ImageFilename(&img)
+		if err != nil {
+			fail()
+			return fmt.Errorf("determine filename for image %q: %w", img.Url, err)
+		}
+		p, err := filepath.Abs(filepath.Join(outdir, filename))
+		if err != nil {
+			fail()
+			return fmt.Errorf("determine path for image %q: %w", img.Url, err)
+		}
+		imgFilepath = p
+	} else { // default location
+		p, err := defaults.ImageStorageLocation(register, &img, "matricula-online")
+		if err != nil {
+			fail()
+			return fmt.Errorf("determine path for image %q: %w", img.Url, err)
+		}
+		imgFilepath = p
+	}
+
+	if err := os.MkdirAll(filepath.Dir(imgFilepath), 0o755); err != nil {
+		fail()
+		return fmt.Errorf("create directories for image %q: %w", img.Url, err)
+	}
+
+	bytesWritten, err := util.WriteImage(img.Body, imgFilepath)
+	if err != nil {
+		// ownership of img.Body is NOT transferred to writeImage,
+		// so still need to close it
+		fail()
+		return fmt.Errorf("save image %q: %w", img.Url, err)
+	}
+	// close the body after successful download
+	if err := img.Body.Close(); err != nil {
+		logger.Error("close image response body", "error", err)
+	}
+
+	if img.ContentLength >= 0 && bytesWritten != img.ContentLength {
+		logger.Error("ContentLength unequal bytes written",
+			"content_length", img.ContentLength,
+			"bytes_written", bytesWritten,
+		)
+	}
+
+	logger.Info(
+		"saved image to file",
+		"size", ui.HumanBytes(uint64(bytesWritten)),
+		"file", imgFilepath,
+		"url", img.Url,
+	)
+	bar.Add(1)
+	stats.succeeded.Add(1)
+	stats.bytes.Add(uint64(bytesWritten))
 
 	return nil
 }

@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -58,10 +59,21 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 
 func main() {
 	if exitCode, err := run(context.Background(), os.Args, os.Stdin, os.Stdout, os.Stderr); err != nil {
+		if errors.Is(err, context.Canceled) {
+			fmt.Fprintln(os.Stderr, "\nOperation canceled by user.")
+			// For a cancelled context, do NOT exit with non-zero code
+			// TODO: ideally this is wrapper in a cli.Exit as well...
+			os.Exit(0)
+			return
+		}
+		if errors.Is(err, context.DeadlineExceeded) {
+			fmt.Fprintln(os.Stderr, "\nOperation timed out.")
+			os.Exit(exitCode)
+			return
+		}
 
 		// TODO: handle MultiErrors?
 		// TODO: handle unknownCommandError and unknownFlagError
-
 		switch err.(type) {
 		case usageError:
 			fmt.Fprintf(os.Stderr, "Incorrect usage: %v\n", err)

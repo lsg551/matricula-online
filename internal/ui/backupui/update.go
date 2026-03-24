@@ -50,6 +50,7 @@ import (
 // TODO: logs and other fmt.Printf must NOT be printed or integrated into the
 // tea program (otherwise the re-rendering would break); maybe logs can be
 // redirected to program.Printf – and for fmt.Printf use a wrapper?
+// IDEA: if logger is set, maybe just force static rendering?
 
 type RenderCacheUpdateOptions struct {
 	HideAlreadyCached bool // hide parishes that have already been cached
@@ -76,7 +77,7 @@ func RenderCacheUpdate(
 	program := tea.NewProgram(model,
 		tea.WithContext(ctx),
 		tea.WithOutput(o.Writer),
-		// TODO: disable color if o.UseColor is false
+		tea.WithColorProfile(o.Colorprofile),
 	)
 
 	go func() {

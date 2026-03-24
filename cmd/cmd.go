@@ -13,13 +13,16 @@ import (
 	"github.com/lmittmann/tint"
 	"github.com/lsg551/matricula-online/internal/config"
 
+	"github.com/charmbracelet/colorprofile"
 	"github.com/urfave/cli/v3"
 )
 
-type stopFuncKey struct{}
-type loggerCtxKey struct{}
-type useColorStderrCtxKey struct{}
-type useColorStdoutCtxKey struct{}
+type (
+	stopFuncKey                 struct{}
+	loggerCtxKey                struct{}
+	cmdWriterColorprofileKey    struct{}
+	cmdErrWriterColorprofileKey struct{}
+)
 
 // defaultLogger creates a new [slog.Logger] with the specified level, writing
 // to the provided [io.Writer]. If color is enabled, log messages will be
@@ -65,26 +68,36 @@ documentation, including usage examples, please see the docs at:
 			var (
 				loglevel = cmd.String("loglevel")
 				debug    = cmd.Bool("debug")
-
-				// NOTE: not actually used here, but propagated through the context
-				// for use by downstream code.
-				useColorStdout = cmd.Bool("color")
-				useColorStderr = cmd.Bool("color") // for the writer 'w' (stderr)
+				useColor = cmd.Bool("color")
 			)
 
-			// if the user did not set --[no-]color (but default value is still set)
-			// use "auto", i.e., tty-aware color output
-			if !cmd.IsSet("color") {
-				// colorprofile.Detect(w, os.Environ())
-
-				// FIXME: use "github.com/charmbracelet/colorprofile" instead,
-				// maybe via https://github.com/charmbracelet/colorprofile?tab=readme-ov-file#automatic-downsampling-with-a-writer
-				useColorStderr = streamIsTerminal(cmd.ErrWriter)
-				useColorStdout = streamIsTerminal(cmd.Writer)
+			// Make all the writers tty-aware by default... colorprofile/lipgloss will
+			// automatically downsample
+			var (
+				cliErrWriter = colorprofile.NewWriter(cli.ErrWriter, os.Environ())
+				cmdWriter    = colorprofile.NewWriter(cmd.Writer, os.Environ())
+				cmdErrWriter = colorprofile.NewWriter(cmd.ErrWriter, os.Environ())
+				// NOTE: interestingly, although not used, setting NO_COLOR works.
+				// I suspect colorprofile is doing this automatically under the hood.
+				// TERM=dumb also disables color.
+			)
+			// As a boolean value, useColor can not be set to "auto" and therefore
+			// defaults to false as its zero-value. Check if the user actually set the
+			// flag, and if they did AND set explicitly userColor=false, disable any
+			// color. Otherwise "auto"==true by just assigning the writers created
+			// before. (This means the user can't force color if the output is not a tty
+			// and setting useColor==true explicitly therefore meaningless.)
+			if cmd.IsSet("color") && !useColor {
+				cliErrWriter.Profile = colorprofile.NoTTY
+				cmdErrWriter.Profile = colorprofile.NoTTY
+				cmdWriter.Profile = colorprofile.NoTTY
 			}
+			cli.ErrWriter = cliErrWriter
+			cmd.Writer = cmdWriter
+			cmd.ErrWriter = cmdErrWriter
 
-			ctx = context.WithValue(ctx, useColorStderrCtxKey{}, useColorStderr)
-			ctx = context.WithValue(ctx, useColorStdoutCtxKey{}, useColorStdout)
+			ctx = context.WithValue(ctx, cmdWriterColorprofileKey{}, cmdWriter.Profile)
+			ctx = context.WithValue(ctx, cmdErrWriterColorprofileKey{}, cmdErrWriter.Profile)
 
 			if loglevel != "" && debug {
 				return nil, cli.Exit(fmt.Errorf("cannot set --loglevel and --debug at the same time"), 1)
@@ -93,6 +106,7 @@ documentation, including usage examples, please see the docs at:
 				loglevel = "debug"
 			}
 
+			var logger *slog.Logger
 			if loglevel != "" {
 				var level slog.Level
 				switch loglevel {
@@ -107,12 +121,15 @@ documentation, including usage examples, please see the docs at:
 				default:
 					return nil, cli.Exit(fmt.Errorf("invalid log level: %v", loglevel), 1)
 				}
-				logger := defaultLogger(cmd.ErrWriter, level, useColorStderr)
+				useColorLogger := cmdErrWriter.Profile != colorprofile.NoTTY
+				logger = defaultLogger(cmd.ErrWriter, level, useColorLogger)
 				ctx = context.WithValue(ctx, loggerCtxKey{}, logger)
 			} else {
-				logger := slog.New(slog.DiscardHandler)
+				logger = slog.New(slog.DiscardHandler)
 				ctx = context.WithValue(ctx, loggerCtxKey{}, logger)
 			}
+
+			logger.Debug("set color mode", "stdout", cmdWriter.Profile, "stderr", cmdErrWriter.Profile)
 
 			return ctx, nil
 		},
@@ -159,6 +176,8 @@ documentation, including usage examples, please see the docs at:
 				// BUG: there seems to be a bug in urfave/cli/v3 – the default text
 				// is not shown but set to the actual default value "false"
 				DefaultText: "auto",
+				// TODO: this would need to be inverted...
+				// Sources:     cli.NewValueSourceChain(cli.EnvVar("NO_COLOR")),
 			},
 		},
 	}
@@ -196,24 +215,16 @@ func loggerFromCtx(ctx context.Context) *slog.Logger {
 	return slog.New(slog.DiscardHandler)
 }
 
-// useColorStderr returns true if color output to [os.Stderr] should be
-// enabled. It is tty-aware and respects the user's --color choice (if set).
-func useColorStderr(ctx context.Context) bool {
-	if v := ctx.Value(useColorStderrCtxKey{}); v != nil {
-		if useColor, ok := v.(bool); ok {
-			return useColor
+func colorprofilesFromCtx(ctx context.Context) (writer, errWriter colorprofile.Profile) {
+	if v := ctx.Value(cmdWriterColorprofileKey{}); v != nil {
+		if profile, ok := v.(colorprofile.Profile); ok {
+			writer = profile
 		}
 	}
-	panic("useColorStderr value not found in context")
-}
-
-// useColorStdout returns true if color output to [os.Stdout] should be
-// enabled. It is tty-aware and respects the user's --color choice (if set).
-func useColorStdout(ctx context.Context) bool {
-	if v := ctx.Value(useColorStdoutCtxKey{}); v != nil {
-		if useColor, ok := v.(bool); ok {
-			return useColor
+	if v := ctx.Value(cmdErrWriterColorprofileKey{}); v != nil {
+		if profile, ok := v.(colorprofile.Profile); ok {
+			errWriter = profile
 		}
 	}
-	panic("useColorStdout value not found in context")
+	return
 }
