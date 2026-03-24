@@ -464,6 +464,13 @@ func Test_validateOutputAndFormat(t *testing.T) {
 			if tt.wantErr && gotErr == nil {
 				t.Fatalf("validateOutputAndFormat() succeeded unexpectedly")
 			}
+			if gotErr == nil {
+				t.Cleanup(func() {
+					if err := gotSink.Close(); err != nil {
+						t.Errorf("validateOutputAndFormat() close sink: %v", err)
+					}
+				})
+			}
 			if gotErr == nil && tt.assert != nil {
 				if err := tt.assert(t, gotSink); err != nil {
 					t.Fatalf("validateOutputAndFormat() assert: %v", err)
