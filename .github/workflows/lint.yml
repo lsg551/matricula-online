@@ -1,0 +1,69 @@
+name: Lint
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    name: Lint
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+
+      - name: Set up Go
+        uses: actions/setup-go@v6
+        with:
+          go-version-file: go.mod
+
+      # Do NOT run `go fmt`, which runs `gofmt -l -w`. The `-w` flag tries
+      # to write back to the files...
+      # -d -> print diffs
+      # -e -> print all errors, including "spurious" ones
+      # -s -> try to simplify the code
+      - name: Run gofmt
+        id: gofmt
+        continue-on-error: true
+        run: |
+          files="$(gofmt -l -e -s .)" || exit 1
+          if [ -n "$files" ]; then
+            gofmt -d -e -s .
+            exit 1
+          fi
+
+      - name: Run go vet
+        id: vet
+        continue-on-error: true
+        run: go vet ./...
+
+      - name: Run vulnerability check
+        id: vuln
+        continue-on-error: true
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest ./...
+
+      - name: Run gosec
+        id: gosec
+        continue-on-error: true
+        run: go run github.com/securego/gosec/v2/cmd/gosec@latest ./...
+
+        # This already includes govet
+      - name: Run golangci-lint
+        id: golangci-lint
+        continue-on-error: true
+        uses: golangci/golangci-lint-action@v9
+
+        # Do NOT fail fast if one step fails.
+        # Still, the job should fail if not all steps succeed.
+      - name: Check lint results
+        if: always()
+        run: |
+          [ "${{ steps.gofmt.outcome }}" = "success" ] &&
+          [ "${{ steps.vet.outcome }}" = "success" ] &&
+          [ "${{ steps.vuln.outcome }}" = "success" ] &&
+          [ "${{ steps.gosec.outcome }}" = "success" ] &&
+          [ "${{ steps.golangci-lint.outcome }}" = "success" ]
