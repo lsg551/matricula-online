@@ -12,7 +12,6 @@ permissions:
   artifact-metadata: write
 
 jobs:
-
   # NOTE: guard job to ensure that the workflow only runs when a tag is pushed
   # to the main branch; consequently, push tags only to the main branch ...
   check-tag-on-main:
@@ -21,7 +20,7 @@ jobs:
     outputs:
       on_main: ${{ steps.check.outputs.on_main }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
         with:
           fetch-depth: 0
       - id: check
@@ -39,29 +38,28 @@ jobs:
     if: needs.check-tag-on-main.outputs.on_main == 'true'
     runs-on: ubuntu-latest
     steps:
-
       - name: Checkout
-        uses: actions/checkout@v6
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
         with:
           fetch-depth: 0
 
       - name: Set up Go
-        uses: actions/setup-go@v6
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # 7.0.0
         with:
-            go-version-file: go.mod
+          go-version-file: go.mod
 
       - name: Install dependencies
         run: go mod download
 
       - name: Run GoReleaser
-        uses: goreleaser/goreleaser-action@v7
+        uses: goreleaser/goreleaser-action@f06c13b6b1a9625abc9e6e439d9c05a8f2190e94 # 7.2.3
         with:
           distribution: goreleaser
           version: "~> v2"
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-      
+
       # - uses: actions/attest@v4
       #   with:
       #     subject-checksums: ./dist/checksums.txt
