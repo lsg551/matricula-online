@@ -18,3 +18,18 @@ matricula:	## Build an optimised matricula binary for the local OS/ARCH
 dev: 	## Build the development matricula binary for the local OS/ARCH
 	CGO_ENABLED=0 go build -o matricula $(LDFLAGS) ./cmd
 	
+.PHONY: fmt lint
+fmt: 	## Format all Go sources with gofmt (writes back).
+	gofmt -w -s .
+
+TOOLS_MOD = -modfile=tools.mod
+
+lint: 	## Run the same checks as CI: gofmt diff, go vet, govulncheck, gosec, golangci-lint.
+	@fail=0; \
+	gofmt -d -e -s . || fail=1; \
+	go vet ./... || fail=1; \
+	go tool $(TOOLS_MOD) govulncheck ./... || fail=1; \
+	go tool $(TOOLS_MOD) gosec ./... || fail=1; \
+	go tool $(TOOLS_MOD) golangci-lint run ./... || fail=1; \
+	exit $$fail
+
