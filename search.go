@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/gocolly/colly/v2"
 	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/types"
 )
@@ -76,35 +75,29 @@ type SearchResult struct {
 //
 // [search results page]: https://data.matricula-online.eu/de/suchen/
 func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-chan SearchResult {
-	// TODO: remove colly, use go-retryable by default, use an errgroup instead
-
 	resultCh := make(chan SearchResult, 100) // buffer a few pages of results
 
 	go func() {
 		defer close(resultCh)
 
 		var total int // number of results in total (length of types.SearchResult)
+		nextUrl := NewSearchUrl(opts...)
 
-		c := colly.NewCollector(colly.StdlibContext(ctx))
-		c.WithTransport(s.client.Transport)
+		for ctx.Err() == nil {
+			s.log.Debug("fetch search results page", "url", nextUrl)
 
-		c.OnRequest(func(r *colly.Request) {
-			// if the context is cancelled, stop the request
-			if ctx.Err() != nil {
-				r.Abort()
-			}
-		})
-		c.OnError(func(r *colly.Response, err error) {
-			resultCh <- SearchResult{
-				Error: fmt.Errorf("fetch page %s: %w", r.Request.URL.String(), err),
-			}
-		})
-		c.OnHTML("html", func(e *colly.HTMLElement) {
-			if ctx.Err() != nil {
-				// exit early if the context was canceled before parsing this page
+			html, err := s.fetchHTML(ctx, nextUrl)
+			if err != nil {
+				if ctx.Err() != nil {
+					return
+				}
+				resultCh <- SearchResult{
+					Error: fmt.Errorf("fetch page %s: %w", nextUrl, err),
+				}
 				return
 			}
-			results, err := extract.SearchResults(e.DOM)
+
+			results, err := extract.SearchResults(html.Selection)
 			if err != nil {
 				if errors.Is(err, extract.ErrNoSearchResults) {
 					// no search results -> function returns -> channel closes
@@ -119,7 +112,7 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 			if total == 0 {
 				// NOTE: if there are no search results, this will fail, so wait if
 				// extract.SearchResults above fails...
-				if yield, err := extract.SearchMetadata(e.DOM); err != nil {
+				if yield, err := extract.SearchMetadata(html.Selection); err != nil {
 					s.log.Error("extract search yield", "error", err)
 				} else {
 					total = yield.Results
@@ -134,7 +127,7 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 				}
 			}
 
-			nextUrlQueryParams, err := extract.SearchPagination(e.DOM)
+			nextUrlQueryParams, err := extract.SearchPagination(html.Selection)
 			if err != nil {
 				if errors.Is(err, extract.ErrEndOfPagination) ||
 					errors.Is(err, extract.ErrNoPagination) {
@@ -149,23 +142,7 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 				return
 			}
 			// visit next page
-			nextUrl := searchBaseUrl + nextUrlQueryParams
-			s.log.Debug("fetch next search results page", "url", nextUrl)
-			if err := c.Visit(nextUrl); err != nil && ctx.Err() == nil {
-				resultCh <- SearchResult{
-					Error: fmt.Errorf("vist page %s: %w", nextUrl, err),
-				}
-			}
-		})
-
-		searchUrl := NewSearchUrl(opts...)
-		s.log.Debug("fetch initial search results page", "url", searchUrl)
-		if ctx.Err() == nil {
-			if err := c.Visit(searchUrl); err != nil && ctx.Err() == nil {
-				resultCh <- SearchResult{
-					Error: fmt.Errorf("vist page %s: %w", searchUrl, err),
-				}
-			}
+			nextUrl = searchBaseUrl + nextUrlQueryParams
 		}
 	}()
 
