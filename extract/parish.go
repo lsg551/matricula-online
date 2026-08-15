@@ -186,7 +186,7 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, error) {
 
 			list, err := DefinitionList(dl)
 			if err != nil {
-				return nil, fmt.Errorf("parse notes of row %d: %v", idx, err)
+				return nil, fmt.Errorf("parse notes of row %d: %w", idx, err)
 			}
 
 			b := new(bytes.Buffer)
@@ -257,7 +257,7 @@ func ParishMetadata(page *goquery.Selection) (types.ParishMetadata, error) {
 
 	desc, err := ParishDescription(page)
 	if err != nil {
-		return meta, fmt.Errorf("extract parish description: %v", err)
+		return meta, fmt.Errorf("extract parish description: %w", err)
 	}
 	meta.Description = desc
 

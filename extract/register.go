@@ -38,7 +38,7 @@ type ImageSource struct {
 func SourceURLs(s *goquery.Selection) ([]ImageSource, error) {
 	scriptContent, err := LastScriptTag(s)
 	if err != nil {
-		return nil, fmt.Errorf("error extracting last script tag: %w", err)
+		return nil, fmt.Errorf("extracting last script tag: %w", err)
 	}
 
 	// NOTE: dv1 is some JavaScript variable inside the <script> tag that holds
@@ -57,11 +57,11 @@ func SourceURLs(s *goquery.Selection) ([]ImageSource, error) {
 	)
 
 	if err := json.Unmarshal([]byte(labelsStr), &labels); err != nil {
-		return nil, fmt.Errorf("error unmarshalling labels: %w", err)
+		return nil, fmt.Errorf("unmarshalling labels: %w", err)
 	}
 
 	if err := json.Unmarshal([]byte(filesStr), &urls); err != nil {
-		return nil, fmt.Errorf("error unmarshalling urls: %w", err)
+		return nil, fmt.Errorf("unmarshalling urls: %w", err)
 	}
 
 	for i := range urls {
@@ -76,7 +76,7 @@ func SourceURLs(s *goquery.Selection) ([]ImageSource, error) {
 
 		decoded, err := base64.RawURLEncoding.DecodeString(raw)
 		if err != nil {
-			return nil, fmt.Errorf("error decoding base64 url: %w", err)
+			return nil, fmt.Errorf("decoding base64 url: %w", err)
 		}
 
 		urls[i] = string(decoded)
