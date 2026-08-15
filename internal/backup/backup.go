@@ -129,7 +129,7 @@ func (b *Backup) Init(ctx context.Context, options InitializationOptions) error 
 	}
 	b.log.Debug("set data store root path", "data_store_root", dataStoreRoot)
 
-	if err := os.MkdirAll(dataStoreRoot, 0o755); err != nil {
+	if err := os.MkdirAll(dataStoreRoot, 0o750); err != nil {
 		return fmt.Errorf("create backup directory: %w", err)
 	}
 

@@ -9,7 +9,7 @@ import (
 // WriteImage saves the given image data to disk at the specified path and
 // returns the number of bytes written and an error if any.
 func WriteImage(data io.Reader, path string) (int64, error) {
-	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644)
+	f, err := os.OpenFile(path, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600)
 	if err != nil {
 		return 0, fmt.Errorf("open file %q: %w", path, err)
 	}
