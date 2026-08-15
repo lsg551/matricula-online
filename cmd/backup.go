@@ -1,3 +1,5 @@
+//go:build experimental
+
 package main
 
 import (
@@ -119,6 +121,10 @@ a different path, use the --database flag to specify a path.`,
 		// into the folders of the actual backup
 		// TODO: maybe add a flag --import (to the 'init' command) that reverses this operation
 	},
+}
+
+func init() {
+	addCommand(backupCmd)
 }
 
 // showBackupInfo shows basic information about the backup. Basically, it only

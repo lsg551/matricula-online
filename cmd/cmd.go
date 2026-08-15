@@ -44,6 +44,14 @@ func defaultLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
 	)
 }
 
+var commands = []*cli.Command{
+	getCmd, listCmd, findCmd,
+}
+
+func addCommand(c *cli.Command) {
+	commands = append(commands, c)
+}
+
 // newCmd creates a new instance of the root command for the CLI application.
 func newCmd() *cli.Command {
 	return &cli.Command{
@@ -59,7 +67,7 @@ Please report any issues there, including seeking help. For more detailed
 documentation, including usage examples, please see the docs at:
 
 	Docs: https://lsg551.github.io/matricula-online`,
-		Commands: []*cli.Command{getCmd, listCmd, findCmd, backupCmd},
+		Commands: commands,
 		Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
 			// NOTE: os.Interrupt == syscall.SIGINT (but cross-platform)
 			sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)

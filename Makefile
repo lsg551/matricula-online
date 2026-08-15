@@ -16,8 +16,8 @@ matricula:	## Build an optimised matricula binary for the local OS/ARCH
 
 .PHONY: dev
 dev: 	## Build the development matricula binary for the local OS/ARCH
-	CGO_ENABLED=0 go build -o matricula $(LDFLAGS) ./cmd
-	
+	CGO_ENABLED=0 go build -o matricula $(LDFLAGS) -tags=experimental ./cmd
+
 .PHONY: fmt lint
 fmt: 	## Format all Go sources with gofmt (writes back).
 	gofmt -w -s .
