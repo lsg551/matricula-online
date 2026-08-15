@@ -134,6 +134,15 @@ Whenever a new semver tag is pushed to `main`, a Goreleaser GitHub Actions
 workflow automatically creates a release draft (that must be human-reviewed and
 then released).
 
+There are three tag tracks with different build configurations:
+
+- `vX.Y.Z`: normal semver tag, nomrmal release
+- `vX.Y.Z-rc.N`: a semver prerelease; goreleaser also marks the GiHub release
+  as a prerelease (could also be `-alpha.*`, `-beta.*` or any semver-conform
+  prerelease tag)
+- `vX.Y.Z-experimental.*`: a pre-release that instructs goreleaser to compile
+  with `-tags=experimental`
+
 ## Security
 
 Regarding GitHub Actions and general supply chain, due to recent events...
