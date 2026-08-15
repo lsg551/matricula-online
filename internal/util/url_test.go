@@ -16,6 +16,7 @@ func TestUrlFilenameSuccess(t *testing.T) {
 		{"https://example.com/file.pdf", "file.pdf", false},
 		{"https://example.com/path/to/file.txt", "file.txt", false},
 		{"http://localhost:8080/a/b/c.png", "c.png", false},
+		{"https://example.com/dir/...", "...", false},
 	}
 
 	for _, tc := range cases {
@@ -47,6 +48,10 @@ func TestUrlFilenameErrors(t *testing.T) {
 		"https://example.com/path/to/",
 		"https://example.com",
 		"http://localhost:8080/",
+		"https://example.com/..",
+		"https://example.com/dir/..",
+		"https://example.com/a\\b",
+		"https://example.com/dir/.",
 	}
 
 	for _, raw := range cases {
