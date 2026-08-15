@@ -79,7 +79,7 @@ a different path, use the --database flag to specify a path.`,
 				&cli.BoolWithInverseFlag{
 					Name:     "hide-rediscovered",
 					Category: "ui-options",
-					Usage:    "hide re-discovered parishes in the output",
+					Usage:    "do not print parishes already up to date",
 					Value:    false,
 				},
 			},
