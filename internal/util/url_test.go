@@ -23,7 +23,7 @@ func TestUrlFilenameSuccess(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse url %q: %v", tc.rawURL, err)
 		}
-		got, err := UrlFilename(*u)
+		got, err := URLFilename(*u)
 		if tc.erroneous {
 			if err == nil {
 				t.Fatalf("expected error for %q, got none", tc.rawURL)
@@ -54,7 +54,7 @@ func TestUrlFilenameErrors(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse url %q: %v", raw, err)
 		}
-		if _, err := UrlFilename(*u); err == nil {
+		if _, err := URLFilename(*u); err == nil {
 			t.Fatalf("expected error for %q, got none", raw)
 		}
 	}

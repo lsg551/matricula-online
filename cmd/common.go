@@ -158,9 +158,9 @@ func validateOutputAndFormat(
 	return sink, nil
 }
 
-// validateUrl checks that the url is valid and of resource type t.
+// validateURL checks that the url is valid and of resource type t.
 // The parsed [matricula.URL] is returned if valid, otherwise an error.
-func validateUrl(url string, t matricula.UrlResource) (matricula.URL, error) {
+func validateURL(url string, t matricula.URLResource) (matricula.URL, error) {
 	u, err := matricula.NewURL(url)
 	if err != nil {
 		return matricula.URL{}, err

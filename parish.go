@@ -10,12 +10,12 @@ import (
 	"golang.org/x/sync/errgroup"
 )
 
-// parishPaginationUrls generates the URLs for the paginated church register
+// parishPaginationURLs generates the URLs for the paginated church register
 // listing of a parish, given the start and end page numbers (both inclusive).
-func parishPaginationUrls(parish URL, start, stop int) ([]string, error) {
+func parishPaginationURLs(parish URL, start, stop int) ([]string, error) {
 	urls := make([]string, 0, stop-start+1)
 	for page := start; page <= stop; page++ {
-		u, err := NewParishPaginationUrl(parish, uint8(page))
+		u, err := NewParishPaginationURL(parish, page)
 		if err != nil {
 			return nil, err
 		}
@@ -74,7 +74,7 @@ func (s *Scraper) Parish(ctx context.Context, url string) (*types.Parish, error)
 	}
 	if r, err := u.Resource(); err != nil {
 		return nil, err
-	} else if r != UrlResourceParish {
+	} else if r != URLResourceParish {
 		return nil, fmt.Errorf("invalid url: expected parish, got %s", r)
 	}
 
@@ -89,7 +89,7 @@ func (s *Scraper) Parish(ctx context.Context, url string) (*types.Parish, error)
 	}
 
 	if ok {
-		urls, err := parishPaginationUrls(u, 2, end)
+		urls, err := parishPaginationURLs(u, 2, end)
 		if err != nil {
 			return nil, fmt.Errorf("generate pagination urls: %w", err)
 		}

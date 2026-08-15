@@ -97,7 +97,7 @@ func toTable(rows []map[string]string) [][]string {
 	for r := range rows {
 		row := make([]string, len(keys))
 		for c, k := range keys {
-			if val, ok := rows[r][k]; ok {
+			if val, ok := rows[r][k]; ok { // #nosec G602 - false-positive
 				row[c] = val
 			}
 		}

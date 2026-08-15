@@ -59,6 +59,6 @@ func fmtIndex(i, total int) string {
 
 func fmtDuration(d time.Duration) string {
 	return lipgloss.NewStyle().Faint(true).Render(
-		fmt.Sprintf("%s", d.Round(time.Second)),
+		d.Round(time.Second).String(),
 	)
 }

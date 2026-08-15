@@ -82,7 +82,7 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 		defer close(resultCh)
 
 		var total int // number of results in total (length of types.SearchResult)
-		nextURL := NewSearchUrl(opts...)
+		nextURL := NewSearchURL(opts...)
 
 		for ctx.Err() == nil {
 			s.log.Debug("fetch search results page", "url", nextURL)

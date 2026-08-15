@@ -33,7 +33,7 @@ func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]extr
 	}
 	if r, err := u.Resource(); err != nil {
 		return nil, err
-	} else if r != UrlResourceRegister {
+	} else if r != URLResourceRegister {
 		return nil, fmt.Errorf("invalid url: expected church register, got %s", r)
 	}
 
@@ -73,16 +73,16 @@ func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]extr
 // Image is a single downloaded image from a church register. It contains the
 // actual image data as well as some metadata.
 //
-// Check that Error is nil before accessing any other field (except Url).
+// Check that Error is nil before accessing any other field (except URL).
 // The caller is responsible for closing the body [io.ReadCloser] if no error
 // is returned!
 type Image struct {
-	// Url of the image resource on the server. Must not necessarily be a
+	// URL of the image resource on the server. Must not necessarily be a
 	// Matrucula Online server, but could also be a third party, e.g.,
 	// a diocesan archive. This is property is never nil.
-	Url string
+	URL string
 	// Error is non-nil if the image could not be downloaded. In this case,
-	// all other fields except Url will be nil or zero. If Error is nil,
+	// all other fields except URL will be nil or zero. If Error is nil,
 	// the image was downloaded successfully.
 	Error error
 
@@ -183,21 +183,21 @@ func (s *Scraper) ChurchRegisterImages(
 			)
 			if err != nil {
 				release()
-				outCh <- Image{Url: source.URL, Error: fmt.Errorf("create request: %w", err)}
+				outCh <- Image{URL: source.URL, Error: fmt.Errorf("create request: %w", err)}
 				return
 			}
 
 			resp, err := s.client.Do(req)
 			if err != nil {
 				release()
-				outCh <- Image{Url: source.URL, Error: fmt.Errorf("fetch image: %w", err)}
+				outCh <- Image{URL: source.URL, Error: fmt.Errorf("fetch image: %w", err)}
 				return
 			}
 
 			if resp.StatusCode != http.StatusOK {
 				resp.Body.Close()
 				release()
-				outCh <- Image{Url: source.URL, Error: fmt.Errorf("http status: %d", resp.StatusCode)}
+				outCh <- Image{URL: source.URL, Error: fmt.Errorf("http status: %d", resp.StatusCode)}
 				return
 			}
 
@@ -205,7 +205,7 @@ func (s *Scraper) ChurchRegisterImages(
 
 			img := Image{
 				Name:            source.Label,
-				Url:             source.URL,
+				URL:             source.URL,
 				Index:           index + 1,
 				ResponseHeaders: resp.Header,
 				ContentLength:   resp.ContentLength,

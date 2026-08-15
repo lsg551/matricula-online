@@ -64,18 +64,18 @@ func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
 // element, the current index of the result in the page and the base url.
 // It returns the extracted search result, or an error if the extraction failed.
 func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchResult, error) {
-	baseUrl, _ := url.Parse("https://data.matricula-online.eu")
+	baseURL, _ := url.Parse("https://data.matricula-online.eu")
 	var result types.SearchResult
 
 	href, exists := anchor.Attr("href")
 	if !exists || href == "" {
 		return nil, fmt.Errorf("search result %d has no href attribute", i+1)
 	} else {
-		url, err := baseUrl.Parse(href)
+		url, err := baseURL.Parse(href)
 		if err != nil {
 			return nil, fmt.Errorf("parse URL %q for search result %d: %w", href, i+1, err)
 		}
-		result.URL = baseUrl.JoinPath(url.Path).String()
+		result.URL = baseURL.JoinPath(url.Path).String()
 	}
 
 	idx := anchor.Children().Eq(0).Text()

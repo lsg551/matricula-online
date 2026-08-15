@@ -51,15 +51,15 @@ func NewScraper(opts ...ScraperOption) *Scraper {
 	}
 	s.log = s.log.With("component", "scraper")
 	if s.client == nil {
-		s.client = defaultHttpClient(s.log)
+		s.client = defaultHTTPClient(s.log)
 	}
 
 	return s
 }
 
-// defaultHttpClient creates a new [http.Client] with retry capabilities and the
+// defaultHTTPClient creates a new [http.Client] with retry capabilities and the
 // specified options [httpClientOptions].
-func defaultHttpClient(logger *slog.Logger) *http.Client {
+func defaultHTTPClient(logger *slog.Logger) *http.Client {
 	client := retryablehttp.NewClient()
 	client.Logger = logger
 

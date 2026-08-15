@@ -177,13 +177,13 @@ func showBackupInfo(ctx context.Context, cmd *cli.Command) error {
 	fmt.Fprintf(w, "├─ Parishes          :  %d\n", info.NumParishes)
 	fmt.Fprintf(w, "├─ Registers         :  %d\n", info.NumChurchRegisters)
 	fmt.Fprintf(w, "└─ Images            :  %d\n", info.NumImages)
-	fmt.Fprintf(w, "   └─ Size           :  %s\n", ui.HumanBytes(uint64(info.EstimatedSize)))
+	fmt.Fprintf(w, "   └─ Size           :  %s\n", ui.HumanBytes(info.EstimatedSize))
 	fmt.Fprintf(w, "Downloaded\n")
 	fmt.Fprintf(w, "└─ Images            :  %d (%.1f%%)\n",
 		info.NumDownloads, percentImagesDownloaded*100,
 	)
 	fmt.Fprintf(w, "   └─ Size           :  %s (%.1f%%)\n",
-		ui.HumanBytes(uint64(info.TotalDiskSize)),
+		ui.HumanBytes(info.TotalDiskSize),
 		percentBytesDownloaded*100,
 	)
 
@@ -360,19 +360,19 @@ func syncBackup(ctx context.Context, cmd *cli.Command) error {
 	if target.ImagesToDownload == 0 {
 		fmt.Fprintf(w,
 			"All tracked %d images have already been downloaded (%s).",
-			info.NumImages, ui.HumanBytes(uint64(info.TotalDiskSize)),
+			info.NumImages, ui.HumanBytes(info.TotalDiskSize),
 		)
 		return nil
 	}
 
 	fmt.Fprintf(w,
 		"\nFrom %d tracked images (%s), %d images have been downloaded (%s).\n",
-		info.NumImages, ui.HumanBytes(uint64(info.EstimatedSize)),
-		target.ImagesDownloaded, ui.HumanBytes(uint64(target.ImagesDownloadedSize)),
+		info.NumImages, ui.HumanBytes(info.EstimatedSize),
+		target.ImagesDownloaded, ui.HumanBytes(target.ImagesDownloadedSize),
 	)
 	fmt.Fprintf(w,
 		"Downloading remaining %d images (%s)...\n",
-		target.ImagesToDownload, ui.HumanBytes(uint64(target.ImagesToDownloadSize)),
+		target.ImagesToDownload, ui.HumanBytes(target.ImagesToDownloadSize),
 	)
 	fmt.Fprintln(w)
 

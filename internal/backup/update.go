@@ -70,11 +70,7 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 			hasSearchResults bool
 		)
 
-		for {
-			if resultCh == nil {
-				break
-			}
-
+		for resultCh != nil {
 			select {
 			case <-ctx.Done():
 				return
@@ -106,13 +102,13 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 					continue
 				} else if exists {
 					eventCh <- CacheUpdateEventRediscovered{
-						ParishUrl: item.Result.URL,
+						ParishURL: item.Result.URL,
 					}
 					continue
 				}
 
 				eventCh <- CacheUpdateEventNewParish{
-					ParishUrl: item.Result.URL,
+					ParishURL: item.Result.URL,
 				}
 
 				// NOTE: from now on, [CacheUpdateEventFinished] must be emitted once
@@ -147,13 +143,13 @@ func processSearchResult(
 	ctx context.Context,
 	db *gorm.DB,
 	s *matricula.Scraper,
-	parishUrl string,
+	parishURL string,
 	eventCh chan<- CacheUpdateEvent,
 ) {
-	p, err := fetchRegisters(ctx, parishUrl, s)
+	p, err := fetchRegisters(ctx, parishURL, s)
 	if err != nil {
 		eventCh <- CacheUpdateEventFinished{
-			ParishUrl: parishUrl,
+			ParishURL: parishURL,
 			Error:     fmt.Errorf("fetch parish: %w", err),
 		}
 		return
@@ -165,15 +161,15 @@ func processSearchResult(
 	if p.IsReferenceOnly {
 		if err := gorm.G[parish](db).Create(ctx, p); err != nil {
 			eventCh <- CacheUpdateEventFinished{
-				ParishUrl: parishUrl,
+				ParishURL: parishURL,
 				Error:     fmt.Errorf("save reference-only parish: %w", err),
 			}
 		} else {
 			eventCh <- CacheUpdateEventProgress{
-				ParishUrl:     parishUrl,
+				ParishURL:     parishURL,
 				ReferenceOnly: true,
 			}
-			eventCh <- CacheUpdateEventFinished{parishUrl, nil}
+			eventCh <- CacheUpdateEventFinished{parishURL, nil}
 		}
 		return
 	}
@@ -191,7 +187,7 @@ func processSearchResult(
 		if register.IsPlaceholder {
 			numPlaceholders++
 			eventCh <- CacheUpdateEventProgress{
-				ParishUrl:       parishUrl,
+				ParishURL:       parishURL,
 				NumPlaceholders: numPlaceholders,
 				BytesCumulative: bytesCumulative,
 			}
@@ -199,7 +195,7 @@ func processSearchResult(
 		} else {
 			numRegisters++
 			eventCh <- CacheUpdateEventProgress{
-				ParishUrl:       parishUrl,
+				ParishURL:       parishURL,
 				NumRegisters:    numRegisters,
 				BytesCumulative: bytesCumulative,
 			}
@@ -208,7 +204,7 @@ func processSearchResult(
 		images, err := fetchImageSources(ctx, register.URL, s)
 		if err != nil {
 			eventCh <- CacheUpdateEventFinished{
-				ParishUrl: parishUrl,
+				ParishURL: parishURL,
 				Error:     fmt.Errorf("fetch image sources for register %q: %w", register.URL, err),
 			}
 			return
@@ -221,7 +217,7 @@ func processSearchResult(
 		}
 
 		eventCh <- CacheUpdateEventProgress{
-			ParishUrl:       parishUrl,
+			ParishURL:       parishURL,
 			NumRegisters:    numRegisters,
 			NumPlaceholders: numPlaceholders,
 			NumSources:      numSources,
@@ -232,7 +228,7 @@ func processSearchResult(
 	err = gorm.G[parish](db).Create(ctx, p)
 
 	eventCh <- CacheUpdateEventFinished{
-		ParishUrl: parishUrl,
+		ParishURL: parishURL,
 		Error:     err, // may be nil if no error
 	}
 }
@@ -298,7 +294,7 @@ func fetchImageSources(
 				return fmt.Errorf("fetch image metadata for %q: %w", source.URL, err)
 			}
 			images[i] = image{
-				Url:           source.URL,
+				URL:           source.URL,
 				Label:         source.Label,
 				ImageMetadata: head,
 				// ... populate missing fields later during sync

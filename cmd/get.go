@@ -56,13 +56,13 @@ Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
 }
 
 type imageDownloadStats struct {
-	total     uint64        // total number of images to download
+	total     int           // total number of images to download
 	start     time.Time     // time of first request
 	stop      time.Time     // time of last completed request
 	requested atomic.Uint64 // number of requested images
 	succeeded atomic.Uint64 // number of successfully downloaded images
 	failed    atomic.Uint64 // number of failed downloads
-	bytes     atomic.Uint64 // total bytes downloaded
+	bytes     atomic.Int64  // total bytes downloaded
 }
 
 // get is a subcommand that scrapes a church register page by its URL.
@@ -110,7 +110,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	for i, u := range input {
-		url, err := validateUrl(u, matricula.UrlResourceRegister)
+		url, err := validateURL(u, matricula.URLResourceRegister)
 		if err != nil && errors.Is(err, matricula.ErrInvalidURL) {
 			return cli.Exit(fmt.Sprintf("invalid matricula url (#%d): %s", i+1, u), 1)
 		}
@@ -127,7 +127,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	s := matricula.NewScraper(matricula.WithLogger(logger))
 
 	stats := &imageDownloadStats{
-		total: uint64(total),
+		total: total,
 		start: time.Now(),
 	}
 
@@ -157,7 +157,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			progressbar.OptionSetWriter(cmd.ErrWriter),
 			progressbar.OptionEnableColorCodes(cp != colorprofile.NoTTY), // TODO: disable dynamically via isatty?
 			progressbar.OptionSetDescription(
-				fmt.Sprintf("[[cyan]%d/%d[reset]] %s", idx+1, total, ui.FormatRegisterUrl(register)),
+				fmt.Sprintf("[[cyan]%d/%d[reset]] %s", idx+1, total, ui.FormatRegisterURL(register)),
 			),
 			progressbar.OptionSetRenderBlankState(true),
 			progressbar.OptionShowCount(),
@@ -183,7 +183,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		worker := func() {
 			defer wg.Done()
 			for img := range imagesCh {
-				logger.Debug("worker received image result", "url", img.Url, "error", img.Error)
+				logger.Debug("worker received image result", "url", img.URL, "error", img.Error)
 				err := handleImageResult(register, img, outdir, stats, bar, logger)
 				if err != nil {
 					if ctx.Err() != nil || errors.Is(err, context.Canceled) {
@@ -222,7 +222,7 @@ func handleImageResult(
 ) error {
 	if img.Error != nil {
 		stats.failed.Add(1)
-		return fmt.Errorf("download image %q: %w", img.Url, img.Error)
+		return fmt.Errorf("download image %q: %w", img.URL, img.Error)
 	}
 	// From now on, we own img.Body, so make sure to close it...
 
@@ -239,26 +239,26 @@ func handleImageResult(
 		filename, err := defaults.ImageFilename(&img)
 		if err != nil {
 			fail()
-			return fmt.Errorf("determine filename for image %q: %w", img.Url, err)
+			return fmt.Errorf("determine filename for image %q: %w", img.URL, err)
 		}
 		p, err := filepath.Abs(filepath.Join(outdir, filename))
 		if err != nil {
 			fail()
-			return fmt.Errorf("determine path for image %q: %w", img.Url, err)
+			return fmt.Errorf("determine path for image %q: %w", img.URL, err)
 		}
 		imgFilepath = p
 	} else { // default location
 		p, err := defaults.ImageStorageLocation(register, &img, "matricula-online")
 		if err != nil {
 			fail()
-			return fmt.Errorf("determine path for image %q: %w", img.Url, err)
+			return fmt.Errorf("determine path for image %q: %w", img.URL, err)
 		}
 		imgFilepath = p
 	}
 
-	if err := os.MkdirAll(filepath.Dir(imgFilepath), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(imgFilepath), 0o750); err != nil {
 		fail()
-		return fmt.Errorf("create directories for image %q: %w", img.Url, err)
+		return fmt.Errorf("create directories for image %q: %w", img.URL, err)
 	}
 
 	bytesWritten, err := util.WriteImage(img.Body, imgFilepath)
@@ -266,7 +266,7 @@ func handleImageResult(
 		// ownership of img.Body is NOT transferred to writeImage,
 		// so still need to close it
 		fail()
-		return fmt.Errorf("save image %q: %w", img.Url, err)
+		return fmt.Errorf("save image %q: %w", img.URL, err)
 	}
 	// close the body after successful download
 	if err := img.Body.Close(); err != nil {
@@ -282,13 +282,13 @@ func handleImageResult(
 
 	logger.Info(
 		"saved image to file",
-		"size", ui.HumanBytes(uint64(bytesWritten)),
+		"size", ui.HumanBytes(bytesWritten),
 		"file", imgFilepath,
-		"url", img.Url,
+		"url", img.URL,
 	)
 	bar.Add(1)
 	stats.succeeded.Add(1)
-	stats.bytes.Add(uint64(bytesWritten))
+	stats.bytes.Add(bytesWritten)
 
 	return nil
 }

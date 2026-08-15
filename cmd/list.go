@@ -90,7 +90,7 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	logger.Debug("collected input urls", "count", len(input))
 
 	for i, u := range input {
-		url, err := validateUrl(u, matricula.UrlResourceParish)
+		url, err := validateURL(u, matricula.URLResourceParish)
 		if err != nil && errors.Is(err, matricula.ErrInvalidURL) {
 			return cli.Exit(fmt.Sprintf("invalid matricula url (#%d): %s", i+1, u), 1)
 		}

@@ -23,21 +23,21 @@ type CacheUpdateEventTotalKnown struct{ Total int }
 // multiple [CacheUpdateEventProgress] and exactly one [CacheUpdateEventFinished]
 // events for the same parish.
 type CacheUpdateEventNewParish struct {
-	ParishUrl string
+	ParishURL string
 }
 
 // CacheUpdateEventRediscovered is emitted when a parish is re-discovered,
 // i.e. already tracked in the database. No more events will be emitted for
 // this parish.
 type CacheUpdateEventRediscovered struct {
-	ParishUrl string
+	ParishURL string
 }
 
 // CacheUpdateEventProgress is emitted repeatedly during the cache update process
 // and carries the latest information about the progress of the discovery
 // process for a parish.
 type CacheUpdateEventProgress struct {
-	ParishUrl       string
+	ParishURL       string
 	ReferenceOnly   bool  // none of the other fields (except Url) will be set if true
 	NumRegisters    int   // number true church registers in the parish
 	NumPlaceholders int   // number of placeholder church registers in the parish
@@ -51,7 +51,7 @@ type CacheUpdateEventProgress struct {
 // been stopped due to the error, and some registers/sources may not have been
 // discovered.
 type CacheUpdateEventFinished struct {
-	ParishUrl string
+	ParishURL string
 	Error     error
 }
 
@@ -74,7 +74,7 @@ type SyncEvent interface {
 // parish download.
 type SyncEventError struct {
 	// optional url of the parish related to the error, if applicable; non fatal
-	ParishUrl string
+	ParishURL string
 	Error     error
 }
 
@@ -82,7 +82,7 @@ type SyncEventError struct {
 // the downloading process for that parish. It contains metadata about the
 // targets of the download process, i.e. the number of images to download etc.
 type SyncEventStartDownload struct {
-	ParishUrl string // url of the parish for which the download is starting
+	ParishURL string // url of the parish for which the download is starting
 	NumImages int    // number of images to download for the parish
 	Size      int64  // size of all images to download for the parish in bytes // TODO: rename to `BytesTarget`
 }
@@ -90,7 +90,7 @@ type SyncEventStartDownload struct {
 // SyncEventProgress is emitted repeatedly during the download process of a
 // parish and carries new information about the progress of the download.
 type SyncEventProgress struct {
-	ParishUrl      string
+	ParishURL      string
 	NumDone        int   // number of images downloaded yet // TODO: rename `NumDownloaded`
 	SizeDownloaded int64 // cumulative size of downloaded images in bytes // TODO: rename `BytesDownloaded`
 }
@@ -100,7 +100,7 @@ type SyncEventProgress struct {
 // downloaded successfully. Otherwise, the download process for the parish has
 // been stopped due to the error, and some images may not have been downloaded.
 type SyncEventFinishDownload struct {
-	ParishUrl string
+	ParishURL string
 	Error     error
 }
 

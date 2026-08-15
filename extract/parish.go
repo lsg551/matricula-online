@@ -36,8 +36,10 @@ var (
 // Coordinates are hidden in the last <script> tag in the body within a
 // JavaScript variable called `feature`. This regular expression extracts
 // the coordinates from that variable.
-var coordPattern = `POINT \((-?\d+\.\d+)\s+(-?\d+\.\d+)\)`
-var coordRegex = regexp.MustCompile(coordPattern)
+var (
+	coordPattern = `POINT \((-?\d+\.\d+)\s+(-?\d+\.\d+)\)`
+	coordRegex   = regexp.MustCompile(coordPattern)
+)
 
 // Coordinates tries to extract the geographical coordinates of a parish from
 // the HTML page content of a parish page. If the parish does not have
@@ -48,7 +50,7 @@ func Coordinates(s *goquery.Selection) (types.Coordinates, error) {
 
 	scriptContent, err := LastScriptTag(s)
 	if err != nil {
-		return coords, fmt.Errorf("extract last script tag: %v", err)
+		return coords, fmt.Errorf("extract last script tag: %w", err)
 	}
 
 	matches := coordRegex.FindStringSubmatch(scriptContent)
@@ -57,7 +59,7 @@ func Coordinates(s *goquery.Selection) (types.Coordinates, error) {
 	}
 
 	if _, err = fmt.Sscanf(matches[0], "POINT (%f %f)", &coords.Longitude, &coords.Latitude); err != nil {
-		return coords, fmt.Errorf("cast coordinates to float: %v", err)
+		return coords, fmt.Errorf("cast coordinates to float: %w", err)
 	}
 
 	return coords, nil
@@ -142,7 +144,7 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, error) {
 		}
 
 		// index for assigning register row / notes row to the same register
-		var idx = (i - (i % 2)) / 2
+		idx := (i - (i % 2)) / 2
 
 		if i%2 == 0 { // even = register
 			// TODO: validate fields
@@ -162,7 +164,7 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, error) {
 				} else {
 					u, err := url.JoinPath("https://data.matricula-online.eu", href)
 					if err != nil {
-						return nil, fmt.Errorf("join url in row %d: %v", i, err)
+						return nil, fmt.Errorf("join url in row %d: %w", i, err)
 					} else {
 						link = u
 					}
@@ -185,7 +187,6 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, error) {
 			list, err := DefinitionList(dl)
 			if err != nil {
 				return nil, fmt.Errorf("parse notes of row %d: %v", idx, err)
-
 			}
 
 			b := new(bytes.Buffer)
@@ -277,7 +278,6 @@ func ParishMetadata(page *goquery.Selection) (types.ParishMetadata, error) {
 //
 // [Status Animarum]: https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/
 func ChurchRegisterPagination(page *goquery.Selection) (end int, ok bool, err error) {
-
 	// pagination lives in a <ul class="pagination">
 	list := page.Find("ul.pagination")
 	if list.Length() == 0 {

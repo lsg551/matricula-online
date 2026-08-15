@@ -1,3 +1,4 @@
+// Package config contains global configuration and and build flags.
 package config
 
 // NOTE: these variables are injected at compile time via -ldflags

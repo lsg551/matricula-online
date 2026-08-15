@@ -139,9 +139,9 @@ func newSyncModel(cancel context.CancelFunc, target backup.SyncTarget) *syncMode
 func (m syncModel) updateState(ev backup.SyncEvent) syncModel {
 	switch e := ev.(type) {
 	case backup.SyncEventStartDownload:
-		url, _ := matricula.NewURL(e.ParishUrl)
+		url, _ := matricula.NewURL(e.ParishURL)
 		m.index++
-		m.order[e.ParishUrl] = m.index
+		m.order[e.ParishURL] = m.index
 		m.state = append(m.state, syncModelState{
 			url:        url,
 			startedAt:  time.Now(),
@@ -151,14 +151,14 @@ func (m syncModel) updateState(ev backup.SyncEvent) syncModel {
 		})
 
 	case backup.SyncEventProgress:
-		i, _ := m.order[e.ParishUrl]
+		i, _ := m.order[e.ParishURL]
 		m.state[i].current = e.NumDone
 		m.state[i].bytesDownloaded = e.SizeDownloaded
 		percent := float64(m.state[i].current) / float64(m.state[i].total)
 		m.state[i].progress.SetPercent(percent)
 
 	case backup.SyncEventFinishDownload:
-		i, _ := m.order[e.ParishUrl]
+		i, _ := m.order[e.ParishURL]
 		m.state[i].finishedAt = time.Now()
 		m.state[i].done = true
 		m.state[i].err = e.Error
@@ -168,8 +168,8 @@ func (m syncModel) updateState(ev backup.SyncEvent) syncModel {
 		}
 
 	case backup.SyncEventError:
-		if e.ParishUrl != "" {
-			i, _ := m.order[e.ParishUrl]
+		if e.ParishURL != "" {
+			i, _ := m.order[e.ParishURL]
 			m.state[i].err = e.Error
 		} else {
 			// TODO: is it guaranteed that only one error per index will be sent?
@@ -253,8 +253,8 @@ func (m syncModel) View() tea.View {
 			imagesDownloaded,
 			m.target.ImagesToDownload,
 		),
-		ui.HumanBytes(uint64(bytesDownloaded))+" /",
-		ui.HumanBytes(uint64(m.target.ImagesToDownloadSize)),
+		ui.HumanBytes(bytesDownloaded)+" /",
+		ui.HumanBytes(m.target.ImagesToDownloadSize),
 		fmtDuration(time.Since(m.started)),
 	)
 
@@ -271,13 +271,13 @@ func generateSyncRows(m *syncModel, t *tabula.Table) (imagesDownloaded int64, by
 		bytesDownloaded += parish.bytesDownloaded
 
 		var (
-			idx                int    = m.order[parish.url.String()]
-			indexCol           string = fmtIndex(idx+1, m.target.NumParishes)
-			parishCol          string = ui.FormatParishUrl(parish.url)
-			statusCol          string = ""
-			bytesDownloadedCol string = ui.HumanBytes(uint64(parish.bytesDownloaded)) + " /"
-			totalBytesCol      string = ui.HumanBytes(uint64(parish.bytesTotal))
-			durationCol        string = fmtDuration(parish.finishedAt.Sub(parish.startedAt))
+			idx                = m.order[parish.url.String()]
+			indexCol           = fmtIndex(idx+1, m.target.NumParishes)
+			parishCol          = ui.FormatParishURL(parish.url)
+			bytesDownloadedCol = ui.HumanBytes(parish.bytesDownloaded) + " /"
+			totalBytesCol      = ui.HumanBytes(parish.bytesTotal)
+			durationCol        = fmtDuration(parish.finishedAt.Sub(parish.startedAt))
+			statusCol          string
 		)
 
 		if parish.done && parish.err == nil {
