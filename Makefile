@@ -26,10 +26,15 @@ TOOLS_MOD = -modfile=tools.mod
 
 lint: 	## Run the same checks as CI: gofmt diff, go vet, govulncheck, gosec, golangci-lint.
 	@fail=0; \
+	printf '\n========================================\n  gofmt -d (diff check)\n========================================\n'; \
 	gofmt -d -e -s . || fail=1; \
+	printf '\n========================================\n  go vet\n========================================\n'; \
 	go vet ./... || fail=1; \
+	printf '\n========================================\n  govulncheck\n========================================\n'; \
 	go tool $(TOOLS_MOD) govulncheck ./... || fail=1; \
+	printf '\n========================================\n  gosec\n========================================\n'; \
 	go tool $(TOOLS_MOD) gosec -conf=gosec.json -quiet ./... || fail=1; \
+	printf '\n========================================\n  golangci-lint\n========================================\n'; \
 	go tool $(TOOLS_MOD) golangci-lint run ./... || fail=1; \
 	exit $$fail
 
