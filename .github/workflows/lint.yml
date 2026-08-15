@@ -49,7 +49,7 @@ jobs:
       - name: Run gosec
         id: gosec
         continue-on-error: true
-        run: go tool -modfile=tools.mod gosec ./...
+        run: go tool -modfile=tools.mod gosec -conf=gosec.json ./...
 
         # This already includes govet
       - name: Run golangci-lint

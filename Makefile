@@ -29,7 +29,7 @@ lint: 	## Run the same checks as CI: gofmt diff, go vet, govulncheck, gosec, gol
 	gofmt -d -e -s . || fail=1; \
 	go vet ./... || fail=1; \
 	go tool $(TOOLS_MOD) govulncheck ./... || fail=1; \
-	go tool $(TOOLS_MOD) gosec ./... || fail=1; \
+	go tool $(TOOLS_MOD) gosec -conf=gosec.json -quiet ./... || fail=1; \
 	go tool $(TOOLS_MOD) golangci-lint run ./... || fail=1; \
 	exit $$fail
 
