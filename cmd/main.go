@@ -60,7 +60,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 func main() {
 	if exitCode, err := run(context.Background(), os.Args, os.Stdin, os.Stdout, os.Stderr); err != nil {
 		if errors.Is(err, context.Canceled) {
-			fmt.Fprintln(os.Stderr, "\nOperation canceled by user.")
+			fmt.Fprintln(os.Stderr, "\nOperation cancelled by user.")
 			// For a cancelled context, do NOT exit with non-zero code
 			// TODO: ideally this is wrapper in a cli.Exit as well...
 			os.Exit(0)

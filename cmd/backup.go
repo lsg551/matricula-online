@@ -233,7 +233,7 @@ func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions
 
 // dbCleanup is a helper that uses [backup.Backup.UpdateStats] to update the
 // database after a sync or cache update. It should always be invoked, i.e.,
-// either (a) after a complete run or (b) if the user canceled early.
+// either (a) after a complete run or (b) if the user cancelled early.
 //
 // It creates a new signla-aware context that is caneled upon SIGINT/TERM. The
 // context error will be returned in this case.
@@ -241,9 +241,9 @@ func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions
 // NOTE: dbCleanup prints user messages to the provided writer and hence
 // bypasses the [main]'s context cancelation handling.
 func dbCleanup(w io.Writer, b *backup.Backup, opts backup.UpdateStatsOptions) error {
-	fmt.Fprintln(w, "\nOperation canceled. Updating database, please wait... (press Ctrl+C to abort)")
+	fmt.Fprintln(w, "\nOperation cancelled. Updating database, please wait... (press Ctrl+C to abort)")
 	// acquire a new signal-aware context because the previous one has
-	// been canceled / shadowed by the cache update's context
+	// been cancelled / shadowed by the cache update's context
 	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := b.UpdateStats(sigCtx, opts); err != nil {
@@ -294,7 +294,7 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 	}); err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			// HACK: suppress `main` context cancelation printing if dbCleanup is
-			// successful; if dbCleanup is also canceled, the information is printed
+			// successful; if dbCleanup is also cancelled, the information is printed
 			// twice... maybe change this in the future
 			return dbCleanup(w, b, backup.UpdateStatsOptions{LastCacheUpdate: time.Now()})
 		} else {

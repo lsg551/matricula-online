@@ -115,7 +115,7 @@ type ScrapeChurchRegisterImagesOption func(*scrapeChurchRegisterImagesOptions)
 //
 // This also directly affects the channel size of [Image]s returned by
 // [Scraper.ChurchRegisterImages]. [Image.Body] must be closed within the HTTP
-// timeout; otherwise the context will be canceled. The caller should therefore
+// timeout; otherwise the context will be cancelled. The caller should therefore
 // ensure enough reading capacity of the channel.
 //
 // If not set, the default value is 1.

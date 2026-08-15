@@ -149,7 +149,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		//
 		// TODO: use bubbletea's one for consistency
 
-		// FIXME: setting --no-color works – but it prints the color codes as raw text...
+		// FIXME: setting --no-color works – but it prints the colour codes as raw text...
 
 		_, cp := colorprofilesFromCtx(ctx)
 		bar := progressbar.NewOptions(
@@ -187,7 +187,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 				err := handleImageResult(register, img, outdir, stats, bar, logger)
 				if err != nil {
 					if ctx.Err() != nil || errors.Is(err, context.Canceled) {
-						continue // user canceled; suppress noisy expected errors
+						continue // user cancelled; suppress noisy expected errors
 					}
 					fmt.Fprintln(cmd.ErrWriter, err)
 				}

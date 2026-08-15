@@ -237,7 +237,7 @@ func readStdin(r io.Reader) ([]string, error) {
 //
 // --format is used to explictly specify the output format. The data format
 // must be supported by [exporters], otherwise an error is raised.
-// Note that --format has no default value in favor of --output inference,
+// Note that --format has no default value in favour of --output inference,
 // but [formatFlagDefault] provides a default format when --output is not set
 // (or set to '-').
 func newFormatFlag(r exporter.Registry) *cli.StringFlag {
