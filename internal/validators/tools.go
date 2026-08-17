@@ -15,8 +15,7 @@ func WrapExit[T any](validator Validator[T], code int) Validator[T] {
 	return func(v T) error {
 		err := validator(v)
 		if err != nil {
-			var ec cli.ExitCoder
-			if !errors.As(err, &ec) {
+			if _, ok := errors.AsType[cli.ExitCoder](err); !ok {
 				return cli.Exit(err, code)
 			}
 		}
