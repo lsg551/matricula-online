@@ -34,6 +34,8 @@ import (
 // - No concurrency (for parishesm, maybe multiple images)
 
 // RenderSync renders the progress of [backup.SyncEvent]s in the terminal.
+//
+//nolint:dupl // TODO: refactor before becoming non-experimental
 func RenderSync(
 	ctx context.Context,
 	cancel context.CancelFunc,
@@ -182,6 +184,7 @@ func (m syncModel) updateState(ev backup.SyncEvent) syncModel {
 
 func (m syncModel) Init() tea.Cmd { return m.spinner.Tick }
 
+//nolint:dupl // TODO: refactor before becoming non-experimental
 func (m syncModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case spinner.TickMsg:

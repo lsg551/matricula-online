@@ -28,9 +28,10 @@ var (
 	// currently running matricula.
 	ErrVersionConflict = errors.New("version conflict between database and matricula version")
 
-	// default directory in which (or in whose subdirs) images will be stored
+	// DefaultDataStoreRoot is the default directory in which (or in whose subdirs)
+	// images will be stored.
 	DefaultDataStoreRoot = filepath.Join(xdg.DataHome, "matricula", "images")
-	// default path to the database file
+	// DefaultDatabasePath is the default path to the database file.
 	DefaultDatabasePath = filepath.Join(xdg.DataHome, "matricula", "backup.db")
 )
 

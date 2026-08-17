@@ -58,6 +58,8 @@ type RenderCacheUpdateOptions struct {
 
 // RenderCacheUpdate renders the progress of [backup.CacheUpdateEvent]s in the
 // terminal.
+//
+//nolint:dupl // TODO: refactor before becoming non-experimental
 func RenderCacheUpdate(
 	ctx context.Context,
 	cancel context.CancelFunc,
@@ -242,6 +244,7 @@ func (m cacheUpdateModel) updateState(ev backup.CacheUpdateEvent) cacheUpdateMod
 
 func (m cacheUpdateModel) Init() tea.Cmd { return m.spinner.Tick }
 
+//nolint:dupl // TODO: refactor before becoming non-experimental
 func (m cacheUpdateModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case spinner.TickMsg:

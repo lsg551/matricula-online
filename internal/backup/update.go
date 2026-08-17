@@ -117,8 +117,9 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 			}
 		}
 
+		//nolint:staticcheck // SA9003: dead branch kept intentionally, open TODO
 		if !hasSearchResults {
-			// TODO: handle this?
+			// TODO: an empty SearchResults stream should be propagated to the caller —
 		}
 	}()
 
