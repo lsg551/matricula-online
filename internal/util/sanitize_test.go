@@ -43,6 +43,7 @@ func TestSanitizeInt(t *testing.T) {
 
 	for _, tt := range posTests {
 		t.Run(tt.input, func(t *testing.T) {
+			t.Parallel()
 			n, err := SanitizeInt(tt.input)
 			if err != nil {
 				t.Errorf("expected integer, got error: %v", err)
@@ -56,6 +57,7 @@ func TestSanitizeInt(t *testing.T) {
 
 	for _, input := range negTests {
 		t.Run(input, func(t *testing.T) {
+			t.Parallel()
 			_, err := SanitizeInt(input)
 			if err == nil {
 				t.Errorf("expected error, got nil for input %q", input)

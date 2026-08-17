@@ -457,6 +457,7 @@ func Test_validateOutputAndFormat(t *testing.T) {
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
 			gotSink, gotErr := validateOutputAndFormat(tt.cmd, mockRegistry, stdout)
 			if !tt.wantErr && gotErr != nil {
 				t.Fatalf("validateOutputAndFormat() failed unexpectedly: %v", gotErr)
