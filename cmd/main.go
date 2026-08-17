@@ -48,7 +48,8 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	cmd.ExitErrHandler = func(context.Context, *cli.Command, error) {}
 
 	if err = cmd.Run(ctx, args); err != nil {
-		if exitErr, ok := err.(cli.ExitCoder); ok {
+		var exitErr cli.ExitCoder
+		if errors.As(err, &exitErr) {
 			return exitErr.ExitCode(), err
 		}
 		return 1, err
@@ -74,10 +75,10 @@ func main() {
 
 		// TODO: handle MultiErrors?
 		// TODO: handle unknownCommandError and unknownFlagError
-		switch err.(type) {
-		case usageError:
+		var ue usageError
+		if errors.As(err, &ue) {
 			fmt.Fprintf(os.Stderr, "Incorrect usage: %v\n", err)
-		default:
+		} else {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		}
 

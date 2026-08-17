@@ -1,6 +1,10 @@
 package validators
 
-import "github.com/urfave/cli/v3"
+import (
+	"errors"
+
+	"github.com/urfave/cli/v3"
+)
 
 type Validator[T any] func(T) error
 
@@ -11,7 +15,8 @@ func WrapExit[T any](validator Validator[T], code int) Validator[T] {
 	return func(v T) error {
 		err := validator(v)
 		if err != nil {
-			if _, ok := err.(cli.ExitCoder); !ok {
+			var ec cli.ExitCoder
+			if !errors.As(err, &ec) {
 				return cli.Exit(err, code)
 			}
 		}
