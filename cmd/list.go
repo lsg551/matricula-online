@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
@@ -58,7 +57,6 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	var (
 		input      = cmd.StringArgs("url")
-		urls       []matricula.URL
 		concurrent = cmd.Uint8(parallelFlagKey)
 		logger     = loggerFromCtx(ctx)
 	)
@@ -89,18 +87,9 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	logger.Debug("collected input urls", "count", len(input))
 
-	for i, u := range input {
-		url, err := validateURL(u, matricula.URLResourceParish)
-		if err != nil && errors.Is(err, matricula.ErrInvalidURL) {
-			return cli.Exit(fmt.Sprintf("invalid matricula url (#%d): %s", i+1, u), 1)
-		}
-		if err != nil && errors.Is(err, matricula.ErrUnknownResource) {
-			return cli.Exit(fmt.Sprintf("url not a parish (#%d): %s", i+1, u), 1)
-		}
-		if err != nil {
-			return cli.Exit(fmt.Errorf("parsing url (#%d): %s: %w", i+1, u, err), 1)
-		}
-		urls = append(urls, url)
+	urls, err := collectURLs(input, matricula.URLResourceParish)
+	if err != nil {
+		return err
 	}
 
 	if !cmd.IsSet(parallelFlagKey) {

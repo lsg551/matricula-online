@@ -175,6 +175,25 @@ func validateURL(url string, t matricula.URLResource) (matricula.URL, error) {
 	return u, nil
 }
 
+// collectURLs validates each url string in input against the resource type t,
+// returning the parsed [matricula.URL]s or an early [cli.Exit] error.
+func collectURLs(input []string, t matricula.URLResource) ([]matricula.URL, error) {
+	urls := make([]matricula.URL, 0, len(input))
+	for i, u := range input {
+		url, err := validateURL(u, t)
+		switch {
+		case err != nil && errors.Is(err, matricula.ErrInvalidURL):
+			return nil, cli.Exit(fmt.Sprintf("invalid matricula url (#%d): %s", i+1, u), 1)
+		case err != nil && errors.Is(err, matricula.ErrUnknownResource):
+			return nil, cli.Exit(fmt.Sprintf("url not a %s (#%d): %s", t.String(), i+1, u), 1)
+		case err != nil:
+			return nil, cli.Exit(fmt.Errorf("parsing url (#%d): %s: %w", i+1, u, err), 1)
+		}
+		urls = append(urls, url)
+	}
+	return urls, nil
+}
+
 // fdStream is implemented by streams that expose a file descriptor.
 // [os.File] satisfies this interface, which allows terminal detection for both
 // readers and writers.

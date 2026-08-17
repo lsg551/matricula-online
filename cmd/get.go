@@ -71,7 +71,6 @@ type imageDownloadStats struct {
 func get(ctx context.Context, cmd *cli.Command) error {
 	var (
 		input      = cmd.StringArgs("url")
-		urls       []matricula.URL
 		outdir     = cmd.String("output-dir")
 		logger     = loggerFromCtx(ctx)
 		printStats = cmd.Bool(statsFlagKey)
@@ -109,18 +108,9 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		input = stdin
 	}
 
-	for i, u := range input {
-		url, err := validateURL(u, matricula.URLResourceRegister)
-		if err != nil && errors.Is(err, matricula.ErrInvalidURL) {
-			return cli.Exit(fmt.Sprintf("invalid matricula url (#%d): %s", i+1, u), 1)
-		}
-		if err != nil && errors.Is(err, matricula.ErrUnknownResource) {
-			return cli.Exit(fmt.Sprintf("url not a church register (#%d): %s", i+1, u), 1)
-		}
-		if err != nil {
-			return cli.Exit(fmt.Errorf("parsing url (#%d): %s: %w", i+1, u, err), 1)
-		}
-		urls = append(urls, url)
+	urls, err := collectURLs(input, matricula.URLResourceRegister)
+	if err != nil {
+		return err
 	}
 
 	total := len(urls)
