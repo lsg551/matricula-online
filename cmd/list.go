@@ -61,7 +61,7 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		logger     = loggerFromCtx(ctx)
 	)
 
-	sink, err := validateOutputAndFormat(cmd, listCmdRegistry, cmd.Writer)
+	sink, err := newOutputSink(cmd, listCmdRegistry, cmd.Writer, logger)
 	if err != nil {
 		return cli.Exit(fmt.Errorf("create sink: %w", err), 1)
 	}
