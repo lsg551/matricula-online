@@ -1,0 +1,77 @@
+version: "2"
+
+linters:
+  default: standard
+  disable:
+    # govet is run separately
+    - govet
+    # gosec is run separately
+    - gosec
+  enable:
+    - errname
+    - bodyclose
+    - containedctx
+    - cyclop
+    - dupl
+    - gocognit
+    - godoclint
+    - mirror
+    - modernize
+    - nestif
+    - paralleltest
+    - prealloc
+    - makezero
+    - err113
+    - errorlint
+    - nilnil
+    - copyloopvar
+  settings:
+    errcheck:
+      exclude-functions:
+        - io.Copy
+        - fmt.Fprintf
+        - fmt.Fprintln
+        - "(io.ReadCloser).Close"
+        - "(io.Closer).Close"
+        - "(*os.File).Close"
+        - "(*github.com/schollz/progressbar/v3.ProgressBar).Exit"
+        - "(*github.com/schollz/progressbar/v3.ProgressBar).Add"
+        - "(*github.com/lsg551/tabula.Table).AddRow"
+    dupl:
+      threshold: 75
+    cyclop:
+      max-complexity: 15
+      package-average: 15
+    gocognit:
+      min-complexity: 25
+    staticcheck:
+      checks:
+        - all
+        - "-S1005"
+        - "-ST1023"
+  exclusions:
+    rules:
+      # ignore all unused findings for now
+      - path: ".*"
+        linters:
+          - unused
+      # CLI handlers get messy; skip cyclop complexity in cmd/
+      - path: "^cmd/"
+        linters:
+          - cyclop
+          - gocognit
+      # err113: allow dynamic error messages without defining sentinel errors
+      - linters:
+          - err113
+        text: "do not define dynamic errors"
+      # gocognit + cyclop: skip complexity checks on test files
+      - path: '_test\.go'
+        linters:
+          - gocognit
+          - cyclop
+          - prealloc
+      # TODO: as long as the "backup" feature is experimental, ignore the
+      # following warnings; enable again before becoming non-experimental
+      - path: "internal/backup/*"
+        linters:
+          - gocognit
