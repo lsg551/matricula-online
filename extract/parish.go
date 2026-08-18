@@ -115,8 +115,8 @@ func ExternalRef(page *goquery.Selection) (string, error) {
 //     [ErrNoChurchRegisters]. Try to extract an external reference instead via
 //     [ExternalRef] in this case.
 //   - A [types.ChurchRegister] might be a placeholder and does not necessarily
-//     point to an actual church register. See [types.ChurchRegister] for
-//     details.
+//     point to an actual church register. See
+//     [types.ChurchRegister.IsPlaceholder] for details.
 func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, error) {
 	table := page.Find(".table-responsive table")
 	rowSelection := table.Find("tr")
@@ -125,81 +125,76 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, error) {
 	if table.Length() == 0 || rowSelection.Length() == 0 {
 		return nil, ErrNoChurchRegisters
 	}
-	// just move the results into a slice, easier to do error handling in a
-	// Go-native loop
-	var rows []goquery.Selection
-	rowSelection.Each(func(i int, row *goquery.Selection) {
-		rows = append(rows, *row)
-	})
 
-	// each register has 2 rows, exclude header row
-	numRegisters := (len(rows) - 1) / 2
-	registers := make([]types.ChurchRegister, numRegisters)
+	var rows []*goquery.Selection
+	for _, row := range rowSelection.EachIter() {
+		rows = append(rows, row)
+	}
 
-	for i, row := range rows {
-		if i == 0 {
-			continue // skip first <tr>, bc it's the header row
-		} else {
-			i -= 1 // adjust index to exclude header row
+	// each register has 2 rows (register row and notes row),
+	// exclude the header row
+	registers := make([]types.ChurchRegister, 0, (len(rows)-1)/2)
+
+	for j := 1; j < len(rows); j += 2 {
+		registerRow := rows[j]
+
+		if j+1 >= len(rows) {
+			return nil, fmt.Errorf("register in row %d has no notes row", j)
+		}
+		notesRow := rows[j+1]
+
+		link, isPlaceholder, err := registerLink(j, registerRow)
+		if err != nil {
+			return nil, err
 		}
 
-		// index for assigning register row / notes row to the same register
-		idx := (i - (i % 2)) / 2
-
-		if i%2 == 0 { // even = register
-			// TODO: validate fields
-
-			// NOTE: when the church register is a placerholder, the first
-			// button, normally containing the link to the webviewer, is a
-			// <button> instead of an <a> tag and does not contain this href
-			// attribute; `row` is a <tr> here
-
-			isPlaceholder := row.Children().First().Find("button").Length() > 0
-			var link string
-
-			if !isPlaceholder {
-				href := strings.TrimSpace(row.Find("td").First().Find("a").AttrOr("href", ""))
-				if href == "" {
-					return nil, fmt.Errorf("missing url in row %d", i)
-				} else {
-					u, err := url.JoinPath("https://data.matricula-online.eu", href)
-					if err != nil {
-						return nil, fmt.Errorf("join url in row %d: %w", i, err)
-					} else {
-						link = u
-					}
-				}
-			}
-
-			registers[idx] = types.ChurchRegister{
-				IsPlaceholder: isPlaceholder,
-				URL:           link,
-				ArchivalID:    row.Find("td").Eq(1).Text(),
-				Type:          row.Find("td").Eq(2).Text(),
-				Date:          row.Find("td").Eq(3).Text(),
-			}
-		} else { // odd = notes for the register in the previous row
-			dl := row.Find("td dl")
-			if dl.Length() == 0 {
-				return nil, fmt.Errorf("no <dl> found for notes of row %d", i)
-			}
-
-			list, err := DefinitionList(dl)
-			if err != nil {
-				return nil, fmt.Errorf("parse notes of row %d: %w", idx, err)
-			}
-
-			b := new(bytes.Buffer)
-			for key, value := range list {
-				fmt.Fprintf(b, "%s=\"%s\"\n", key, value)
-			}
-
-			registers[idx].Notes = b.String()
+		reg := types.ChurchRegister{
+			IsPlaceholder: isPlaceholder,
+			URL:           link,
+			ArchivalID:    registerRow.Find("td").Eq(1).Text(),
+			Type:          registerRow.Find("td").Eq(2).Text(),
+			Date:          registerRow.Find("td").Eq(3).Text(),
 		}
 
+		dl := notesRow.Find("td dl")
+		if dl.Length() == 0 {
+			return nil, fmt.Errorf("no <dl> found for notes of row %d", j+1)
+		}
+
+		list, err := DefinitionList(dl)
+		if err != nil {
+			return nil, fmt.Errorf("parse notes of row %d: %w", j+1, err)
+		}
+
+		b := new(bytes.Buffer)
+		for key, value := range list {
+			fmt.Fprintf(b, "%s=\"%s\"\n", key, value)
+		}
+		reg.Notes = b.String()
+
+		registers = append(registers, reg)
 	}
 
 	return registers, nil
+}
+
+// registerLink returns the webviewer link for a register row together with
+// its placeholder status. A placeholder register renders a <button> instead of
+// an <a> and therefore has no link.
+func registerLink(i int, row *goquery.Selection) (link string, isPlaceholder bool, err error) {
+	isPlaceholder = row.Children().First().Find("button").Length() > 0
+	if isPlaceholder {
+		return "", true, nil
+	}
+	href := strings.TrimSpace(row.Find("td").First().Find("a").AttrOr("href", ""))
+	if href == "" {
+		return "", false, fmt.Errorf("missing url in row %d", i)
+	}
+	u, err := url.JoinPath("https://data.matricula-online.eu", href)
+	if err != nil {
+		return "", false, fmt.Errorf("join url in row %d: %w", i, err)
+	}
+	return u, false, nil
 }
 
 // ==================== (4) parish description  ====================
