@@ -6,6 +6,8 @@ import (
 	"fmt"
 	"net/url"
 
+	"github.com/PuerkitoBio/goquery"
+
 	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/types"
 )
@@ -60,6 +62,18 @@ type SearchResult struct {
 	Result *types.SearchResult
 }
 
+// searchPage is a single page of search results.
+type searchPage struct {
+	// Results is the list of extracted results on the page (may be empty).
+	Results []*types.SearchResult
+	// Total is the total number of search results, set on the first page.
+	Total int
+	// Next is the URL of the next page; empty when the search is done.
+	Next string
+	// Done is true when no further pages exist.
+	Done bool
+}
+
 // SearchResults scrapes Matricula Online's [search results page].
 //
 // If no search criteria ([SearchOption]) are configured, the search may yield
@@ -81,84 +95,92 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 	go func() {
 		defer close(resultCh)
 
-		var total int // number of results in total (length of types.SearchResult)
+		var total int // number of results in total
 		nextURL := NewSearchURL(opts...)
 
 		for ctx.Err() == nil {
-			s.log.Debug("fetch search results page", "url", nextURL)
-
-			html, err := s.fetchHTML(ctx, nextURL)
+			page, err := s.fetchSearchPage(ctx, nextURL)
 			if err != nil {
-				if ctx.Err() != nil {
-					return
-				}
-				resultCh <- SearchResult{
-					Error: fmt.Errorf("fetch page %s: %w", nextURL, err),
+				if ctx.Err() == nil {
+					resultCh <- SearchResult{Error: fmt.Errorf("search page: %w", err)}
 				}
 				return
 			}
 
-			results, err := extract.SearchResults(html.Selection)
-			if err != nil {
-				if errors.Is(err, extract.ErrNoSearchResults) {
-					resultCh <- SearchResult{
-						Error: extract.ErrNoSearchResults,
-					}
-				} else {
-					resultCh <- SearchResult{
-						Error: fmt.Errorf("extract search results: %w", err),
-					}
-				}
-				return
-			}
 			if total == 0 {
-				if yield, err := extract.SearchMetadata(html.Selection); err != nil {
-					s.log.Error("extract search yield", "error", err)
-				} else {
-					total = yield.Results
-				}
+				total = page.Total
 			}
-
-			for _, r := range results {
-				resultCh <- SearchResult{
-					Total:  total,
-					Result: r,
-				}
+			for _, r := range page.Results {
+				resultCh <- SearchResult{Total: total, Result: r}
 			}
-
-			nextURLQueryParams, err := extract.SearchPagination(html.Selection)
-			if err != nil {
-				if errors.Is(err, extract.ErrEndOfPagination) ||
-					errors.Is(err, extract.ErrNoPagination) {
-					// no more next page -> function returns -> channel closes
-					// do not treat this as an error
-					s.log.Info(err.Error())
-				} else {
-					resultCh <- SearchResult{
-						Error: fmt.Errorf("extract pagination: %w", err),
-					}
-				}
+			if page.Done {
 				return
 			}
-
-			// resolve the relative next-page href against the current page URL
-			pageURL, err := url.Parse(nextURL)
-			if err != nil {
-				resultCh <- SearchResult{
-					Error: fmt.Errorf("parse page url %s: %w", nextURL, err),
-				}
-				return
-			}
-			ref, err := url.Parse(nextURLQueryParams)
-			if err != nil {
-				resultCh <- SearchResult{
-					Error: fmt.Errorf("parse next page href %s: %w", nextURLQueryParams, err),
-				}
-				return
-			}
-			nextURL = pageURL.ResolveReference(ref).String()
+			nextURL = page.Next
 		}
 	}()
 
 	return resultCh
+}
+
+// fetchSearchPage fetches and parses a single page of search results.
+func (s *Scraper) fetchSearchPage(ctx context.Context, url string) (searchPage, error) {
+	s.log.Debug("fetch search results page", "url", url)
+
+	html, err := s.fetchHTML(ctx, url)
+	if err != nil {
+		return searchPage{}, err
+	}
+
+	page, err := s.parseSearchPage(url, html.Selection)
+	if err != nil {
+		return searchPage{}, err
+	}
+	return page, nil
+}
+
+// parseSearchPage extracts the search results, total, and next-page URL from a
+// single page, resolving the pagination href against baseURL.
+func (s *Scraper) parseSearchPage(baseURL string, page *goquery.Selection) (searchPage, error) {
+	results, err := extract.SearchResults(page)
+	if err != nil {
+		return searchPage{}, err
+	}
+
+	var total int
+	yield, err := extract.SearchMetadata(page)
+	if err != nil {
+		s.log.Error("extract search yield", "error", err)
+	} else {
+		total = yield.Results
+		s.log.Debug("extract search yield", "total", total)
+	}
+
+	pagination, err := extract.SearchPagination(page)
+	if err != nil {
+		if errors.Is(err, extract.ErrEndOfPagination) || errors.Is(err, extract.ErrNoPagination) {
+			s.log.Info(err.Error())
+			return searchPage{Results: results, Total: total, Done: true}, nil
+		}
+		return searchPage{}, err
+	}
+
+	next, err := s.resolveRelativeURL(baseURL, pagination)
+	if err != nil {
+		return searchPage{}, err
+	}
+	return searchPage{Results: results, Total: total, Next: next}, nil
+}
+
+// resolveRelativeURL resolves the (relative) next-page href against baseURL.
+func (s *Scraper) resolveRelativeURL(baseURL, href string) (string, error) {
+	base, err := url.Parse(baseURL)
+	if err != nil {
+		return "", fmt.Errorf("parse page url %s: %w", baseURL, err)
+	}
+	ref, err := url.Parse(href)
+	if err != nil {
+		return "", fmt.Errorf("parse next page href %s: %w", href, err)
+	}
+	return base.ResolveReference(ref).String(), nil
 }
