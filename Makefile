@@ -3,6 +3,8 @@ COMMIT = $(shell git rev-parse --short HEAD)
 DATE = $(shell date -u +'%Y-%m-%dT%H:%M:%SZ')
 LINKER_FLAGS = -X 'github.com/lsg551/matricula-online/internal/config.Version=$(VERSION)' -X 'github.com/lsg551/matricula-online/internal/config.Revision=$(COMMIT)' -X 'github.com/lsg551/matricula-online/internal/config.BuildDate=$(DATE)'
 LDFLAGS = -ldflags "$(LINKER_FLAGS)"
+TOOLS_MOD = -modfile=tools.mod
+
 
 all: matricula
 
@@ -22,7 +24,9 @@ dev: 	## Build the development matricula binary for the local OS/ARCH
 fmt: 	## Format all Go sources with gofmt (writes back).
 	gofmt -w -s .
 
-TOOLS_MOD = -modfile=tools.mod
+.PHONY: test
+test:	## Run unit tests
+	go test -v ./...
 
 lint: 	## Run the same checks as CI: gofmt diff, go vet, govulncheck, gosec, golangci-lint.
 	@fail=0; \
