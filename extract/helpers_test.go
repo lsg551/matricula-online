@@ -10,9 +10,10 @@ import (
 
 const (
 	// --- parishes ---
-	parishHTML            = "parish.html"                 // normal parish
-	parishPaginatedHTML   = "parish-paginated-table.html" // parish with paginated table
-	parishWithoutDataHTML = "parish-reference-only.html"  // reference-only parish
+	parishHTML            = "parish.html"                   // normal parish
+	parishPaginatedHTML   = "parish-paginated-table.html"   // parish with paginated table
+	parishWithoutDataHTML = "parish-reference-only.html"    // reference-only parish
+	parishPlaceholders    = "parish-with-placeholders.html" // parish with placeholder rows
 
 	// --- church registers ---
 	churchRegisterHTML = "church-register.html" // web view of a church register
