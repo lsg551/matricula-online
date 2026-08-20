@@ -176,10 +176,12 @@ func newOutputSink(cmd flagState, registry exporter.Registry, defaultOut io.Writ
 // It ensures the user-specified format is included in the given
 // [exporter.Registry].
 func newFormatFlag(r exporter.Registry) *cli.StringFlag {
+	formats := strings.Join(r.Suffixes(), ",")
+
 	return &cli.StringFlag{
 		Name:             formatFlagKey,
 		Aliases:          []string{"f"},
-		Usage:            "force an output `FORMAT`; automatically inferred from --output if not used",
+		Usage:            fmt.Sprintf("force an output `FORMAT` (%s); automatically inferred from --output if not used", formats),
 		Value:            formatFlagDefault,
 		ValidateDefaults: true,
 		Validator: func(s string) error {
