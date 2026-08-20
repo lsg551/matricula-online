@@ -90,4 +90,9 @@ Then update the tables and tests.
         <td>Search results page without any unsuccessful / no search results</td>
         <td><a href="https://data.matricula-online.eu/en/suchen/?place=abcdefg&diocese=&date_range=1500%2C2000">"Search for Places" (random search criteria)</a></td>
     </tr>
+    <tr>
+        <td><a href="./search-by-place.html"><code>search-by-place.html</code></a></td>
+        <td>Search results for the keyword "Paderborn"; useful to test against inconsistent HTML due to injected &#60;mark&#62; tags </td>
+        <td><a href="https://data.matricula-online.eu/de/suchen/?place=Paderborn&diocese=&date_range=1500%2C2000">"Search for Places" (with --place=Paderborn)</a></td>
+    </tr>
 </table>
