@@ -63,7 +63,7 @@ necessarily be in your `$PATH`.
 Prerequisites:
 
 - Git
-- Go 1.24 or higher
+- Go (the minimum version is specified in [go.mod](./go.mod))
 
 Clone the repository and run the Makefile's build target to compile the binary
 for your OS and architecture.
@@ -92,7 +92,7 @@ simple `go build` command with flags (that can safely be omitted).
 
 </details>
 
-## CLI Usage Example
+## Usage Example
 
 If you just want to scrape some images from church registers, simply open the
 parish's main page on Matricula Online, for example
