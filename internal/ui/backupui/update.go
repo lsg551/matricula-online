@@ -58,6 +58,8 @@ type RenderCacheUpdateOptions struct {
 
 // RenderCacheUpdate renders the progress of [backup.CacheUpdateEvent]s in the
 // terminal.
+//
+//nolint:dupl // TODO: refactor before becoming non-experimental
 func RenderCacheUpdate(
 	ctx context.Context,
 	cancel context.CancelFunc,
@@ -180,17 +182,17 @@ func (m cacheUpdateModel) updateState(ev backup.CacheUpdateEvent) cacheUpdateMod
 	case backup.CacheUpdateEventTotalKnown:
 		m.total = e.Total
 	case backup.CacheUpdateEventNewParish:
-		url, _ := matricula.NewURL(e.ParishUrl)
+		url, _ := matricula.NewURL(e.ParishURL)
 		m.index++
-		m.order[e.ParishUrl] = m.index
+		m.order[e.ParishURL] = m.index
 		m.state = append(m.state, cacheUpdateState{
 			url:       url,
 			startedAt: time.Now(),
 		})
 	case backup.CacheUpdateEventRediscovered:
-		url, _ := matricula.NewURL(e.ParishUrl)
+		url, _ := matricula.NewURL(e.ParishURL)
 		m.index++
-		m.order[e.ParishUrl] = m.index
+		m.order[e.ParishURL] = m.index
 		m.state = append(m.state, cacheUpdateState{
 			url:           url,
 			alreadyCached: true,
@@ -199,7 +201,7 @@ func (m cacheUpdateModel) updateState(ev backup.CacheUpdateEvent) cacheUpdateMod
 			done:          true,
 		})
 	case backup.CacheUpdateEventProgress:
-		if idx, ok := m.order[e.ParishUrl]; ok {
+		if idx, ok := m.order[e.ParishURL]; ok {
 			state := m.state[idx]
 			// NOTE: [CacheUpdateEventProgress] events are partial, meaning
 			// they are cumulative and only *sometimes* carry updated counts;
@@ -224,7 +226,7 @@ func (m cacheUpdateModel) updateState(ev backup.CacheUpdateEvent) cacheUpdateMod
 			m.progress.SetPercent(percent)
 		}
 	case backup.CacheUpdateEventFinished:
-		if idx, ok := m.order[e.ParishUrl]; ok {
+		if idx, ok := m.order[e.ParishURL]; ok {
 			state := m.state[idx]
 			if e.Error != nil {
 				state.err = e.Error
@@ -242,6 +244,7 @@ func (m cacheUpdateModel) updateState(ev backup.CacheUpdateEvent) cacheUpdateMod
 
 func (m cacheUpdateModel) Init() tea.Cmd { return m.spinner.Tick }
 
+//nolint:dupl // TODO: refactor before becoming non-experimental
 func (m cacheUpdateModel) Update(msg tea.Msg) (tea.Model, tea.Cmd) {
 	switch msg := msg.(type) {
 	case spinner.TickMsg:
@@ -328,9 +331,9 @@ func (m cacheUpdateModel) View() tea.View {
 	t.AddSummary(
 		fmtIndex(m.total, m.total),
 		fmt.Sprintf("Total   [%s] %.1f%%", m.progress.ViewAs(percent), percent*100),
-		totalRegsCol,              // registers column
-		strconv.Itoa(ts),          // images column
-		ui.HumanBytes(uint64(tb)), // size column
+		totalRegsCol,      // registers column
+		strconv.Itoa(ts),  // images column
+		ui.HumanBytes(tb), // size column
 		fmtDuration(time.Since(m.started)),
 	)
 
@@ -348,13 +351,13 @@ func generateCacheUpdateRows(m *cacheUpdateModel, t *tabula.Table) {
 		}
 
 		var (
-			idx          int    = m.order[parish.url.String()]
-			indexCol     string = fmtIndex(idx+1, m.total)
-			parishCol    string = ui.FormatParishUrl(parish.url)
-			registersCol string = strconv.Itoa(parish.numRegisters)
-			imagesCol    string = strconv.Itoa(parish.numSources)
-			sizeCol      string = ui.HumanBytes(uint64(parish.bytesTotal))
-			durationCol  string = fmtDuration(parish.finishedAt.Sub(parish.startedAt))
+			idx          = m.order[parish.url.String()]
+			indexCol     = fmtIndex(idx+1, m.total)
+			parishCol    = ui.FormatParishURL(parish.url)
+			registersCol = strconv.Itoa(parish.numRegisters)
+			imagesCol    = strconv.Itoa(parish.numSources)
+			sizeCol      = ui.HumanBytes(parish.bytesTotal)
+			durationCol  = fmtDuration(parish.finishedAt.Sub(parish.startedAt))
 		)
 		if parish.numPlaceholders > 0 {
 			// only show placeholders if there are any,

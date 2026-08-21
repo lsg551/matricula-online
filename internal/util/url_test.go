@@ -16,6 +16,7 @@ func TestUrlFilenameSuccess(t *testing.T) {
 		{"https://example.com/file.pdf", "file.pdf", false},
 		{"https://example.com/path/to/file.txt", "file.txt", false},
 		{"http://localhost:8080/a/b/c.png", "c.png", false},
+		{"https://example.com/dir/...", "...", false},
 	}
 
 	for _, tc := range cases {
@@ -23,7 +24,7 @@ func TestUrlFilenameSuccess(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse url %q: %v", tc.rawURL, err)
 		}
-		got, err := UrlFilename(*u)
+		got, err := URLFilename(*u)
 		if tc.erroneous {
 			if err == nil {
 				t.Fatalf("expected error for %q, got none", tc.rawURL)
@@ -47,6 +48,10 @@ func TestUrlFilenameErrors(t *testing.T) {
 		"https://example.com/path/to/",
 		"https://example.com",
 		"http://localhost:8080/",
+		"https://example.com/..",
+		"https://example.com/dir/..",
+		"https://example.com/a\\b",
+		"https://example.com/dir/.",
 	}
 
 	for _, raw := range cases {
@@ -54,7 +59,7 @@ func TestUrlFilenameErrors(t *testing.T) {
 		if err != nil {
 			t.Fatalf("parse url %q: %v", raw, err)
 		}
-		if _, err := UrlFilename(*u); err == nil {
+		if _, err := URLFilename(*u); err == nil {
 			t.Fatalf("expected error for %q, got none", raw)
 		}
 	}

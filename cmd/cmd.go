@@ -25,8 +25,8 @@ type (
 )
 
 // defaultLogger creates a new [slog.Logger] with the specified level, writing
-// to the provided [io.Writer]. If color is enabled, log messages will be
-// colorised.
+// to the provided [io.Writer]. If colour is enabled, log messages will be
+// colourised.
 func defaultLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
 	return slog.New(
 		tint.NewHandler(w, &tint.Options{
@@ -44,6 +44,14 @@ func defaultLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
 	)
 }
 
+var commands = []*cli.Command{
+	getCmd, listCmd, findCmd,
+}
+
+func addCommand(c *cli.Command) {
+	commands = append(commands, c)
+}
+
 // newCmd creates a new instance of the root command for the CLI application.
 func newCmd() *cli.Command {
 	return &cli.Command{
@@ -59,7 +67,7 @@ Please report any issues there, including seeking help. For more detailed
 documentation, including usage examples, please see the docs at:
 
 	Docs: https://lsg551.github.io/matricula-online`,
-		Commands: []*cli.Command{getCmd, listCmd, findCmd, backupCmd},
+		Commands: commands,
 		Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
 			// NOTE: os.Interrupt == syscall.SIGINT (but cross-platform)
 			sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)
@@ -79,13 +87,13 @@ documentation, including usage examples, please see the docs at:
 				cmdErrWriter = colorprofile.NewWriter(cmd.ErrWriter, os.Environ())
 				// NOTE: interestingly, although not used, setting NO_COLOR works.
 				// I suspect colorprofile is doing this automatically under the hood.
-				// TERM=dumb also disables color.
+				// TERM=dumb also disables colour.
 			)
 			// As a boolean value, useColor can not be set to "auto" and therefore
 			// defaults to false as its zero-value. Check if the user actually set the
 			// flag, and if they did AND set explicitly userColor=false, disable any
-			// color. Otherwise "auto"==true by just assigning the writers created
-			// before. (This means the user can't force color if the output is not a tty
+			// colour. Otherwise "auto"==true by just assigning the writers created
+			// before. (This means the user can't force colour if the output is not a tty
 			// and setting useColor==true explicitly therefore meaningless.)
 			if cmd.IsSet("color") && !useColor {
 				cliErrWriter.Profile = colorprofile.NoTTY
@@ -129,7 +137,7 @@ documentation, including usage examples, please see the docs at:
 				ctx = context.WithValue(ctx, loggerCtxKey{}, logger)
 			}
 
-			logger.Debug("set color mode", "stdout", cmdWriter.Profile, "stderr", cmdErrWriter.Profile)
+			logger.Debug("set colour mode", "stdout", cmdWriter.Profile, "stderr", cmdErrWriter.Profile)
 
 			return ctx, nil
 		},

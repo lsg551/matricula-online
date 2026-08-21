@@ -23,7 +23,7 @@ func LastScriptTag(s *goquery.Selection) (string, error) {
 	return scriptContent, nil
 }
 
-// DefinitionDL parses a given definition list <dl> and returns it as a
+// DefinitionList parses a given definition list <dl> and returns it as a
 // key-value map. If the <dl> does not contain any <dt> or <dd> elements
 // (key and value), an empty map is returned. If the processing fails,
 // an error is returned.

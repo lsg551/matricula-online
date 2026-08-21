@@ -7,6 +7,8 @@ import (
 
 // Test_run tests the [run] function.
 func Test_run(t *testing.T) {
+	t.Parallel()
+
 	args := []string{"matricula"}
 
 	tests := []struct {

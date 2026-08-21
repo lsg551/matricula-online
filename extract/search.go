@@ -64,38 +64,42 @@ func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
 // element, the current index of the result in the page and the base url.
 // It returns the extracted search result, or an error if the extraction failed.
 func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchResult, error) {
-	baseUrl, _ := url.Parse("https://data.matricula-online.eu")
+	baseURL, _ := url.Parse("https://data.matricula-online.eu")
 	var result types.SearchResult
 
 	href, exists := anchor.Attr("href")
 	if !exists || href == "" {
 		return nil, fmt.Errorf("search result %d has no href attribute", i+1)
 	} else {
-		url, err := baseUrl.Parse(href)
+		url, err := baseURL.Parse(href)
 		if err != nil {
 			return nil, fmt.Errorf("parse URL %q for search result %d: %w", href, i+1, err)
 		}
-		result.URL = baseUrl.JoinPath(url.Path).String()
+		result.URL = baseURL.JoinPath(url.Path).String()
 	}
 
-	idx := anchor.Children().Eq(0).Text()
+	// The location/name/index are looked up by selector rather than child
+	// position: the prose between the name and location may contain arbitrary
+	// <mark> highlights and <br> elements, so the direct children of the row
+	// are unpredictable in number and order.
+
+	idx := anchor.Find("strong").First().Text()
 	if idx == "" {
 		return nil, fmt.Errorf("search result %d has no index number", i+1)
-	} else {
-		numIdx, err := util.SanitizeInt(idx)
-		if err != nil {
-			return nil, fmt.Errorf("parse index number %q for search result %d: %w", idx, i+1, err)
-		}
-		result.Index = numIdx
 	}
+	numIdx, err := util.SanitizeInt(idx)
+	if err != nil {
+		return nil, fmt.Errorf("parse index number %q for search result %d: %w", idx, i+1, err)
+	}
+	result.Index = numIdx
 
-	name := anchor.Children().Eq(1).Text()
+	name := anchor.Find("span.text-primary").First().Text()
 	if name == "" {
 		return nil, fmt.Errorf("search result %d has no name", i+1)
 	}
 	result.Name = name
 
-	location := anchor.Children().Eq(3).Text()
+	location := anchor.Find("span.text-muted").First().Text()
 	if location == "" {
 		return nil, fmt.Errorf("search result %d has no location", i+1)
 	}
@@ -109,10 +113,14 @@ func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchResult, e
 // Each search result page must be parsed separately, as the results are
 // paginated.
 //
-// If no search results could be found, it returns [ErrNoSearchResults]. (Note
-// that this could also indicate some other issue with the loading of the page.)
-// Other errors for parsing etc. may be returned as well.
-func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
+// Extraction is best-effort: a malformed row does not abort the whole page.
+// Instead, the results that could be parsed are returned, alongside a list of
+// errors describing rows that could not be parsed (and any fatal problems).
+//
+// If no search results could be found, it returns a list with a single
+// [ErrNoSearchResults]. (Note that this could also indicate some other issue
+// with the loading of the page.)
+func SearchResults(s *goquery.Selection) ([]*types.SearchResult, []error) {
 	h3 := s.Find("div.search h3")
 	table := s.Find("div.results a")
 
@@ -121,11 +129,11 @@ func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
 		// not successful"; because it's not guaranteed to be in English, we
 		// just check if there's an <h3> element AND the results div is not
 		// present...
-		return nil, ErrNoSearchResults
+		return nil, []error{ErrNoSearchResults}
 	}
 
 	if table.Length() == 0 {
-		return nil, fmt.Errorf("no search results in selection")
+		return nil, []error{fmt.Errorf("no search results in selection")}
 	}
 
 	var rows []*goquery.Selection
@@ -133,16 +141,18 @@ func SearchResults(s *goquery.Selection) ([]*types.SearchResult, error) {
 		rows = append(rows, anchor)
 	})
 
+	var errs []error
 	var results []*types.SearchResult
 	for i, anchor := range rows {
 		result, err := parseSearchResult(anchor, i)
 		if err != nil {
-			return nil, fmt.Errorf("parse search result %d: %w", i+1, err)
+			errs = append(errs, fmt.Errorf("parse search result %d: %w", i+1, err))
+			continue
 		}
 		results = append(results, result)
 	}
 
-	return results, nil
+	return results, errs
 }
 
 // SearchPagination extracts the URL of the next page of search results from

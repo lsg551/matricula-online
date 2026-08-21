@@ -1,3 +1,5 @@
+//go:build experimental
+
 package main
 
 import (
@@ -77,7 +79,7 @@ a different path, use the --database flag to specify a path.`,
 				&cli.BoolWithInverseFlag{
 					Name:     "hide-rediscovered",
 					Category: "ui-options",
-					Usage:    "hide re-discovered parishes in the output",
+					Usage:    "do not print parishes already up to date",
 					Value:    false,
 				},
 			},
@@ -119,6 +121,10 @@ a different path, use the --database flag to specify a path.`,
 		// into the folders of the actual backup
 		// TODO: maybe add a flag --import (to the 'init' command) that reverses this operation
 	},
+}
+
+func init() {
+	addCommand(backupCmd)
 }
 
 // showBackupInfo shows basic information about the backup. Basically, it only
@@ -171,13 +177,13 @@ func showBackupInfo(ctx context.Context, cmd *cli.Command) error {
 	fmt.Fprintf(w, "├─ Parishes          :  %d\n", info.NumParishes)
 	fmt.Fprintf(w, "├─ Registers         :  %d\n", info.NumChurchRegisters)
 	fmt.Fprintf(w, "└─ Images            :  %d\n", info.NumImages)
-	fmt.Fprintf(w, "   └─ Size           :  %s\n", ui.HumanBytes(uint64(info.EstimatedSize)))
+	fmt.Fprintf(w, "   └─ Size           :  %s\n", ui.HumanBytes(info.EstimatedSize))
 	fmt.Fprintf(w, "Downloaded\n")
 	fmt.Fprintf(w, "└─ Images            :  %d (%.1f%%)\n",
 		info.NumDownloads, percentImagesDownloaded*100,
 	)
 	fmt.Fprintf(w, "   └─ Size           :  %s (%.1f%%)\n",
-		ui.HumanBytes(uint64(info.TotalDiskSize)),
+		ui.HumanBytes(info.TotalDiskSize),
 		percentBytesDownloaded*100,
 	)
 
@@ -227,7 +233,7 @@ func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions
 
 // dbCleanup is a helper that uses [backup.Backup.UpdateStats] to update the
 // database after a sync or cache update. It should always be invoked, i.e.,
-// either (a) after a complete run or (b) if the user canceled early.
+// either (a) after a complete run or (b) if the user cancelled early.
 //
 // It creates a new signla-aware context that is caneled upon SIGINT/TERM. The
 // context error will be returned in this case.
@@ -235,9 +241,9 @@ func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions
 // NOTE: dbCleanup prints user messages to the provided writer and hence
 // bypasses the [main]'s context cancelation handling.
 func dbCleanup(w io.Writer, b *backup.Backup, opts backup.UpdateStatsOptions) error {
-	fmt.Fprintln(w, "\nOperation canceled. Updating database, please wait... (press Ctrl+C to abort)")
+	fmt.Fprintln(w, "\nOperation cancelled. Updating database, please wait... (press Ctrl+C to abort)")
 	// acquire a new signal-aware context because the previous one has
-	// been canceled / shadowed by the cache update's context
+	// been cancelled / shadowed by the cache update's context
 	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	if err := b.UpdateStats(sigCtx, opts); err != nil {
@@ -288,7 +294,7 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 	}); err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
 			// HACK: suppress `main` context cancelation printing if dbCleanup is
-			// successful; if dbCleanup is also canceled, the information is printed
+			// successful; if dbCleanup is also cancelled, the information is printed
 			// twice... maybe change this in the future
 			return dbCleanup(w, b, backup.UpdateStatsOptions{LastCacheUpdate: time.Now()})
 		} else {
@@ -354,19 +360,19 @@ func syncBackup(ctx context.Context, cmd *cli.Command) error {
 	if target.ImagesToDownload == 0 {
 		fmt.Fprintf(w,
 			"All tracked %d images have already been downloaded (%s).",
-			info.NumImages, ui.HumanBytes(uint64(info.TotalDiskSize)),
+			info.NumImages, ui.HumanBytes(info.TotalDiskSize),
 		)
 		return nil
 	}
 
 	fmt.Fprintf(w,
 		"\nFrom %d tracked images (%s), %d images have been downloaded (%s).\n",
-		info.NumImages, ui.HumanBytes(uint64(info.EstimatedSize)),
-		target.ImagesDownloaded, ui.HumanBytes(uint64(target.ImagesDownloadedSize)),
+		info.NumImages, ui.HumanBytes(info.EstimatedSize),
+		target.ImagesDownloaded, ui.HumanBytes(target.ImagesDownloadedSize),
 	)
 	fmt.Fprintf(w,
 		"Downloading remaining %d images (%s)...\n",
-		target.ImagesToDownload, ui.HumanBytes(uint64(target.ImagesToDownloadSize)),
+		target.ImagesToDownload, ui.HumanBytes(target.ImagesToDownloadSize),
 	)
 	fmt.Fprintln(w)
 

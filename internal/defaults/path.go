@@ -1,3 +1,4 @@
+// Package defaults contains (despite others) global default values.
 package defaults
 
 // This file contains utility functions to determine default paths
@@ -36,7 +37,7 @@ func ImageSubdirectory(register matricula.URL, prefixes ...string) (string, erro
 	if err != nil {
 		return "", err
 	}
-	if urlType != matricula.UrlResourceRegister {
+	if urlType != matricula.URLResourceRegister {
 		return "", fmt.Errorf("expected church register url, got %q", register)
 	}
 	if len(prefixes) > 0 {
@@ -56,14 +57,14 @@ func ImageSubdirectory(register matricula.URL, prefixes ...string) (string, erro
 //  3. Use the image's title/name/label (often cryptic or not path-friendly)
 //  4. Fallback to hash
 func ImageFilename(img *matricula.Image) (string, error) {
-	imgUrl, err := url.Parse(img.Url)
+	imgURL, err := url.Parse(img.URL)
 	if err != nil {
-		return "", fmt.Errorf("parse url %q: %v", img.Url, err)
+		return "", fmt.Errorf("parse url %q: %w", img.URL, err)
 	}
 
-	u, err := util.UrlFilename(*imgUrl)
+	u, err := util.URLFilename(*imgURL)
 	if err != nil {
-		return "", fmt.Errorf("extract filename from url %q: %v", img.Url, err)
+		return "", fmt.Errorf("extract filename from url %q: %w", img.URL, err)
 	}
 
 	// TODO: implement the other heuristics

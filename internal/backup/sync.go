@@ -37,7 +37,6 @@ type SyncTarget struct {
 // returns a result channel, the a struct with information about the target
 // state, and it may return an initialization error.
 func (b *Backup) Sync(ctx context.Context) (<-chan SyncEvent, SyncTarget, error) {
-
 	if !b.initialized {
 		return nil, SyncTarget{}, ErrNotInitialized
 	}
@@ -52,7 +51,7 @@ func (b *Backup) Sync(ctx context.Context) (<-chan SyncEvent, SyncTarget, error)
 		return nil, SyncTarget{}, err
 	}
 
-	var target = SyncTarget{
+	target := SyncTarget{
 		ImagesDownloaded:     b.info.NumDownloads,
 		ImagesDownloadedSize: b.info.TotalDiskSize,
 		ImagesToDownload:     b.info.NumImages - b.info.NumDownloads,
@@ -73,9 +72,7 @@ func (b *Backup) Sync(ctx context.Context) (<-chan SyncEvent, SyncTarget, error)
 		Order("parishes.id").
 		Pluck("parishes.id", &parishIDs).
 		Error; err != nil {
-
 		return nil, target, fmt.Errorf("query parishes to sync: %w", err)
-
 	}
 	target.NumParishes = len(parishIDs)
 	b.log.Debug("synchronization target", "target", target)
@@ -85,9 +82,7 @@ func (b *Backup) Sync(ctx context.Context) (<-chan SyncEvent, SyncTarget, error)
 	go func() {
 		defer close(eventCh)
 
-		var (
-			s = matricula.NewScraper(matricula.WithLogger(b.log))
-		)
+		s := matricula.NewScraper(matricula.WithLogger(b.log))
 
 		// NOTE: There's no reason not to just loop over all undownloaded images in
 		// batches. Instead, these are grouped by parishes because it's better for
@@ -96,7 +91,6 @@ func (b *Backup) Sync(ctx context.Context) (<-chan SyncEvent, SyncTarget, error)
 		for _, id := range parishIDs {
 			syncParish(ctx, id, s, eventCh, db, &b.info)
 		}
-
 	}()
 
 	return eventCh, target, nil
@@ -110,10 +104,10 @@ func syncParish(
 	db *gorm.DB,
 	info *info,
 ) {
-	var parishUrl string
+	var parishURL string
 	if err := db.WithContext(ctx).Model(&parish{}).
 		Where("id = ?", parishID).
-		Pluck("url", &parishUrl).
+		Pluck("url", &parishURL).
 		Error; err != nil {
 
 		eventCh <- SyncEventError{
@@ -153,12 +147,12 @@ func syncParish(
 		}
 
 		urls = append(urls, extract.ImageSource{
-			URL:   source.Url,
+			URL:   source.URL,
 			Label: source.Label,
 		})
 	}
 
-	eventCh <- SyncEventStartDownload{parishUrl, len(sources), bytesTarget}
+	eventCh <- SyncEventStartDownload{parishURL, len(sources), bytesTarget}
 
 	// NOTE: afer the [SyncEventStartDownload] has been emitted,
 	// [SyncEventFinishDownload] should be emitted for a fatal error that
@@ -166,11 +160,7 @@ func syncParish(
 
 	imgCh := s.ChurchRegisterImages(ctx, urls)
 
-	for {
-		if imgCh == nil {
-			break
-		}
-
+	for imgCh != nil {
 		select {
 		case <-ctx.Done():
 			return
@@ -183,8 +173,8 @@ func syncParish(
 
 			if img.Error != nil {
 				eventCh <- SyncEventError{
-					ParishUrl: parishUrl,
-					Error:     fmt.Errorf("download image %s: %w", img.Url, img.Error),
+					ParishURL: parishURL,
+					Error:     fmt.Errorf("download image %s: %w", img.URL, img.Error),
 				}
 				continue
 			}
@@ -194,7 +184,7 @@ func syncParish(
 			if err != nil {
 				img.Body.Close()
 				eventCh <- SyncEventError{
-					ParishUrl: parishUrl,
+					ParishURL: parishURL,
 					Error:     fmt.Errorf("save image to disk: %w", err),
 				}
 				continue
@@ -202,28 +192,28 @@ func syncParish(
 			img.Body.Close() // close the body finally after saving the image to disk
 
 			// mark image as downloaded in the database
-			if _, err := gorm.G[image](db).Where("url = ?", img.Url).Updates(ctx, image{
+			if _, err := gorm.G[image](db).Where("url = ?", img.URL).Updates(ctx, image{
 				// Url and Label are already set...
 				Downloaded: true,
 				Path:       path,
 				Size:       bytesWritten,
 			}); err != nil {
 				eventCh <- SyncEventError{
-					ParishUrl: parishUrl,
+					ParishURL: parishURL,
 					Error:     fmt.Errorf("mark image as downloaded: %w", err),
 				}
 				continue
 			}
 
 			eventCh <- SyncEventProgress{
-				ParishUrl:      parishUrl,
+				ParishURL:      parishURL,
 				NumDone:        int(imagesDownloaded.Add(1)),
 				SizeDownloaded: bytesDownloaded.Add(bytesWritten),
 			}
 		}
 	}
 
-	eventCh <- SyncEventFinishDownload{parishUrl, nil}
+	eventCh <- SyncEventFinishDownload{parishURL, nil}
 }
 
 // saveImg saves the given image to disk and returns the path where it was saved
@@ -238,34 +228,34 @@ func saveImg(
 	var reg register
 	err := db.WithContext(ctx).
 		Joins("JOIN images ON images.register_id = registers.id").
-		Where("images.url = ?", img.Url).
+		Where("images.url = ?", img.URL).
 		First(&reg).
 		Error
 	if err != nil {
-		return "", 0, fmt.Errorf("find register for image url %q: %w", img.Url, err)
+		return "", 0, fmt.Errorf("find register for image url %q: %w", img.URL, err)
 	}
 
-	registerUrl, _ := matricula.NewURL(reg.URL)
+	registerURL, _ := matricula.NewURL(reg.URL)
 
-	subdirs, err := defaults.ImageSubdirectory(registerUrl)
+	subdirs, err := defaults.ImageSubdirectory(registerURL)
 	if err != nil {
 		return "", 0, fmt.Errorf("determine subdirectory for register url %q: %w", reg.URL, err)
 	}
 
 	filename, err := defaults.ImageFilename(img)
 	if err != nil {
-		return "", 0, fmt.Errorf("determine filename for image url %q: %w", img.Url, err)
+		return "", 0, fmt.Errorf("determine filename for image url %q: %w", img.URL, err)
 	}
 
 	dest := filepath.Join(root, subdirs, filename)
 
-	if err := os.MkdirAll(filepath.Dir(dest), 0o755); err != nil {
-		return "", 0, fmt.Errorf("create directories for image url %q: %w", img.Url, err)
+	if err := os.MkdirAll(filepath.Dir(dest), 0o750); err != nil {
+		return "", 0, fmt.Errorf("create directories for image url %q: %w", img.URL, err)
 	}
 
 	bytesWritten, err := util.WriteImage(img.Body, dest)
 	if err != nil {
-		return "", 0, fmt.Errorf("save image %q to disk: %w", img.Url, err)
+		return "", 0, fmt.Errorf("save image %q to disk: %w", img.URL, err)
 	}
 
 	// NOTE: Do not store the absolute path, just relative to DataStoreRoot in [info].

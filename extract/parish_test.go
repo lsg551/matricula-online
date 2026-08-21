@@ -2,6 +2,7 @@ package extract
 
 import (
 	"errors"
+	"strings"
 	"testing"
 
 	"github.com/lsg551/matricula-online/types"
@@ -66,20 +67,108 @@ func TestExternalRef(t *testing.T) {
 // TestChurchRegisters tests the [ChurchRegisters] function.
 func TestChurchRegisters(t *testing.T) {
 	t.Parallel()
-	html := loadTestHTML(t, parishHTML)
 
-	t.Run("with church register table", func(t *testing.T) {
+	t.Run("normal parish", func(t *testing.T) {
 		t.Parallel()
+		html := loadTestHTML(t, parishHTML)
 
-		_, err := ChurchRegisters(html)
+		registers, err := ChurchRegisters(html)
 		if err != nil {
 			t.Errorf("unexpected error: %v", err)
 		}
 
-		// TODO: implement the rest of this
+		// Braslovče has 39 registers (00092-00130)
+		if len(registers) != 39 {
+			t.Errorf("expected 39 registers, got %d", len(registers))
+		}
+
+		first := registers[0]
+		if first.IsPlaceholder {
+			t.Errorf("expected first register to not be a placeholder")
+		}
+		if first.URL != "https://data.matricula-online.eu/en/slovenia/maribor/braslovce/00092/" {
+			t.Errorf("expected URL %q, got %q", "https://data.matricula-online.eu/en/slovenia/maribor/braslovce/00092/", first.URL)
+		}
+		if first.ArchivalID != "00092" {
+			t.Errorf("expected ArchivalID %q, got %q", "00092", first.ArchivalID)
+		}
+		if first.Type != "Krstna knjiga / Taufbuch" {
+			t.Errorf("expected Type %q, got %q", "Krstna knjiga / Taufbuch", first.Type)
+		}
+		if first.Date != "1632-1639" {
+			t.Errorf("expected Date %q, got %q", "1632-1639", first.Date)
+		}
+
+		// Notes are rendered from a map, so only check for contained entries
+		if first.Notes == "" {
+			t.Errorf("expected non-empty Notes")
+		}
+		if !strings.Contains(first.Notes, "Date range start=\"Jan. 1, 1632\"") {
+			t.Errorf("expected Notes to contain date range start, got %q", first.Notes)
+		}
 	})
 
-	// TODO: add more case for pagination, no table, etc.
+	t.Run("with placeholder rows", func(t *testing.T) {
+		t.Parallel()
+		html := loadTestHTML(t, parishPlaceholders)
+
+		registers, err := ChurchRegisters(html)
+		if err != nil {
+			t.Errorf("unexpected error: %v", err)
+		}
+
+		// Schottenfeld, Wien has 50 registers, of which 11 are placeholders
+		if len(registers) != 50 {
+			t.Errorf("expected 50 registers, got %d", len(registers))
+		}
+
+		numPlaceholders := 0
+		for _, reg := range registers {
+			if reg.IsPlaceholder {
+				numPlaceholders++
+				if reg.URL != "" {
+					t.Errorf("expected placeholder register to have an empty URL, got %q", reg.URL)
+				}
+			}
+		}
+		if numPlaceholders != 11 {
+			t.Errorf("expected 11 placeholders, got %d", numPlaceholders)
+		}
+
+		first := registers[0]
+		if first.IsPlaceholder {
+			t.Errorf("expected first register to not be a placeholder")
+		}
+		if first.URL != "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-001/" {
+			t.Errorf("expected URL %q, got %q", "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-001/", first.URL)
+		}
+		if first.ArchivalID != "01-001" {
+			t.Errorf("expected ArchivalID %q, got %q", "01-001", first.ArchivalID)
+		}
+		if first.Type != "Taufbuch" {
+			t.Errorf("expected Type %q, got %q", "Taufbuch", first.Type)
+		}
+		if first.Date != "1786-1789" {
+			t.Errorf("expected Date %q, got %q", "1786-1789", first.Date)
+		}
+
+		placeholder := registers[8]
+		if !placeholder.IsPlaceholder {
+			t.Errorf("expected register 8 to be a placeholder")
+		}
+		if placeholder.URL != "" {
+			t.Errorf("expected placeholder register to have an empty URL, got %q", placeholder.URL)
+		}
+		if placeholder.ArchivalID != "01-009" {
+			t.Errorf("expected ArchivalID %q, got %q", "01-009", placeholder.ArchivalID)
+		}
+		if placeholder.Type != "Taufbuch Duplikat" {
+			t.Errorf("expected Type %q, got %q", "Taufbuch Duplikat", placeholder.Type)
+		}
+		if placeholder.Date != "1809-1812" {
+			t.Errorf("expected Date %q, got %q", "1809-1812", placeholder.Date)
+		}
+	})
 }
 
 // TestChurchRegisters_NoTable tests the [ChurchRegisters] function,

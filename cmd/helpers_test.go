@@ -151,7 +151,7 @@ type errTestFn func(t *testing.T, err error) error
 
 func noErr(t *testing.T, err error) error {
 	if err != nil {
-		return fmt.Errorf("expected no error, got %v", err)
+		return fmt.Errorf("expected no error, got %w", err)
 	}
 	return nil
 }

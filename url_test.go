@@ -25,7 +25,7 @@ func TestIsChurchRegister(t *testing.T) {
 			t.Errorf("could not get resource for URL %v: %v", input, err)
 			continue
 		}
-		if r != UrlResourceRegister {
+		if r != URLResourceRegister {
 			t.Errorf("expected %v to be a parish register URL", input)
 		}
 	}
@@ -61,7 +61,7 @@ func TestParts(t *testing.T) {
 	}
 }
 
-// TestSeaerchURL tests the [NewSearchUrl] function and its options.
+// TestSeaerchURL tests the [NewSearchURL] function and its options.
 func TestSearchURL(t *testing.T) {
 	t.Parallel()
 
@@ -103,18 +103,18 @@ func TestSearchURL(t *testing.T) {
 	}
 
 	for _, test := range tests {
-		result := NewSearchUrl(test.options...)
-		resultUrl, err := url.Parse(result)
+		result := NewSearchURL(test.options...)
+		resultURL, err := url.Parse(result)
 		if err != nil {
 			t.Fatalf("parse generated url %q: %v", result, err)
 		}
-		resultParams := resultUrl.Query()
+		resultParams := resultURL.Query()
 
-		expectedUrl, err := url.Parse(test.expected)
+		expectedURL, err := url.Parse(test.expected)
 		if err != nil {
 			t.Fatalf("parse expected url %q: %v", test.expected, err)
 		}
-		expectedParams := expectedUrl.Query()
+		expectedParams := expectedURL.Query()
 
 		if !eqParams(t, resultParams, expectedParams) {
 			t.Errorf("for options %v, expected URL parameters %v, got %v", test.options, expectedParams, resultParams)
@@ -123,15 +123,15 @@ func TestSearchURL(t *testing.T) {
 	}
 }
 
-// TestNewParishPaginationUrl tests the [NewParishPaginationUrl] function.
-func TestNewParishPaginationUrl(t *testing.T) {
+// TestNewParishPaginationURL tests the [NewParishPaginationURL] function.
+func TestNewParishPaginationURL(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
 		name string // description of this test case
 		// Named input parameters for target function.
 		parish  URL
-		page    uint8
+		page    int
 		want    string
 		wantErr bool
 	}{
@@ -175,18 +175,18 @@ func TestNewParishPaginationUrl(t *testing.T) {
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
-			got, gotErr := NewParishPaginationUrl(tt.parish, tt.page)
+			got, gotErr := NewParishPaginationURL(tt.parish, tt.page)
 			if gotErr != nil {
 				if !tt.wantErr {
-					t.Errorf("NewParishPaginationUrl() failed: %v", gotErr)
+					t.Errorf("NewParishPaginationURL() failed: %v", gotErr)
 				}
 				return
 			}
 			if tt.wantErr {
-				t.Fatal("NewParishPaginationUrl() succeeded unexpectedly")
+				t.Fatal("NewParishPaginationURL() succeeded unexpectedly")
 			}
 			if got != tt.want {
-				t.Errorf("NewParishPaginationUrl() = %v, want %v", got, tt.want)
+				t.Errorf("NewParishPaginationURL() = %v, want %v", got, tt.want)
 			}
 		})
 	}

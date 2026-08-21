@@ -48,7 +48,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	cmd.ExitErrHandler = func(context.Context, *cli.Command, error) {}
 
 	if err = cmd.Run(ctx, args); err != nil {
-		if exitErr, ok := err.(cli.ExitCoder); ok {
+		if exitErr, ok := errors.AsType[cli.ExitCoder](err); ok {
 			return exitErr.ExitCode(), err
 		}
 		return 1, err
@@ -60,7 +60,7 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 func main() {
 	if exitCode, err := run(context.Background(), os.Args, os.Stdin, os.Stdout, os.Stderr); err != nil {
 		if errors.Is(err, context.Canceled) {
-			fmt.Fprintln(os.Stderr, "\nOperation canceled by user.")
+			fmt.Fprintln(os.Stderr, "\nOperation cancelled by user.")
 			// For a cancelled context, do NOT exit with non-zero code
 			// TODO: ideally this is wrapper in a cli.Exit as well...
 			os.Exit(0)
@@ -74,10 +74,9 @@ func main() {
 
 		// TODO: handle MultiErrors?
 		// TODO: handle unknownCommandError and unknownFlagError
-		switch err.(type) {
-		case usageError:
+		if _, ok := errors.AsType[usageError](err); ok {
 			fmt.Fprintf(os.Stderr, "Incorrect usage: %v\n", err)
-		default:
+		} else {
 			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
 		}
 

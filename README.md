@@ -8,13 +8,20 @@ scraping parish metadata or indexing all available parishes and church
 registers on Matricula Online. The CLI also supports automated backups that
 regularly check for new parishes/church registers and download them.
 
+> [!WARNING]
+>
+> matricula-online is currently in a early development phase with prereleases
+> only. Expect bugs and breaking changes.
+
 ## Installation
 
-#### GitHub Release
+#### GitHub Releases
 
 Pre-compiled binaries are available for Linux, macOS and Windows and attached
 to each [release](https://github.com/lsg551/matricula-online/releases).
 Download the specific binary for your OS/architecture, unpack and run it.
+
+<!--
 
 #### Installer Script
 
@@ -32,6 +39,7 @@ curl -fsSL https://raw.githubusercontent.com/lsg551/matricula-online/main/instal
 ```powershell
 irm https://raw.githubusercontent.com/lsg551/matricula-online/main/install.ps1 | iex
 ```
+-->
 
 #### Other Installation Methods
 
@@ -46,15 +54,16 @@ go install github.com/lsg551/matricula-online/cmd@latest
 (Or specify a version with the `@v0.1.0` syntax.)
 
 This will install the binary into your `$(go env GOPATH)/bin` directory, which may not
-necessarily be in your `$PATH`. 
+necessarily be in your `$PATH`.
 
 </details>
 
 <details><summary>Build from source</summary>
 
 Prerequisites:
+
 - Git
-- Go 1.24 or higher
+- Go (the minimum version is specified in [go.mod](./go.mod))
 
 Clone the repository and run the Makefile's build target to compile the binary
 for your OS and architecture.
@@ -83,7 +92,7 @@ simple `go build` command with flags (that can safely be omitted).
 
 </details>
 
-## CLI Usage Example
+## Usage Example
 
 If you just want to scrape some images from church registers, simply open the
 parish's main page on Matricula Online, for example
@@ -100,8 +109,8 @@ This will download all images of the church register
 to a new folder in your current working directory.
 
 You can also download the parish's metadata, list parishes and church registers
-or create automated backups. See the [documentation](https://lsg551.github.io/matricula-online)
-for more examples.
+or create automated backups. <!--See the [documentation](https://lsg551.github.io/matricula-online)
+for more examples.-->
 
 ## Go library
 
@@ -140,15 +149,16 @@ func main() {
 }
 ```
 
-Documentation and examples are available in the
+<!--Documentation and examples are available in the
 [docs](https://lsg551.github.io/matricula-online) and on
-[pkg.go.dev](https://pkg.go.dev/github.com/lsg551/matricula-online).
+[pkg.go.dev](https://pkg.go.dev/github.com/lsg551/matricula-online).-->
 
+<!--
 ## Documentation
 
 For more extensive documentation, examples and how the commands can be combined
 to achieve more complex tasks, please refer to the project's
-[documentation](https://lsg551.github.io/matricula-online/).
+[documentation](https://lsg551.github.io/matricula-online/).-->
 
 ## License
 

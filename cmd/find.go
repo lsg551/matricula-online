@@ -92,7 +92,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		filterEndYear   = cmd.Int("year-end")
 	)
 
-	sink, err := validateOutputAndFormat(cmd, findCmdRegistry, cmd.Writer)
+	sink, err := newOutputSink(cmd, findCmdRegistry, cmd.Writer, logger)
 	if err != nil {
 		return cli.Exit(fmt.Errorf("create sink: %w", err), 1)
 	}

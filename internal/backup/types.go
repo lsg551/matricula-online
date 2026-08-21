@@ -60,7 +60,7 @@ type image struct {
 	RegisterID uint     // foreign key to [register]
 	Register   register // association to its [register]
 
-	Url   string // URL of the image on Matricula Online
+	URL   string // URL of the image on Matricula Online
 	Label string // display name of the image on Matricula Online
 
 	matricula.ImageMetadata `gorm:"embedded"`

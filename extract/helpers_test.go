@@ -10,15 +10,17 @@ import (
 
 const (
 	// --- parishes ---
-	parishHTML            = "parish.html"                 // normal parish
-	parishPaginatedHTML   = "parish-paginated-table.html" // parish with paginated table
-	parishWithoutDataHTML = "parish-reference-only.html"  // reference-only parish
+	parishHTML            = "parish.html"                   // normal parish
+	parishPaginatedHTML   = "parish-paginated-table.html"   // parish with paginated table
+	parishWithoutDataHTML = "parish-reference-only.html"    // reference-only parish
+	parishPlaceholders    = "parish-with-placeholders.html" // parish with placeholder rows
 
 	// --- church registers ---
 	churchRegisterHTML = "church-register.html" // web view of a church register
 
 	// --- search ---
 	searchHTML          = "search.html"            // loaded search results (first page)
+	searchByPlaceHTML   = "search-by-place.html"   // search results with <mark> highlights
 	emptySearchHTML     = "search-empty.html"      // empty search page / uninitialized search page
 	noResultsSearchHTML = "search-no-results.html" // search page with no results
 )

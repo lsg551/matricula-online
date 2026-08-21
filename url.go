@@ -3,9 +3,8 @@ package matricula
 import (
 	"errors"
 	"fmt"
-	"strconv"
-
 	"net/url"
+	"strconv"
 	"strings"
 
 	"github.com/lsg551/matricula-online/types"
@@ -17,7 +16,7 @@ const (
 	// to the web page. Instead,
 	// https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000
 	// is the url that leads to all search results.
-	baseSearchUrl = "https://data.matricula-online.eu/en/suchen/"
+	baseSearchURL = "https://data.matricula-online.eu/en/suchen/"
 )
 
 var (
@@ -28,36 +27,36 @@ var (
 	ErrUnknownResource = errors.New("undetermined resource level")
 )
 
-// UrlResource denotes the level of the resource hierarchy in a Matricula [URL].
+// URLResource denotes the level of the resource hierarchy in a Matricula [URL].
 //
-// The hierarchy is as follows: [UrlResourceRegister] > [UrlResourceParish],
+// The hierarchy is as follows: [URLResourceRegister] > [URLResourceParish],
 // meaning URLs with the [ResearchParish] level are below those with the
-// [UrlResourceRegister] level.
-type UrlResource int
+// [URLResourceRegister] level.
+type URLResource int
 
 const (
-	// UrlResourceParish is the resource level of URLs pointing to a parish's
+	// URLResourceParish is the resource level of URLs pointing to a parish's
 	// homepage, listing all available church registers.
-	UrlResourceParish UrlResource = iota
-	// UrlResourceRegister is the resource level of URLs pointing to a specific
+	URLResourceParish URLResource = iota
+	// URLResourceRegister is the resource level of URLs pointing to a specific
 	// church register, optionally with a page number.
-	UrlResourceRegister
+	URLResourceRegister
 )
 
-func (r UrlResource) String() string {
+func (r URLResource) String() string {
 	switch r {
-	case UrlResourceParish:
+	case URLResourceParish:
 		return "parish"
-	case UrlResourceRegister:
+	case URLResourceRegister:
 		return "church register"
 	default:
 		return "unknown"
 	}
 }
 
-// UrlParts are the components of a Matricula [URL].
-// Not all [URL]s will have all parts set, depending on the [UrlResource] level.
-type UrlParts struct {
+// URLParts are the components of a Matricula [URL].
+// Not all [URL]s will have all parts set, depending on the [URLResource] level.
+type URLParts struct {
 	Locale   string // ISO 639-1 language code, e.g. "en"
 	Country  string // e.g. "deutschland"
 	Diocese  string // Diocese or broader region, e.g. "eichstaett"
@@ -79,8 +78,8 @@ type URL struct {
 // [ErrInvalidURL] is returned.
 //
 // Note that the URL is only validated superficially up to the host name.
-// To further validate the URL for specific use cases, use the [UrlResource]
-// and [UrlParts] methods.
+// To further validate the URL for specific use cases, use the [URLResource]
+// and [URLParts] methods.
 func NewURL(u string) (URL, error) {
 	var zero URL
 
@@ -102,29 +101,29 @@ func NewURL(u string) (URL, error) {
 func (u URL) String() string { return u.raw }
 
 // Resource determines the resource level of the url.
-func (u URL) Resource() (UrlResource, error) {
+func (u URL) Resource() (URLResource, error) {
 	path := strings.Trim(u.parsed.Path, "/")
 	segments := strings.Split(path, "/")
 	numSegments := len(segments)
 
 	switch numSegments {
 	case 4:
-		return UrlResourceParish, nil
+		return URLResourceParish, nil
 	case 5:
-		return UrlResourceRegister, nil
+		return URLResourceRegister, nil
 	default:
 		return -1, ErrUnknownResource
 	}
 }
 
 // Parts extracts the components of the url. Not all parts will be set,
-// depending on the [UrlResource] level.
-func (u URL) Parts() (UrlParts, error) {
+// depending on the [URLResource] level.
+func (u URL) Parts() (URLParts, error) {
 	path := strings.Trim(u.parsed.Path, "/")
 	segments := strings.Split(path, "/")
 	numSegments := len(segments)
 
-	p := UrlParts{}
+	p := URLParts{}
 
 	if numSegments > 0 {
 		p.Locale = segments[0]
@@ -160,10 +159,10 @@ func (u URL) PrettyName() string {
 	}
 
 	switch level {
-	case UrlResourceParish:
-		return fmt.Sprintf("%s", parts.Parish)
+	case URLResourceParish:
+		return parts.Parish
 
-	case UrlResourceRegister:
+	case URLResourceRegister:
 		return fmt.Sprintf("%s > %s", parts.Parish, parts.Register)
 
 	default:
@@ -171,15 +170,15 @@ func (u URL) PrettyName() string {
 	}
 }
 
-// NewSearchUrl constructs a search URL for https://data.matricula-online.eu/en/suchen/
+// NewSearchURL constructs a search URL for https://data.matricula-online.eu/en/suchen/
 // with the given search options.
-func NewSearchUrl(opts ...SearchOption) string {
+func NewSearchURL(opts ...SearchOption) string {
 	var options types.SearchOptions
 	for _, opt := range opts {
 		opt(&options)
 	}
 
-	u, _ := url.Parse(baseSearchUrl)
+	u, _ := url.Parse(baseSearchURL)
 	q := u.Query()
 
 	// NOTE: the minimal URL must be:
@@ -207,7 +206,7 @@ func NewSearchUrl(opts ...SearchOption) string {
 	return u.String()
 }
 
-// NewParishPaginationUrl takes the given parish [URL] and a positive page
+// NewParishPaginationURL takes the given parish [URL] and a positive page
 // number, and constructs the URL for the given page of the church register
 // listing.
 //
@@ -216,14 +215,14 @@ func NewSearchUrl(opts ...SearchOption) string {
 // `?page=2` to the parish URL.
 //
 // [Status Animarum]: https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum
-func NewParishPaginationUrl(parish URL, page uint8) (string, error) {
+func NewParishPaginationURL(parish URL, page int) (string, error) {
 	if page == 0 {
 		return "", fmt.Errorf("page number must be greater than 0")
 	}
 
 	if r, err := parish.Resource(); err != nil {
 		return "", fmt.Errorf("determine resource level: %w", err)
-	} else if r != UrlResourceParish {
+	} else if r != URLResourceParish {
 		return "", fmt.Errorf("expected parish URL, got %s URL", r)
 	}
 
@@ -234,7 +233,7 @@ func NewParishPaginationUrl(parish URL, page uint8) (string, error) {
 
 	// Strip any existing URL parameters, then append `?page=<n>` for page > 1.
 	q := url.Values{}
-	q.Set("page", strconv.Itoa(int(page)))
+	q.Set("page", strconv.Itoa(page))
 	parish.parsed.RawQuery = q.Encode()
 
 	return parish.parsed.String(), nil

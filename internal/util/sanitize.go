@@ -34,7 +34,7 @@ func SanitizeInt(s string) (int, error) {
 
 	n, err := strconv.Atoi(matches[0])
 	if err != nil {
-		return 0, fmt.Errorf("parsing integer %q: %v", s, err)
+		return 0, fmt.Errorf("parsing integer %q: %w", s, err)
 	}
 
 	return n, nil
