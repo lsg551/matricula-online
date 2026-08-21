@@ -53,8 +53,8 @@ func TestSearchResults(t *testing.T) {
 		name           string
 		html           string
 		wantNumResults int
-		wantErr        bool
-		wantErrIs      error
+		// wantErrIs signals the page yielded ErrNoSearchResults (no results).
+		wantErrIs bool
 	}{
 		{
 			name:           "full search results page",
@@ -62,38 +62,35 @@ func TestSearchResults(t *testing.T) {
 			wantNumResults: 100,
 		},
 		{
-			name:           "empty search page",
-			html:           emptySearchHTML,
-			wantNumResults: 0,
-			wantErr:        true,
-			// NOTE: this is usually checked beforehand / this function should
-			// not even be called not even called for non-initialized search
-			// pages, so just check for *any* error
-			// wantErrIs: ,
+			name:           "search by place page",
+			html:           searchByPlaceHTML,
+			wantNumResults: 42,
 		},
 		{
-			name:           "unsuccessful search with no results",
-			html:           noResultsSearchHTML,
-			wantNumResults: 0,
-			wantErr:        true,
-			wantErrIs:      ErrNoSearchResults,
+			name:      "empty search page",
+			html:      emptySearchHTML,
+			wantErrIs: true,
+		},
+		{
+			name:      "unsuccessful search with no results",
+			html:      noResultsSearchHTML,
+			wantErrIs: true,
 		},
 	}
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
 			t.Parallel()
 			html := loadTestHTML(t, tt.html)
-			results, err := SearchResults(html)
-			if tt.wantErr && err == nil {
-				t.Errorf("SearchResults() succeeded unexpectedly")
+			results, errs := SearchResults(html)
+
+			if tt.wantErrIs {
+				if len(errs) == 0 || !errors.Is(errs[0], ErrNoSearchResults) {
+					t.Errorf("SearchResults() error = %v, want ErrNoSearchResults", errs)
+				}
+				return
 			}
-			if !tt.wantErr && err != nil {
-				t.Errorf("SearchResults() unexpected error: %v", err)
-			}
-			if tt.wantErrIs != nil && !errors.Is(err, tt.wantErrIs) {
-				t.Errorf("SearchResults() error = %v, want %v", err, tt.wantErrIs)
-			}
-			if err == nil && len(results) != tt.wantNumResults {
+
+			if len(results) != tt.wantNumResults {
 				t.Errorf("SearchResults() returned %d results, want %d", len(results), tt.wantNumResults)
 			}
 		})

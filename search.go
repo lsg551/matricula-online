@@ -66,12 +66,10 @@ type SearchResult struct {
 type searchPage struct {
 	// Results is the list of extracted results on the page (may be empty).
 	Results []*types.SearchResult
-	// Total is the total number of search results, set on the first page.
-	Total int
-	// Next is the URL of the next page; empty when the search is done.
-	Next string
-	// Done is true when no further pages exist.
-	Done bool
+	Errors  []error // Best-effort failures.
+	Total   int     // Total is the number of search results.
+	Next    string  // Next page's URLe, mpty when the search is done.
+	Done    bool
 }
 
 // SearchResults scrapes Matricula Online's [search results page].
@@ -110,6 +108,9 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 			if total == 0 {
 				total = page.Total
 			}
+			for _, err := range page.Errors {
+				resultCh <- SearchResult{Error: err}
+			}
 			for _, r := range page.Results {
 				resultCh <- SearchResult{Total: total, Result: r}
 			}
@@ -142,9 +143,10 @@ func (s *Scraper) fetchSearchPage(ctx context.Context, url string) (searchPage, 
 // parseSearchPage extracts the search results, total, and next-page URL from a
 // single page, resolving the pagination href against baseURL.
 func (s *Scraper) parseSearchPage(baseURL string, page *goquery.Selection) (searchPage, error) {
-	results, err := extract.SearchResults(page)
-	if err != nil {
-		return searchPage{}, err
+	results, errs := extract.SearchResults(page)
+	// a page with no results at all is signalled to the caller
+	if len(errs) == 1 && errors.Is(errs[0], extract.ErrNoSearchResults) {
+		return searchPage{}, errs[0]
 	}
 
 	var total int
@@ -160,7 +162,7 @@ func (s *Scraper) parseSearchPage(baseURL string, page *goquery.Selection) (sear
 	if err != nil {
 		if errors.Is(err, extract.ErrEndOfPagination) || errors.Is(err, extract.ErrNoPagination) {
 			s.log.Info(err.Error())
-			return searchPage{Results: results, Total: total, Done: true}, nil
+			return searchPage{Results: results, Errors: errs, Total: total, Done: true}, nil
 		}
 		return searchPage{}, err
 	}
@@ -169,7 +171,7 @@ func (s *Scraper) parseSearchPage(baseURL string, page *goquery.Selection) (sear
 	if err != nil {
 		return searchPage{}, err
 	}
-	return searchPage{Results: results, Total: total, Next: next}, nil
+	return searchPage{Results: results, Errors: errs, Total: total, Next: next}, nil
 }
 
 // resolveRelativeURL resolves the (relative) next-page href against baseURL.

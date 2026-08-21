@@ -20,6 +20,7 @@ const (
 
 	// --- search ---
 	searchHTML          = "search.html"            // loaded search results (first page)
+	searchByPlaceHTML   = "search-by-place.html"   // search results with <mark> highlights
 	emptySearchHTML     = "search-empty.html"      // empty search page / uninitialized search page
 	noResultsSearchHTML = "search-no-results.html" // search page with no results
 )
