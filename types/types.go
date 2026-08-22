@@ -1,14 +1,11 @@
-// Package types declares common and shared types. This mostly includes
-// typed representations of data that is scraped from Matricula Online.
+// Package types declares common and shared types. This mostly includes typed
+// representations of data that is scraped from Matricula Online.
+//
+// Users generally do NOT need to import this package. Most types are aliased
+// and re-rexported via the root-level package [matricula] for a cleaner API.
 package types
 
-// ChurchRegister is a single row scraped from a parish's table listing all
-// its church registers. It contains all the metadata about the church
-// register, except the actual images or links to the images. The url, if not
-// empty, points the webviewer of Matricula Online where the church register
-// can be accessed. From there on, the actual image (sources) can be scraped.
-//
-// Note that the church register may be a placeholder without an actual url
+// ChurchRegister is described in [matricula.ChurchRegister].
 type ChurchRegister struct {
 	// whether the church register is a placeholder without an actual URL
 	IsPlaceholder bool `json:"is_placeholder"`
@@ -26,15 +23,13 @@ type ChurchRegister struct {
 	Date string `json:"date"`
 }
 
-// Coordinates can be extracted for (most?) parishes from the embedded map
-// on the parish page.
+// Coordinates is described in [matricula.Coordinates].
 type Coordinates struct {
 	Latitude  float64 `json:"latitude"`
 	Longitude float64 `json:"longitude"`
 }
 
-// ParishMetadata holds basic information about a parish, as extracted
-// from the parish page.
+// ParishMetadata is described in [matricula.ParishMetadata].
 type ParishMetadata struct {
 	Name        string `json:"name"`        // display name of the parish
 	Description string `json:"description"` // free-text description of the parish (may be empty)
@@ -47,10 +42,7 @@ type ParishMetadata struct {
 	IsReferenceOnly bool `json:"reference_only"`
 }
 
-// Parish represents the full information about a parish, including metadata,
-// coordinates, church registers and possibly an external reference, if no
-// registers are listed directly on the parish page but an external link is
-// provided instead.
+// Parish is described in [matricula.Parish].
 type Parish struct {
 	Metadata        ParishMetadata   `json:"parish"`
 	Coordinates     Coordinates      `json:"coordinates"`      // may be nil if no coordinates are included for the parish
@@ -61,27 +53,14 @@ type Parish struct {
 	ExternalReference string `json:"external_reference"`
 }
 
-// SearchOptions defines options for searching parishes via the search page.
-// This basically mimics the search form on the website.
-type SearchOptions struct {
-	Place      string // free text search for place names
-	Diocese    int    // dropdown selection of diocese ID
-	DateFilter bool   // must be true to enable date range filtering
-	DateRange  [2]int // (from, to) based filtering for years
-}
-
-// SearchYield contains metadata about the search results page.
-// For example https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000,
-// will show the results for everything, and includes metadata about how many
-// results there are and how many pages of results.
+// SearchYield is described in [matricula.SearchYield].
 type SearchYield struct {
 	Results int // how many results in total the search yielded
 	Pages   int // how many pages of results there are
 }
 
-// SearchResult represents a single search result entry, as shown in the list
-// of results on the search results page.
-type SearchResult struct {
+// SearchEntry is described in [matricula.SearchEntry].
+type SearchEntry struct {
 	// Name is the display name of the parish.
 	Name string `json:"name" csv:"name"`
 	// URL to the parish's page.

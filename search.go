@@ -9,46 +9,7 @@ import (
 	"github.com/PuerkitoBio/goquery"
 
 	"github.com/lsg551/matricula-online/extract"
-	"github.com/lsg551/matricula-online/types"
 )
-
-type SearchOption func(*types.SearchOptions)
-
-// WithPlace uses the [types.SearchOptions.Place] option – a free-text search
-// paramters of Matricula Online's
-//
-// Use this with caution, as Matricula Online's free-text search implementation
-// tends to be vague.
-func WithPlace(p string) SearchOption {
-	return func(o *types.SearchOptions) {
-		o.Place = p
-	}
-}
-
-// WithDiocese uses the [types.SearchOptions.Diocese] option to limit search
-// results to a specified diocese.
-//
-// Matricula Online expects an integer – a enum key that maps to the diocese name.
-// To get this mapping, either inspect the "Diocese" field in the HTML of the
-// [Search for Places] website; or use `matricula find --diocese-ids` in the
-// terminal to see available options.
-//
-// [Search for Places]: https://data.matricula-online.eu/en/suchen/
-func WithDiocese(d int) SearchOption {
-	return func(o *types.SearchOptions) {
-		o.Diocese = d
-	}
-}
-
-// WithDateFilter uses the [types.SearchOptions.DateRange] option to limi
-// search results to a specific period of time (YYYY, YYYY). Both start and
-// end should be 4-digit integers.
-func WithDateFilter(start, end int) SearchOption {
-	return func(o *types.SearchOptions) {
-		o.DateFilter = true
-		o.DateRange = [2]int{start, end}
-	}
-}
 
 // SearchResult is an individual search result yielded by [Scraper.SearchResults].
 // The entity might only carry an error (check the Error field is non-nil).
@@ -59,13 +20,13 @@ type SearchResult struct {
 	// Total is the number of search results.
 	Total int
 	// Result is the actual search result, if no error occurred.
-	Result *types.SearchResult
+	Result *SearchEntry
 }
 
 // searchPage is a single page of search results.
 type searchPage struct {
 	// Results is the list of extracted results on the page (may be empty).
-	Results []*types.SearchResult
+	Results []*SearchEntry
 	Errors  []error // Best-effort failures.
 	Total   int     // Total is the number of search results.
 	Next    string  // Next page's URLe, mpty when the search is done.
@@ -84,7 +45,7 @@ type searchPage struct {
 //     the channel will be closed afterwards.
 //
 // The total number of results is included in each [SearchResult] and the
-// current index of each result can be obtained from [types.SearchResult.Index].
+// current index of each result can be obtained from [SearchEntry.Index].
 //
 // [search results page]: https://data.matricula-online.eu/en/suchen/
 func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-chan SearchResult {

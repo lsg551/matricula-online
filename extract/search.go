@@ -63,9 +63,9 @@ func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
 // parseSearchResult extracts a single search result from the given anchor
 // element, the current index of the result in the page and the base url.
 // It returns the extracted search result, or an error if the extraction failed.
-func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchResult, error) {
+func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchEntry, error) {
 	baseURL, _ := url.Parse("https://data.matricula-online.eu")
-	var result types.SearchResult
+	var result types.SearchEntry
 
 	href, exists := anchor.Attr("href")
 	if !exists || href == "" {
@@ -120,7 +120,7 @@ func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchResult, e
 // If no search results could be found, it returns a list with a single
 // [ErrNoSearchResults]. (Note that this could also indicate some other issue
 // with the loading of the page.)
-func SearchResults(s *goquery.Selection) ([]*types.SearchResult, []error) {
+func SearchResults(s *goquery.Selection) ([]*types.SearchEntry, []error) {
 	h3 := s.Find("div.search h3")
 	table := s.Find("div.results a")
 
@@ -142,7 +142,7 @@ func SearchResults(s *goquery.Selection) ([]*types.SearchResult, []error) {
 	})
 
 	var errs []error
-	var results []*types.SearchResult
+	var results []*types.SearchEntry
 	for i, anchor := range rows {
 		result, err := parseSearchResult(anchor, i)
 		if err != nil {
