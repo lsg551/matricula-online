@@ -220,7 +220,7 @@ func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions
 		Logger:       loggerFromCtx(ctx),
 		Writer:       cmd.ErrWriter,
 		Colorprofile: cp,
-		Interactive:  !streamIsTerminal(cmd.ErrWriter),
+		Interactive:  streamIsTerminal(cmd.ErrWriter),
 	}
 }
 
