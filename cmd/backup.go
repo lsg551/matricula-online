@@ -6,7 +6,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
+	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -130,7 +130,7 @@ func init() {
 // showBackupInfo shows basic information about the backup. Basically, it only
 // lists the information from [backup.info], the backup metadata.
 func showBackupInfo(ctx context.Context, cmd *cli.Command) error {
-	log := loggerFromCtx(ctx)
+	log := slog.Default()
 	b, err := backup.New(ctx, backup.NewBackupOptions{Logger: log})
 	if err != nil {
 		return cli.Exit(fmt.Errorf("load backup info: %w", err), 1)
@@ -192,7 +192,8 @@ func showBackupInfo(ctx context.Context, cmd *cli.Command) error {
 
 // initBackup calls [backup.Backup.Init] to initialize a new backup.
 func initBackup(ctx context.Context, cmd *cli.Command) error {
-	log := loggerFromCtx(ctx)
+	log := slog.Default()
+	cliLogger := cliLoggerFromCtx(ctx)
 	b, err := backup.New(ctx, backup.NewBackupOptions{
 		Logger:       log,
 		DatabasePath: cmd.String("database"),
@@ -210,14 +211,14 @@ func initBackup(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(fmt.Errorf("initialize backup: %w", err), 1)
 	}
 
-	fmt.Fprintln(cmd.Writer, "Backup initialized successfully.")
+	cliLogger.Info("Backup initialized successfully.")
 	return nil
 }
 
 func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions {
 	_, cp := colorprofilesFromCtx(ctx)
 	return backupui.RenderOptions{
-		Logger:       loggerFromCtx(ctx),
+		Logger:       slog.Default(),
 		Writer:       cmd.ErrWriter,
 		Colorprofile: cp,
 		Interactive:  streamIsTerminal(cmd.ErrWriter),
@@ -238,10 +239,11 @@ func renderOptions(ctx context.Context, cmd *cli.Command) backupui.RenderOptions
 // It creates a new signla-aware context that is caneled upon SIGINT/TERM. The
 // context error will be returned in this case.
 //
-// NOTE: dbCleanup prints user messages to the provided writer and hence
-// bypasses the [main]'s context cancelation handling.
-func dbCleanup(w io.Writer, b *backup.Backup, opts backup.UpdateStatsOptions) error {
-	fmt.Fprintln(w, "\nOperation cancelled. Updating database, please wait... (press Ctrl+C to abort)")
+// NOTE: dbCleanup prints a user message via the CLI logger and returns an error
+// that may bubble up; the cancellation is handled on the signal-aware context
+// created here, so it bypasses [main]'s context cancellation handling.
+func dbCleanup(cliLogger *slog.Logger, b *backup.Backup, opts backup.UpdateStatsOptions) error {
+	cliLogger.Info("Operation cancelled. Updating database, please wait... (press Ctrl+C to abort)")
 	// acquire a new signal-aware context because the previous one has
 	// been cancelled / shadowed by the cache update's context
 	sigCtx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
@@ -253,7 +255,8 @@ func dbCleanup(w io.Writer, b *backup.Backup, opts backup.UpdateStatsOptions) er
 }
 
 func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
-	log := loggerFromCtx(ctx)
+	log := slog.Default()
+	cliLogger := cliLoggerFromCtx(ctx)
 	b, err := backup.New(ctx, backup.NewBackupOptions{
 		Logger:       log,
 		DatabasePath: cmd.String("database"),
@@ -296,19 +299,20 @@ func updateBackupCache(ctx context.Context, cmd *cli.Command) error {
 			// HACK: suppress `main` context cancelation printing if dbCleanup is
 			// successful; if dbCleanup is also cancelled, the information is printed
 			// twice... maybe change this in the future
-			return dbCleanup(w, b, backup.UpdateStatsOptions{LastCacheUpdate: time.Now()})
+			return dbCleanup(cliLogger, b, backup.UpdateStatsOptions{LastCacheUpdate: time.Now()})
 		} else {
 			return cli.Exit(fmt.Errorf("render cache update: %w", err), 1)
 		}
 	} else {
-		fmt.Fprintln(w, "\nCache update completed.")
+		cliLogger.Info("Cache update completed.")
 	}
 
-	return dbCleanup(w, b, backup.UpdateStatsOptions{LastCacheUpdate: time.Now()})
+	return dbCleanup(cliLogger, b, backup.UpdateStatsOptions{LastCacheUpdate: time.Now()})
 }
 
 func syncBackup(ctx context.Context, cmd *cli.Command) error {
-	log := loggerFromCtx(ctx)
+	log := slog.Default()
+	cliLogger := cliLoggerFromCtx(ctx)
 	b, err := backup.New(ctx, backup.NewBackupOptions{
 		Logger:       log,
 		DatabasePath: cmd.String("database"),
@@ -334,13 +338,11 @@ func syncBackup(ctx context.Context, cmd *cli.Command) error {
 	// user that the backup might be out of date, because the remote state of
 	// Matricula Online might have changed since then
 	if time.Since(info.LastCacheUpdate) > cacheUpdateStaleAfter {
-		fmt.Fprintf(w,
-			ui.WarnText("Warning:")+" the cache was last updated on %s (%d days ago).\n",
+		cliLogger.Warn(fmt.Sprintf(
+			"the cache was last updated on %s (%d days ago). The cache might be stale; consider running `matricula backup update` first.",
 			info.LastCacheUpdate.Format("2006-01-02"),
 			int(time.Since(info.LastCacheUpdate).Hours()/24),
-		)
-		fmt.Fprintln(w, "The cache might be stale. Consider running `matricula backup update` first.")
-		fmt.Fprintln(w)
+		))
 	}
 
 	lastSyncStr := "never"
@@ -378,13 +380,13 @@ func syncBackup(ctx context.Context, cmd *cli.Command) error {
 
 	if err := backupui.RenderSync(ctx, cancel, eventCh, target, renderOptions(ctx, cmd)); err != nil {
 		if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
-			return dbCleanup(w, b, backup.UpdateStatsOptions{LastSync: time.Now()})
+			return dbCleanup(cliLogger, b, backup.UpdateStatsOptions{LastSync: time.Now()})
 		} else {
 			return cli.Exit(fmt.Errorf("render synchronization: %w", err), 1)
 		}
 	} else {
-		fmt.Fprintln(w, "\nSynchronization completed.")
+		cliLogger.Info("Synchronization completed.")
 	}
 
-	return dbCleanup(w, b, backup.UpdateStatsOptions{LastSync: time.Now()})
+	return dbCleanup(cliLogger, b, backup.UpdateStatsOptions{LastSync: time.Now()})
 }

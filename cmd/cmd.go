@@ -19,15 +19,15 @@ import (
 
 type (
 	stopFuncKey                 struct{}
-	loggerCtxKey                struct{}
+	cliLoggerCtxKey             struct{}
 	cmdWriterColorprofileKey    struct{}
 	cmdErrWriterColorprofileKey struct{}
 )
 
-// defaultLogger creates a new [slog.Logger] with the specified level, writing
+// newLogger creates a new [slog.Logger] with the specified level, writing
 // to the provided [io.Writer]. If colour is enabled, log messages will be
 // colourised.
-func defaultLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
+func newLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
 	return slog.New(
 		tint.NewHandler(w, &tint.Options{
 			NoColor: !color,
@@ -114,7 +114,13 @@ documentation, including usage examples, please see the docs at:
 				loglevel = "debug"
 			}
 
-			var logger *slog.Logger
+			useColorLogger := cmdErrWriter.Profile != colorprofile.NoTTY
+
+			// The normal logger carries structured, diagnostic logging and is
+			// disabled by default (see --loglevel/--debug). It is installed as
+			// the process-wide default so downstream code can access it via
+			// [slog.Default].
+			var normalLogger *slog.Logger
 			if loglevel != "" {
 				var level slog.Level
 				switch loglevel {
@@ -129,15 +135,23 @@ documentation, including usage examples, please see the docs at:
 				default:
 					return nil, cli.Exit(fmt.Errorf("invalid log level: %v", loglevel), 1)
 				}
-				useColorLogger := cmdErrWriter.Profile != colorprofile.NoTTY
-				logger = defaultLogger(cmd.ErrWriter, level, useColorLogger)
-				ctx = context.WithValue(ctx, loggerCtxKey{}, logger)
+				normalLogger = newLogger(cmd.ErrWriter, level, useColorLogger)
 			} else {
-				logger = slog.New(slog.DiscardHandler)
-				ctx = context.WithValue(ctx, loggerCtxKey{}, logger)
+				normalLogger = slog.New(slog.DiscardHandler)
 			}
+			slog.SetDefault(normalLogger)
 
-			logger.Debug("set colour mode", "stdout", cmdWriter.Profile, "stderr", cmdErrWriter.Profile)
+			// The CLI logger carries user-facing, informational one-liners
+			// (status, success, errors). By default it formats like a plain
+			// printf; when verbose logging is enabled it is the same structured
+			// logger as the normal one.
+			cliLogger := normalLogger
+			if loglevel == "" {
+				cliLogger = slog.New(newPrintfHandler(cmd.ErrWriter, slog.LevelDebug, useColorLogger))
+			}
+			ctx = context.WithValue(ctx, cliLoggerCtxKey{}, cliLogger)
+
+			normalLogger.Debug("set colour mode", "stdout", cmdWriter.Profile, "stderr", cmdErrWriter.Profile)
 
 			return ctx, nil
 		},
@@ -211,11 +225,14 @@ func versionPrinter(cmd *cli.Command) {
 
 // ---------- Context Getters ----------
 
-// loggerFromCtx retrieves a logger from the context. It is guaranteed to
-// return a non-nil logger, but it may be a no-op logger that discards all
-// messages.
-func loggerFromCtx(ctx context.Context) *slog.Logger {
-	if v := ctx.Value(loggerCtxKey{}); v != nil {
+// cliLoggerFromCtx retrieves the CLI logger from the context. It carries
+// user-facing, informational one-liners (status, success, errors). The CLI
+// logger is intentionally scoped to package cmd (the context key is not
+// exported), so user-facing messages can never leak into library code or a
+// TUI. The key is always set by the Before hook; if it is missing (a developer
+// error) it becomes a no-op ([slog.DiscardHandler]).
+func cliLoggerFromCtx(ctx context.Context) *slog.Logger {
+	if v := ctx.Value(cliLoggerCtxKey{}); v != nil {
 		if logger, ok := v.(*slog.Logger); ok {
 			return logger
 		}
