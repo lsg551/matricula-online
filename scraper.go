@@ -128,8 +128,9 @@ func defaultHTTPClient(logger *slog.Logger, retryCodes []int) *http.Client {
 	return c.StandardClient()
 }
 
-// fetchHTML fetches the page at the given URL and returns it as a
-// [goquery.Document].
+// fetchHTML is a helper that fetches the page at the given URL and returns it
+// as a parsed [goquery.Document]. If the request failed, including non-200
+// status codes, the error is returned.
 func (s *Scraper) fetchHTML(ctx context.Context, url string) (*goquery.Document, error) {
 	req, err := http.NewRequestWithContext(
 		ctx,
@@ -146,6 +147,10 @@ func (s *Scraper) fetchHTML(ctx context.Context, url string) (*goquery.Document,
 		return nil, err
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode < 200 || resp.StatusCode >= 400 {
+		return nil, fmt.Errorf("http status %d", resp.StatusCode)
+	}
 
 	html, err := goquery.NewDocumentFromReader(resp.Body)
 	if err != nil {
