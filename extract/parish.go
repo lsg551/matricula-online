@@ -161,14 +161,14 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, error) {
 			return nil, fmt.Errorf("no <dl> found for notes of row %d", j+1)
 		}
 
-		list, err := DefinitionList(dl)
+		entries, err := DefinitionList(dl)
 		if err != nil {
 			return nil, fmt.Errorf("parse notes of row %d: %w", j+1, err)
 		}
 
 		b := new(bytes.Buffer)
-		for key, value := range list {
-			fmt.Fprintf(b, "%s=\"%s\"\n", key, value)
+		for _, entry := range entries {
+			fmt.Fprintf(b, "%s=\"%s\"\n", entry[0], entry[1])
 		}
 		reg.Notes = b.String()
 
