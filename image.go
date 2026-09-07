@@ -50,8 +50,8 @@ func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata,
 		s.log.Warn("missing Last-Modified header", "url", url)
 	}
 
-	if meta.ETag != "" {
-		meta.ETag = resp.Header.Get("ETag")
+	if etag := resp.Header.Get("ETag"); etag != "" {
+		meta.ETag = etag
 	} else {
 		s.log.Warn("missing ETag header", "url", url)
 	}
