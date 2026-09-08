@@ -350,7 +350,8 @@ func Parish(url string, html ...*goquery.Document) (*types.Parish, error) {
 	}
 
 	result := types.Parish{
-		Metadata: meta,
+		Metadata:        meta,
+		ChurchRegisters: []types.ChurchRegister{},
 	}
 	result.Metadata.URL = url
 
