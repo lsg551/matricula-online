@@ -45,6 +45,14 @@ func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
 	meta.Results = numResults
 
 	pagination := s.Find("div.search ul.pagination li")
+	if pagination.Length() == 0 {
+		// No pagination bar is rendered for a single page of results; the
+		// results headline above is the authoritative source, so this is
+		// simply one page rather than an error.
+		meta.Pages = 1
+		return meta, nil
+	}
+
 	// The last page number is in the second last <li>
 	lastPageLi := pagination.Eq(pagination.Length() - 2)
 	pagesStr := lastPageLi.First().Text()
