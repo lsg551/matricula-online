@@ -359,7 +359,9 @@ func Parish(url string, html ...*goquery.Document) (*types.Parish, error) {
 	if err != nil && !errors.Is(err, ErrNoCoordinates) {
 		return nil, fmt.Errorf("extract coordinates: %w", err)
 	}
-	result.Coordinates = coord
+	if err == nil {
+		result.Coordinates = &coord
+	}
 
 	for i, page := range html {
 		registers, err := ChurchRegisters(page.Selection)

@@ -45,8 +45,8 @@ type ParishMetadata struct {
 // Parish is described in [matricula.Parish].
 type Parish struct {
 	Metadata        ParishMetadata   `json:"parish"`
-	Coordinates     Coordinates      `json:"coordinates"`      // may be nil if no coordinates are included for the parish
-	ChurchRegisters []ChurchRegister `json:"church_registers"` // may be empty for reference-only parishes
+	Coordinates     *Coordinates     `json:"coordinates"`      // nil iff no coordinates are provided
+	ChurchRegisters []ChurchRegister `json:"church_registers"` // zero-value iff reference-only
 
 	// If [ParishMetadata.IsReferenceOnly] is true, this field may contain the
 	// URL to the external website where the actual church registers are hosted.
@@ -55,8 +55,8 @@ type Parish struct {
 
 // SearchYield is described in [matricula.SearchYield].
 type SearchYield struct {
-	Results int // how many results in total the search yielded
-	Pages   int // how many pages of results there are
+	Results int `json:"results"` // how many results in total the search yielded
+	Pages   int `json:"pages"`   // how many pages of results there are
 }
 
 // SearchEntry is described in [matricula.SearchEntry].

@@ -20,7 +20,7 @@ var mock1 = types.Parish{
 		URL:             "https://data.matricula-online.eu/en/LU/luxemburg/asselborn/",
 		IsReferenceOnly: false,
 	},
-	Coordinates: types.Coordinates{
+	Coordinates: &types.Coordinates{
 		Latitude:  5.974249999999993,
 		Longitude: 50.09623999999999,
 	},
@@ -52,7 +52,7 @@ var mock2 = types.Parish{
 		URL:             "https://data.matricula-online.eu/en/deutschland/essen/BE-HFStB/",
 		IsReferenceOnly: true,
 	},
-	Coordinates: types.Coordinates{
+	Coordinates: &types.Coordinates{
 		Latitude:  6.7536004669342,
 		Longitude: 51.41393679999993,
 	},
