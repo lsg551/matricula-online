@@ -1,0 +1,333 @@
+{
+  "pagination_end": 0,
+  "pagination_ok": false,
+  "parish": {
+    "parish": {
+      "name": "009 Braslovče",
+      "description": "\n            Zavetnik / Pfarrpatron: Sv. Marija Vnebovzeta\nBraslovče 35, 3314 BRASLOVČE\nŽupnijska cerkev om. 1140.\nPodružnice / Filialkirchen:\n\nSv. Janez Krstnik in Pavel, Dobrovlje, 1482, sed. c. zidana 1. pol. 16. stol.\nSv. Janez Krstnik, rojstvo, Letuš , 342 nm, zidana 1482 .\n\nHistorično matično območje / Historische Ortsteile:\nBraslovče, Braslovče trg, Dobrovlje, Glinje, Kamenče, Letuš, Male Braslovče, Orla vas, Parižlje, Podgorje, Poljče, Podvrh, Preserje, Rakovlje, Spodnje Gorče, Topovlje, Zgornje Gorče\nStaro ime / Ehemaliger Name:\nMaria Himmelfahrt in Frasslau\n        ",
+      "diocese": "Nadškofija Maribor",
+      "country": "Slovenia",
+      "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/",
+      "reference_only": false
+    },
+    "coordinates": {
+      "latitude": 46.28843243680573,
+      "longitude": 15.03993971695533
+    },
+    "church_registers": [
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00092/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1632\"\nDo datuma=\"31. december 1639\"\n",
+        "archival_id": "00092",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1632-1639"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00093/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1672\"\nDo datuma=\"31. december 1708\"\n",
+        "archival_id": "00093",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1672-1708"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00094/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1708\"\nDo datuma=\"31. december 1742\"\n",
+        "archival_id": "00094",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1708-1742"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00095/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1743\"\nDo datuma=\"31. december 1770\"\n",
+        "archival_id": "00095",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1743-1770"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00096/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1770\"\nDo datuma=\"31. december 1799\"\n",
+        "archival_id": "00096",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1770-1799"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00097/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1770\"\nDo datuma=\"31. december 1803\"\n",
+        "archival_id": "00097",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1770-1803"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00098/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1784\"\nDo datuma=\"31. december 1795\"\n",
+        "archival_id": "00098",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1784-1795"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00099/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1795\"\nDo datuma=\"31. december 1825\"\n",
+        "archival_id": "00099",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1795-1825"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00100/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1825\"\nDo datuma=\"31. december 1859\"\n",
+        "archival_id": "00100",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1825-1859"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00101/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1860\"\nDo datuma=\"31. december 1880\"\n",
+        "archival_id": "00101",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1860-1880"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00102/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1880\"\nDo datuma=\"31. december 1899\"\n",
+        "archival_id": "00102",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1880-1899"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00103/",
+        "notes": "Vrsta matične knjige=\"Krstna knjiga / Taufbuch\"\nOd datuma=\"01. januar 1900\"\nDo datuma=\"31. december 1910\"\n",
+        "archival_id": "00103",
+        "type": "Krstna knjiga / Taufbuch",
+        "date": "1900-1910"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00104/",
+        "notes": "Vrsta matične knjige=\"Krstni index / Taufindex\"\nOd datuma=\"01. januar 1795\"\nDo datuma=\"31. december 1825\"\n",
+        "archival_id": "00104",
+        "type": "Krstni index / Taufindex",
+        "date": "1795-1825"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00105/",
+        "notes": "Vrsta matične knjige=\"Krstni index / Taufindex\"\nOd datuma=\"01. januar 1825\"\nDo datuma=\"31. december 1859\"\n",
+        "archival_id": "00105",
+        "type": "Krstni index / Taufindex",
+        "date": "1825-1859"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00106/",
+        "notes": "Vrsta matične knjige=\"Krstni index / Taufindex\"\nOd datuma=\"01. januar 1860\"\nDo datuma=\"31. december 1880\"\n",
+        "archival_id": "00106",
+        "type": "Krstni index / Taufindex",
+        "date": "1860-1880"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00107/",
+        "notes": "Vrsta matične knjige=\"Krstni index / Taufindex\"\nOd datuma=\"01. januar 1880\"\nDo datuma=\"31. december 1899\"\n",
+        "archival_id": "00107",
+        "type": "Krstni index / Taufindex",
+        "date": "1880-1899"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00108/",
+        "notes": "Vrsta matične knjige=\"Krstni index / Taufindex\"\nOd datuma=\"01. januar 1900\"\nDo datuma=\"31. december 1910\"\n",
+        "archival_id": "00108",
+        "type": "Krstni index / Taufindex",
+        "date": "1900-1910"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00109/",
+        "notes": "Vrsta matične knjige=\"Mrliška knjiga / Sterbebuch\"\nOd datuma=\"01. januar 1669\"\nDo datuma=\"31. december 1708\"\n",
+        "archival_id": "00109",
+        "type": "Mrliška knjiga / Sterbebuch",
+        "date": "1669-1708"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00110/",
+        "notes": "Vrsta matične knjige=\"Mrliška knjiga / Sterbebuch\"\nOd datuma=\"01. januar 1708\"\nDo datuma=\"31. december 1758\"\n",
+        "archival_id": "00110",
+        "type": "Mrliška knjiga / Sterbebuch",
+        "date": "1708-1758"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00111/",
+        "notes": "Vrsta matične knjige=\"Mrliška knjiga / Sterbebuch\"\nOd datuma=\"01. januar 1754\"\nDo datuma=\"31. december 1770\"\n",
+        "archival_id": "00111",
+        "type": "Mrliška knjiga / Sterbebuch",
+        "date": "1754-1770"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00112/",
+        "notes": "Vrsta matične knjige=\"Mrliška knjiga / Sterbebuch\"\nOd datuma=\"01. januar 1770\"\nDo datuma=\"31. december 1797\"\n",
+        "archival_id": "00112",
+        "type": "Mrliška knjiga / Sterbebuch",
+        "date": "1770-1797"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00113/",
+        "notes": "Vrsta matične knjige=\"Mrliška knjiga / Sterbebuch\"\nOd datuma=\"01. januar 1784\"\nDo datuma=\"31. december 1802\"\n",
+        "archival_id": "00113",
+        "type": "Mrliška knjiga / Sterbebuch",
+        "date": "1784-1802"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00114/",
+        "notes": "Vrsta matične knjige=\"Mrliška knjiga / Sterbebuch\"\nOd datuma=\"01. januar 1803\"\nDo datuma=\"31. december 1825\"\n",
+        "archival_id": "00114",
+        "type": "Mrliška knjiga / Sterbebuch",
+        "date": "1803-1825"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00115/",
+        "notes": "Vrsta matične knjige=\"Mrliška knjiga / Sterbebuch\"\nOd datuma=\"01. januar 1825\"\nDo datuma=\"31. december 1895\"\n",
+        "archival_id": "00115",
+        "type": "Mrliška knjiga / Sterbebuch",
+        "date": "1825-1895"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/4922/",
+        "notes": "Vrsta matične knjige=\"Mrliška knjiga / Sterbebuch\"\nOd datuma=\"02. januar 1896\"\nDo datuma=\"30. december 1917\"\n",
+        "archival_id": "4922",
+        "type": "Mrliška knjiga / Sterbebuch",
+        "date": "1896-1917"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00116/",
+        "notes": "Vrsta matične knjige=\"Mrliški index / Sterbeindex\"\nOd datuma=\"01. januar 1803\"\nDo datuma=\"31. december 1825\"\n",
+        "archival_id": "00116",
+        "type": "Mrliški index / Sterbeindex",
+        "date": "1803-1825"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00117/",
+        "notes": "Vrsta matične knjige=\"Mrliški index / Sterbeindex\"\nOd datuma=\"01. januar 1825\"\nDo datuma=\"31. december 1895\"\n",
+        "archival_id": "00117",
+        "type": "Mrliški index / Sterbeindex",
+        "date": "1825-1895"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/4923/",
+        "notes": "Vrsta matične knjige=\"Mrliški index / Sterbeindex\"\nOd datuma=\"02. januar 1896\"\nDo datuma=\"30. december 1917\"\n",
+        "archival_id": "4923",
+        "type": "Mrliški index / Sterbeindex",
+        "date": "1896-1917"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00118/",
+        "notes": "Vrsta matične knjige=\"Poročna knjiga / Trauungsbuch\"\nOd datuma=\"01. januar 1634\"\nDo datuma=\"31. december 1640\"\n",
+        "archival_id": "00118",
+        "type": "Poročna knjiga / Trauungsbuch",
+        "date": "1634-1640"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00119/",
+        "notes": "Vrsta matične knjige=\"Poročna knjiga / Trauungsbuch\"\nOd datuma=\"01. januar 1668\"\nDo datuma=\"31. december 1708\"\n",
+        "archival_id": "00119",
+        "type": "Poročna knjiga / Trauungsbuch",
+        "date": "1668-1708"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00120/",
+        "notes": "Vrsta matične knjige=\"Poročna knjiga / Trauungsbuch\"\nOd datuma=\"01. januar 1708\"\nDo datuma=\"31. december 1771\"\n",
+        "archival_id": "00120",
+        "type": "Poročna knjiga / Trauungsbuch",
+        "date": "1708-1771"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00121/",
+        "notes": "Vrsta matične knjige=\"Poročna knjiga / Trauungsbuch\"\nOd datuma=\"01. januar 1770\"\nDo datuma=\"31. december 1797\"\n",
+        "archival_id": "00121",
+        "type": "Poročna knjiga / Trauungsbuch",
+        "date": "1770-1797"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00122/",
+        "notes": "Vrsta matične knjige=\"Poročna knjiga / Trauungsbuch\"\nOd datuma=\"01. januar 1784\"\nDo datuma=\"31. december 1825\"\n",
+        "archival_id": "00122",
+        "type": "Poročna knjiga / Trauungsbuch",
+        "date": "1784-1825"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00123/",
+        "notes": "Vrsta matične knjige=\"Poročna knjiga / Trauungsbuch\"\nOd datuma=\"01. januar 1825\"\nDo datuma=\"31. december 1870\"\n",
+        "archival_id": "00123",
+        "type": "Poročna knjiga / Trauungsbuch",
+        "date": "1825-1870"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00124/",
+        "notes": "Vrsta matične knjige=\"Poročna knjiga / Trauungsbuch\"\nOd datuma=\"01. januar 1870\"\nDo datuma=\"31. december 1897\"\n",
+        "archival_id": "00124",
+        "type": "Poročna knjiga / Trauungsbuch",
+        "date": "1870-1897"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/4920/",
+        "notes": "Vrsta matične knjige=\"Poročna knjiga / Trauungsbuch\"\nOd datuma=\"31. januar 1898\"\nDo datuma=\"07. oktober 1912\"\n",
+        "archival_id": "4920",
+        "type": "Poročna knjiga / Trauungsbuch",
+        "date": "1898-1912"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00125/",
+        "notes": "Vrsta matične knjige=\"Poročni index / Trauungsindex\"\nOd datuma=\"01. januar 1825\"\nDo datuma=\"31. december 1870\"\n",
+        "archival_id": "00125",
+        "type": "Poročni index / Trauungsindex",
+        "date": "1825-1870"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/00126/",
+        "notes": "Vrsta matične knjige=\"Poročni index / Trauungsindex\"\nOd datuma=\"01. januar 1870\"\nDo datuma=\"31. december 1897\"\n",
+        "archival_id": "00126",
+        "type": "Poročni index / Trauungsindex",
+        "date": "1870-1897"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/4921/",
+        "notes": "Vrsta matične knjige=\"Poročni index / Trauungsindex\"\nOd datuma=\"31. januar 1898\"\nDo datuma=\"07. oktober 1912\"\n",
+        "archival_id": "4921",
+        "type": "Poročni index / Trauungsindex",
+        "date": "1898-1912"
+      }
+    ],
+    "external_reference": ""
+  }
+}

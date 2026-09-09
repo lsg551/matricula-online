@@ -1,0 +1,421 @@
+{
+  "pagination_end": 8,
+  "pagination_ok": true,
+  "parish": {
+    "parish": {
+      "name": "07., Schottenfeld",
+      "description": "\n            Pfarrbereich: \n(c)Erzdiözese Wien\nIn den Grenzen: Burggasse - Neubaugasse - Mondscheingasse - Zollergasse - Mariahilfer Straße - Schottenfeldgasse - Seidengasse - Neubaugürtel \n\nHistorische Abweichungen: \n- Pfarrmatriken ab 1786, zuvor bei St. Ulrich\n- Die Pfarre Schottenfeld wurde zur Gänze aus St. Ulrich herausgelöst und umfasste die Ortschaft Schottenfeld sowie den südlich der heutigen Burggasse und westlich der Neubaugasse gelegenen Teil der Ortschaft Neubau.\n- Die übrigen Pfarrgrenzen verliefen an der Lerchenfelder Straße, der Linie und der Mariahilfer Straße.\n- 1863 wurde die nörliche Pfarrgrenze zugunsten der Pfarre Altlerchenfeld auf die Burggasse zurückgenommen.\n- 1939 wurde aus dem Pfarrgebiet im Südwesten die Pfarre Unbefleckte Empfängnis herausgelöst.\n\nLink zu Karte mit Pfarrgrenzen Wien vor 1784 (zur Verfügung gestellt von Felix Gundacker) \n\n        ",
+      "diocese": "Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "country": "Österreich",
+      "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/",
+      "reference_only": false
+    },
+    "coordinates": {
+      "latitude": 48.20169066999998,
+      "longitude": 16.34440231000001
+    },
+    "church_registers": [
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-001/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1786\"\nEnde Datumsbereich=\"31. Dezember 1789\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-001",
+        "type": "Taufbuch",
+        "date": "1786-1789"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-002/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1789\"\nEnde Datumsbereich=\"31. Dezember 1791\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-002",
+        "type": "Taufbuch",
+        "date": "1789-1791"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-003/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1791\"\nEnde Datumsbereich=\"31. Dezember 1795\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-003",
+        "type": "Taufbuch",
+        "date": "1791-1795"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-004/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1795\"\nEnde Datumsbereich=\"31. Dezember 1798\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-004",
+        "type": "Taufbuch",
+        "date": "1795-1798"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-005/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1798\"\nEnde Datumsbereich=\"31. Dezember 1801\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-005",
+        "type": "Taufbuch",
+        "date": "1798-1801"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-006/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1801\"\nEnde Datumsbereich=\"31. Dezember 1804\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-006",
+        "type": "Taufbuch",
+        "date": "1801-1804"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-007/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1804\"\nEnde Datumsbereich=\"31. Dezember 1808\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-007",
+        "type": "Taufbuch",
+        "date": "1804-1808"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-008/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1808\"\nEnde Datumsbereich=\"31. Dezember 1810\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-008",
+        "type": "Taufbuch",
+        "date": "1808-1810"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1809\"\nEnde Datumsbereich=\"31. Dezember 1812\"\nKommentar=\"siehe im Buch 01-08, 01-11\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-009",
+        "type": "Taufbuch Duplikat",
+        "date": "1809-1812"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1812\"\nEnde Datumsbereich=\"31. Dezember 1815\"\nKommentar=\"siehe im Buch 01-11, 01-12\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-010",
+        "type": "Taufbuch Duplikat",
+        "date": "1812-1815"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-011/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1810\"\nEnde Datumsbereich=\"31. Dezember 1813\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-011",
+        "type": "Taufbuch",
+        "date": "1810-1813"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-012/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1813\"\nEnde Datumsbereich=\"31. Dezember 1815\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-012",
+        "type": "Taufbuch",
+        "date": "1813-1815"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1815\"\nEnde Datumsbereich=\"31. Dezember 1817\"\nKommentar=\"siehe im Buch 01-12, 01-14\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-013",
+        "type": "Taufbuch Duplikat",
+        "date": "1815-1817"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-014/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1815\"\nEnde Datumsbereich=\"31. Dezember 1818\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-014",
+        "type": "Taufbuch",
+        "date": "1815-1818"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1817\"\nEnde Datumsbereich=\"31. Dezember 1818\"\nKommentar=\"siehe im Buch 01-12, 01-14\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-015",
+        "type": "Taufbuch Duplikat",
+        "date": "1817-1818"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-016/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1818\"\nEnde Datumsbereich=\"31. Dezember 1820\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-016",
+        "type": "Taufbuch",
+        "date": "1818-1820"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1818\"\nEnde Datumsbereich=\"31. Dezember 1821\"\nKommentar=\"siehe im Buch 01-16, 01-18\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-017",
+        "type": "Taufbuch Duplikat",
+        "date": "1818-1821"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-018/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1820\"\nEnde Datumsbereich=\"31. Dezember 1824\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-018",
+        "type": "Taufbuch",
+        "date": "1820-1824"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1821\"\nEnde Datumsbereich=\"31. Dezember 1822\"\nKommentar=\"siehe im Buch 01-18\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-019",
+        "type": "Taufbuch Duplikat",
+        "date": "1821-1822"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1823\"\nEnde Datumsbereich=\"31. Dezember 1824\"\nKommentar=\"siehe im Buch 01-18, 01-24\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-020",
+        "type": "Taufbuch Duplikat",
+        "date": "1823-1824"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-021/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1824\"\nEnde Datumsbereich=\"31. Dezember 1826\"\nInhalt=\"Index\"\nKommentar=\"rechte Hälfte von folio 177 wurde durch die entsprechenden Taufeintragungen nach dem Duplikat fotografiert \"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-021",
+        "type": "Taufbuch",
+        "date": "1824-1826"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1824\"\nEnde Datumsbereich=\"31. Dezember 1826\"\nKommentar=\"siehe im Buch 01-21, 01-23\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-022",
+        "type": "Taufbuch Duplikat",
+        "date": "1824-1826"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-023/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1827\"\nEnde Datumsbereich=\"31. Dezember 1828\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-023",
+        "type": "Taufbuch",
+        "date": "1827-1828"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1827\"\nEnde Datumsbereich=\"31. Dezember 1828\"\nKommentar=\"siehe im Buch 01-23\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-024",
+        "type": "Taufbuch Duplikat",
+        "date": "1827-1828"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-025/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1828\"\nEnde Datumsbereich=\"31. Dezember 1831\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-025",
+        "type": "Taufbuch",
+        "date": "1828-1831"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1829\"\nEnde Datumsbereich=\"31. Dezember 1831\"\nKommentar=\"siehe im Buch 01-25\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-026",
+        "type": "Taufbuch Duplikat",
+        "date": "1829-1831"
+      },
+      {
+        "is_placeholder": true,
+        "url": "",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1831\"\nEnde Datumsbereich=\"31. Dezember 1831\"\nKommentar=\"siehe im Buch 01-28a\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-027",
+        "type": "Taufbuch Duplikat",
+        "date": "1831-1831"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-028a/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1831\"\nEnde Datumsbereich=\"31. Dezember 1831\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-028a",
+        "type": "Taufbuch",
+        "date": "1831-1831"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-028/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1832\"\nEnde Datumsbereich=\"31. Dezember 1832\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-028",
+        "type": "Taufbuch",
+        "date": "1832-1832"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-029/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1833\"\nEnde Datumsbereich=\"31. Dezember 1833\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-029",
+        "type": "Taufbuch",
+        "date": "1833-1833"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-030/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1834\"\nEnde Datumsbereich=\"31. Dezember 1834\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-030",
+        "type": "Taufbuch",
+        "date": "1834-1834"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-031/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1835\"\nEnde Datumsbereich=\"31. Dezember 1835\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-031",
+        "type": "Taufbuch",
+        "date": "1835-1835"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-032/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1836\"\nEnde Datumsbereich=\"31. Dezember 1836\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-032",
+        "type": "Taufbuch",
+        "date": "1836-1836"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-033/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1837\"\nEnde Datumsbereich=\"31. Dezember 1837\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-033",
+        "type": "Taufbuch",
+        "date": "1837-1837"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-034/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1838\"\nEnde Datumsbereich=\"31. Dezember 1838\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-034",
+        "type": "Taufbuch",
+        "date": "1838-1838"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-035/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1839\"\nEnde Datumsbereich=\"31. Dezember 1839\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-035",
+        "type": "Taufbuch",
+        "date": "1839-1839"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-036/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1840\"\nEnde Datumsbereich=\"31. Dezember 1840\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-036",
+        "type": "Taufbuch",
+        "date": "1840-1840"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-037/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1841\"\nEnde Datumsbereich=\"31. Dezember 1841\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-037",
+        "type": "Taufbuch",
+        "date": "1841-1841"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-038/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1842\"\nEnde Datumsbereich=\"31. Dezember 1842\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-038",
+        "type": "Taufbuch",
+        "date": "1842-1842"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-039/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1843\"\nEnde Datumsbereich=\"31. Dezember 1843\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-039",
+        "type": "Taufbuch",
+        "date": "1843-1843"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-040/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1844\"\nEnde Datumsbereich=\"31. Dezember 1844\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-040",
+        "type": "Taufbuch",
+        "date": "1844-1844"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-041/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1845\"\nEnde Datumsbereich=\"31. Dezember 1845\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-041",
+        "type": "Taufbuch",
+        "date": "1845-1845"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-042/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1846\"\nEnde Datumsbereich=\"31. Dezember 1846\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-042",
+        "type": "Taufbuch",
+        "date": "1846-1846"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-043/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1847\"\nEnde Datumsbereich=\"31. Dezember 1847\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-043",
+        "type": "Taufbuch",
+        "date": "1847-1847"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-044/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1848\"\nEnde Datumsbereich=\"31. Dezember 1848\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-044",
+        "type": "Taufbuch",
+        "date": "1848-1848"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-045/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1849\"\nEnde Datumsbereich=\"31. Dezember 1849\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-045",
+        "type": "Taufbuch",
+        "date": "1849-1849"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-046/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1850\"\nEnde Datumsbereich=\"31. Dezember 1850\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-046",
+        "type": "Taufbuch",
+        "date": "1850-1850"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-047/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1851\"\nEnde Datumsbereich=\"31. Dezember 1851\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-047",
+        "type": "Taufbuch",
+        "date": "1851-1851"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-048/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1852\"\nEnde Datumsbereich=\"31. Dezember 1852\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-048",
+        "type": "Taufbuch",
+        "date": "1852-1852"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/01-049/",
+        "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1853\"\nEnde Datumsbereich=\"31. Dezember 1853\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "01-049",
+        "type": "Taufbuch",
+        "date": "1853-1853"
+      }
+    ],
+    "external_reference": ""
+  }
+}
