@@ -2,14 +2,12 @@
   "pagination_end": 8,
   "pagination_ok": true,
   "parish": {
-    "parish": {
-      "name": "07., Schottenfeld",
-      "description": "\n            Pfarrbereich: \n(c)Erzdiözese Wien\nIn den Grenzen: Burggasse - Neubaugasse - Mondscheingasse - Zollergasse - Mariahilfer Straße - Schottenfeldgasse - Seidengasse - Neubaugürtel \n\nHistorische Abweichungen: \n- Pfarrmatriken ab 1786, zuvor bei St. Ulrich\n- Die Pfarre Schottenfeld wurde zur Gänze aus St. Ulrich herausgelöst und umfasste die Ortschaft Schottenfeld sowie den südlich der heutigen Burggasse und westlich der Neubaugasse gelegenen Teil der Ortschaft Neubau.\n- Die übrigen Pfarrgrenzen verliefen an der Lerchenfelder Straße, der Linie und der Mariahilfer Straße.\n- 1863 wurde die nörliche Pfarrgrenze zugunsten der Pfarre Altlerchenfeld auf die Burggasse zurückgenommen.\n- 1939 wurde aus dem Pfarrgebiet im Südwesten die Pfarre Unbefleckte Empfängnis herausgelöst.\n\nLink zu Karte mit Pfarrgrenzen Wien vor 1784 (zur Verfügung gestellt von Felix Gundacker) \n\n        ",
-      "diocese": "Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
-      "country": "Österreich",
-      "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/",
-      "reference_only": false
-    },
+    "name": "07., Schottenfeld",
+    "description": "\n            Pfarrbereich: \n(c)Erzdiözese Wien\nIn den Grenzen: Burggasse - Neubaugasse - Mondscheingasse - Zollergasse - Mariahilfer Straße - Schottenfeldgasse - Seidengasse - Neubaugürtel \n\nHistorische Abweichungen: \n- Pfarrmatriken ab 1786, zuvor bei St. Ulrich\n- Die Pfarre Schottenfeld wurde zur Gänze aus St. Ulrich herausgelöst und umfasste die Ortschaft Schottenfeld sowie den südlich der heutigen Burggasse und westlich der Neubaugasse gelegenen Teil der Ortschaft Neubau.\n- Die übrigen Pfarrgrenzen verliefen an der Lerchenfelder Straße, der Linie und der Mariahilfer Straße.\n- 1863 wurde die nörliche Pfarrgrenze zugunsten der Pfarre Altlerchenfeld auf die Burggasse zurückgenommen.\n- 1939 wurde aus dem Pfarrgebiet im Südwesten die Pfarre Unbefleckte Empfängnis herausgelöst.\n\nLink zu Karte mit Pfarrgrenzen Wien vor 1784 (zur Verfügung gestellt von Felix Gundacker) \n\n        ",
+    "diocese": "Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+    "country": "Österreich",
+    "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/",
+    "external_reference": null,
     "coordinates": {
       "latitude": 48.20169066999998,
       "longitude": 16.34440231000001
@@ -81,7 +79,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1809\"\nEnde Datumsbereich=\"31. Dezember 1812\"\nKommentar=\"siehe im Buch 01-08, 01-11\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-009",
         "type": "Taufbuch Duplikat",
@@ -89,7 +87,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1812\"\nEnde Datumsbereich=\"31. Dezember 1815\"\nKommentar=\"siehe im Buch 01-11, 01-12\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-010",
         "type": "Taufbuch Duplikat",
@@ -113,7 +111,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1815\"\nEnde Datumsbereich=\"31. Dezember 1817\"\nKommentar=\"siehe im Buch 01-12, 01-14\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-013",
         "type": "Taufbuch Duplikat",
@@ -129,7 +127,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1817\"\nEnde Datumsbereich=\"31. Dezember 1818\"\nKommentar=\"siehe im Buch 01-12, 01-14\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-015",
         "type": "Taufbuch Duplikat",
@@ -145,7 +143,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1818\"\nEnde Datumsbereich=\"31. Dezember 1821\"\nKommentar=\"siehe im Buch 01-16, 01-18\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-017",
         "type": "Taufbuch Duplikat",
@@ -161,7 +159,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1821\"\nEnde Datumsbereich=\"31. Dezember 1822\"\nKommentar=\"siehe im Buch 01-18\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-019",
         "type": "Taufbuch Duplikat",
@@ -169,7 +167,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1823\"\nEnde Datumsbereich=\"31. Dezember 1824\"\nKommentar=\"siehe im Buch 01-18, 01-24\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-020",
         "type": "Taufbuch Duplikat",
@@ -185,7 +183,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1824\"\nEnde Datumsbereich=\"31. Dezember 1826\"\nKommentar=\"siehe im Buch 01-21, 01-23\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-022",
         "type": "Taufbuch Duplikat",
@@ -201,7 +199,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1827\"\nEnde Datumsbereich=\"31. Dezember 1828\"\nKommentar=\"siehe im Buch 01-23\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-024",
         "type": "Taufbuch Duplikat",
@@ -217,7 +215,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1829\"\nEnde Datumsbereich=\"31. Dezember 1831\"\nKommentar=\"siehe im Buch 01-25\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-026",
         "type": "Taufbuch Duplikat",
@@ -225,7 +223,7 @@
       },
       {
         "is_placeholder": true,
-        "url": "",
+        "url": null,
         "notes": "Matrikeltyp=\"Taufen\"\nBeginn Datumsbereich=\"1. Januar 1831\"\nEnde Datumsbereich=\"31. Dezember 1831\"\nKommentar=\"siehe im Buch 01-28a\"\nLagerungsort=\"Pfarre\"\n",
         "archival_id": "01-027",
         "type": "Taufbuch Duplikat",
@@ -415,7 +413,6 @@
         "type": "Taufbuch",
         "date": "1853-1853"
       }
-    ],
-    "external_reference": ""
+    ]
   }
 }

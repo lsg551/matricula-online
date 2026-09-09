@@ -11,30 +11,34 @@ import (
 	"github.com/lsg551/matricula-online/types"
 )
 
+var (
+	urlKB01 = "https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-01/"
+	urlKB02 = "https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-02/"
+	extRef  = "https://netx.bistum-essen.de/portals/kirchenbuecher/#category/2309"
+)
+
 var mock1 = types.Parish{
-	Metadata: types.ParishMetadata{
-		Name:            "Asselborn",
-		Description:     "Short Description.\nSomething.",
-		Diocese:         "Diözesanarchiv Luxemburg / Archives diocésaines Luxembourg",
-		Country:         "Luxemburg/Luxembourg",
-		URL:             "https://data.matricula-online.eu/en/LU/luxemburg/asselborn/",
-		IsReferenceOnly: false,
+	ParishMetadata: types.ParishMetadata{
+		Name:        "Asselborn",
+		Description: "Short Description.\nSomething.",
+		Diocese:     "Diözesanarchiv Luxemburg / Archives diocésaines Luxembourg",
+		Country:     "Luxemburg/Luxembourg",
 	},
+	URL: "https://data.matricula-online.eu/en/LU/luxemburg/asselborn/",
 	Coordinates: &types.Coordinates{
 		Latitude:  5.974249999999993,
 		Longitude: 50.09623999999999,
 	},
-	// ExternalReference: "",
 	ChurchRegisters: []types.ChurchRegister{
 		{
-			URL:        "https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-01/",
+			URL:        &urlKB01,
 			Notes:      "",
 			ArchivalID: "KB-01",
 			Type:       "Sterbefälle - Taufen - 1782 - 1796",
 			Date:       "1782 - 1796",
 		},
 		{
-			URL:        "https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-02/",
+			URL:        &urlKB02,
 			Notes:      "n/a",
 			ArchivalID: "KB-02",
 			Type:       "Firmungen - Heiraten - Sterbefälle - Taufen - 1796 - 1829",
@@ -44,25 +48,20 @@ var mock1 = types.Parish{
 }
 
 var mock2 = types.Parish{
-	Metadata: types.ParishMetadata{
-		Name:            "Duisburg-Hochfeld, St. Bonifatius",
-		Description:     "Another short description.\nSomething else.",
-		Diocese:         "Essen, r.k. Bistum",
-		Country:         "Deutschland",
-		URL:             "https://data.matricula-online.eu/en/deutschland/essen/BE-HFStB/",
-		IsReferenceOnly: true,
+	ParishMetadata: types.ParishMetadata{
+		Name:        "Duisburg-Hochfeld, St. Bonifatius",
+		Description: "Another short description.\nSomething else.",
+		Diocese:     "Essen, r.k. Bistum",
+		Country:     "Deutschland",
 	},
+	URL:               "https://data.matricula-online.eu/en/deutschland/essen/BE-HFStB/",
+	ExternalReference: &extRef,
 	Coordinates: &types.Coordinates{
 		Latitude:  6.7536004669342,
 		Longitude: 51.41393679999993,
 	},
-	ExternalReference: "https://netx.bistum-essen.de/portals/kirchenbuecher/#category/2309",
-	ChurchRegisters:   []types.ChurchRegister{},
+	ChurchRegisters: []types.ChurchRegister{},
 }
-
-// mock1 and mock2 exported as JSON Lines
-var posTest = `{"parish":{"name":"Asselborn","description":"Short Description.\nSomething.","diocese":"Diözesanarchiv Luxemburg / Archives diocésaines Luxembourg","country":"Luxemburg/Luxembourg","url":"https://data.matricula-online.eu/en/LU/luxemburg/asselborn/","reference_only":false},"coordinates":{"latitude":5.974249999999993,"longitude":50.09623999999999},"external_reference":"","church_registers":[{"url":"https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-01/","notes":"","archival_id":"KB-01","type":"Sterbefälle - Taufen - 1782 - 1796","date":"1782 - 1796"},{"url":"https://data.matricula-online.eu/en/LU/luxemburg/asselborn/KB-02/","notes":"n/a","archival_id":"KB-02","type":"Firmungen - Heiraten - Sterbefälle - Taufen - 1796 - 1829","date":"1796 - 1829"}]}
-{"parish":{"name":"Duisburg-Hochfeld, St. Bonifatius","description":"Another short description.\nSomething else.","diocese":"Essen, r.k. Bistum","country":"Deutschland","url":"https://data.matricula-online.eu/en/deutschland/essen/BE-HFStB/","reference_only":true},"coordinates":{"latitude":6.7536004669342,"longitude":51.41393679999993},"external_reference":"https://netx.bistum-essen.de/portals/kirchenbuecher/#category/2309","church_registers":[]}`
 
 func TestJSONLines(t *testing.T) {
 	t.Parallel()

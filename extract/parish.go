@@ -22,8 +22,8 @@ var (
 	// any church registers. This is indicated by the absence of a HTML table
 	// on that page that would usually list all available church registers.
 	//
-	// The parish may be a reference-only page (see [types.ParishMetadata]'s
-	// IsReferenceOnly field) that could ee extracted via [ExternalRef].
+	// The parish may be a reference-only page ([types.Parish.ExternalReference])
+	// that could be extracted via [ExternalRef].
 	ErrNoChurchRegisters = errors.New("no church registers table found")
 	// ErrNoCoordinates indicates that no geographical coordinates could be
 	// found for the parish. Note that some parishes are "virtual", e.g.,
@@ -181,20 +181,20 @@ func ChurchRegisters(page *goquery.Selection) ([]types.ChurchRegister, error) {
 // registerLink returns the webviewer link for a register row together with
 // its placeholder status. A placeholder register renders a <button> instead of
 // an <a> and therefore has no link.
-func registerLink(i int, row *goquery.Selection) (link string, isPlaceholder bool, err error) {
+func registerLink(i int, row *goquery.Selection) (link *string, isPlaceholder bool, err error) {
 	isPlaceholder = row.Children().First().Find("button").Length() > 0
 	if isPlaceholder {
-		return "", true, nil
+		return nil, true, nil
 	}
 	href := strings.TrimSpace(row.Find("td").First().Find("a").AttrOr("href", ""))
 	if href == "" {
-		return "", false, fmt.Errorf("missing url in row %d", i)
+		return nil, false, fmt.Errorf("missing url in row %d", i)
 	}
 	u, err := url.JoinPath("https://data.matricula-online.eu", href)
 	if err != nil {
-		return "", false, fmt.Errorf("join url in row %d: %w", i, err)
+		return nil, false, fmt.Errorf("join url in row %d: %w", i, err)
 	}
-	return u, false, nil
+	return &u, false, nil
 }
 
 // ==================== (4) parish description  ====================
@@ -212,17 +212,8 @@ func ParishDescription(page *goquery.Selection) (string, error) {
 
 // ==================== (5) other parish metadata  ====================
 
-// TODO: maybe take the url as an argument and populate it?
-
-// ParishMetadata extracts all relevant metadata from a parish page, including
-// the data from [ParishDescription].
-//
-// Notes:
-//   - This function does NOT set URL for [types.ParishMetadata], as it does
-//     not have access to the HTTP request.
-//   - It also does NOT set IsReferenceOnly for [types.ParishMetadata], as this
-//     must be checked externally through [ChurchRegisters]. [ExternalRef] will
-//     then try to extract the external reference URL if needed.
+// ParishMetadata extracts [types.ParishMetadata] from the given
+// [goquery.Selection]. It fails fast if any field cannot be extracted.
 func ParishMetadata(page *goquery.Selection) (types.ParishMetadata, error) {
 	var meta types.ParishMetadata
 
@@ -329,7 +320,7 @@ func ChurchRegisterPagination(page *goquery.Selection) (end int, ok bool, err er
 // coordinates, while the church registers are extracted from all documents and
 // merged.
 //
-// The parish's url is only required to populate [types.ParishMetadata.URL].
+// The parish's url is required to populate [types.Parish.URL].
 //
 // An error may be returned if any extraction step fails or no HTML document is
 // provided.
@@ -350,10 +341,10 @@ func Parish(url string, html ...*goquery.Document) (*types.Parish, error) {
 	}
 
 	result := types.Parish{
-		Metadata:        meta,
+		ParishMetadata:  meta,
+		URL:             url,
 		ChurchRegisters: []types.ChurchRegister{},
 	}
-	result.Metadata.URL = url
 
 	coord, err := Coordinates(firstPage.Selection)
 	if err != nil && !errors.Is(err, ErrNoCoordinates) {
@@ -371,8 +362,7 @@ func Parish(url string, html ...*goquery.Document) (*types.Parish, error) {
 				if err != nil {
 					return nil, fmt.Errorf("extract external reference (page=%d): %w", i, err)
 				}
-				result.Metadata.IsReferenceOnly = true
-				result.ExternalReference = ref
+				result.ExternalReference = &ref
 			} else {
 				return nil, fmt.Errorf("extract church registers: %w", err)
 			}

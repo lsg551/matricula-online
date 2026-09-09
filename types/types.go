@@ -10,11 +10,11 @@ type ChurchRegister struct {
 	// whether the church register is a placeholder without an actual URL
 	IsPlaceholder bool `json:"is_placeholder"`
 	// URL to the church register webviewer on Matricula Online.
-	// May be empty if the church register is only a placeholder (e.g., because
+	// Nil if the church register is only a placeholder (e.g., because
 	// it's missing or not yet released for the public).
-	URL        string `json:"url"`
-	Notes      string `json:"notes"`       // arbitrary notes about the church register
-	ArchivalID string `json:"archival_id"` // arbitrary, mostly internal ID
+	URL        *string `json:"url"`
+	Notes      string  `json:"notes"`       // arbitrary notes about the church register
+	ArchivalID string  `json:"archival_id"` // arbitrary, mostly internal ID
 	// Type of the church register, e.g. marriages. May be empty or contain
 	// a label indicating this.
 	Type string `json:"type"`
@@ -29,28 +29,28 @@ type Coordinates struct {
 	Longitude float64 `json:"longitude"`
 }
 
-// ParishMetadata is described in [matricula.ParishMetadata].
+// ParishMetadata is the core identity data of a parish, extracted from the
+// breadcrumbs and description of its page.
 type ParishMetadata struct {
 	Name        string `json:"name"`        // display name of the parish
 	Description string `json:"description"` // free-text description of the parish (may be empty)
 	Diocese     string `json:"diocese"`     // diocese or broader region the parish belongs to
 	Country     string `json:"country"`     // country the parish is located in
-	URL         string `json:"url"`         // url to the parish's page on Matricula Online
-	// Some parishes hosted on Matricula Online only serve as placeholders,
-	// usually with a link to an external website where the actual church
-	// registers are hosted. IsReferenceOnly is true for such parishes.
-	IsReferenceOnly bool `json:"reference_only"`
 }
 
 // Parish is described in [matricula.Parish].
 type Parish struct {
-	Metadata        ParishMetadata   `json:"parish"`
-	Coordinates     *Coordinates     `json:"coordinates"`      // nil iff no coordinates are provided
-	ChurchRegisters []ChurchRegister `json:"church_registers"` // zero-value iff reference-only
+	URL string `json:"url"` // url to the parish's page on Matricula Online
 
-	// If [ParishMetadata.IsReferenceOnly] is true, this field may contain the
-	// URL to the external website where the actual church registers are hosted.
-	ExternalReference string `json:"external_reference"`
+	ParishMetadata
+
+	// If this parish does not list church registers directly but points to an
+	// external website instead, this field contains the URL to that external
+	// website. It is nil for regular parishes that list their registers
+	// directly.
+	ExternalReference *string          `json:"external_reference"`
+	Coordinates       *Coordinates     `json:"coordinates"`      // nil iff no coordinates are provided
+	ChurchRegisters   []ChurchRegister `json:"church_registers"` // zero-value iff reference-only
 }
 
 // SearchYield is described in [matricula.SearchYield].

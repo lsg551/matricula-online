@@ -27,10 +27,6 @@ type ChurchRegister = types.ChurchRegister
 // on the parish page.
 type Coordinates = types.Coordinates
 
-// ParishMetadata holds basic information about a parish, as extracted
-// from the parish page.
-type ParishMetadata = types.ParishMetadata
-
 // Parish represents the full information about a parish, including metadata,
 // coordinates, church registers and possibly an external reference, if no
 // registers are listed directly on the parish page but an external link is

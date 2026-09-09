@@ -37,8 +37,9 @@ type info struct {
 type parish struct {
 	gorm.Model
 	types.ParishMetadata `gorm:"embedded"`
+	URL                  string
 	*types.Coordinates   `gorm:"embedded"`
-	ExternalReference    string
+	ExternalReference    *string
 
 	Registers []register // association to its [registers]
 }

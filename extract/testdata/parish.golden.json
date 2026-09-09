@@ -2,14 +2,12 @@
   "pagination_end": 0,
   "pagination_ok": false,
   "parish": {
-    "parish": {
-      "name": "009 Braslovče",
-      "description": "\n            Zavetnik / Pfarrpatron: Sv. Marija Vnebovzeta\nBraslovče 35, 3314 BRASLOVČE\nŽupnijska cerkev om. 1140.\nPodružnice / Filialkirchen:\n\nSv. Janez Krstnik in Pavel, Dobrovlje, 1482, sed. c. zidana 1. pol. 16. stol.\nSv. Janez Krstnik, rojstvo, Letuš , 342 nm, zidana 1482 .\n\nHistorično matično območje / Historische Ortsteile:\nBraslovče, Braslovče trg, Dobrovlje, Glinje, Kamenče, Letuš, Male Braslovče, Orla vas, Parižlje, Podgorje, Poljče, Podvrh, Preserje, Rakovlje, Spodnje Gorče, Topovlje, Zgornje Gorče\nStaro ime / Ehemaliger Name:\nMaria Himmelfahrt in Frasslau\n        ",
-      "diocese": "Nadškofija Maribor",
-      "country": "Slovenia",
-      "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/",
-      "reference_only": false
-    },
+    "name": "009 Braslovče",
+    "description": "\n            Zavetnik / Pfarrpatron: Sv. Marija Vnebovzeta\nBraslovče 35, 3314 BRASLOVČE\nŽupnijska cerkev om. 1140.\nPodružnice / Filialkirchen:\n\nSv. Janez Krstnik in Pavel, Dobrovlje, 1482, sed. c. zidana 1. pol. 16. stol.\nSv. Janez Krstnik, rojstvo, Letuš , 342 nm, zidana 1482 .\n\nHistorično matično območje / Historische Ortsteile:\nBraslovče, Braslovče trg, Dobrovlje, Glinje, Kamenče, Letuš, Male Braslovče, Orla vas, Parižlje, Podgorje, Poljče, Podvrh, Preserje, Rakovlje, Spodnje Gorče, Topovlje, Zgornje Gorče\nStaro ime / Ehemaliger Name:\nMaria Himmelfahrt in Frasslau\n        ",
+    "diocese": "Nadškofija Maribor",
+    "country": "Slovenia",
+    "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/",
+    "external_reference": null,
     "coordinates": {
       "latitude": 46.28843243680573,
       "longitude": 15.03993971695533
@@ -327,7 +325,6 @@
         "type": "Poročni index / Trauungsindex",
         "date": "1898-1912"
       }
-    ],
-    "external_reference": ""
+    ]
   }
 }

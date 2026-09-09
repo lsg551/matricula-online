@@ -17,26 +17,6 @@ import (
 // NOTE: keep urls/paths in sync
 //
 
-// TestParish_SingleDocument checks that [Parish] populates
-// [Parish.Metadata.URL], which [ParishMetadata] does not set (it has no access
-// to the request url). The golden files cover the parsed metadata and registers
-// values.
-func TestParish_SingleDocument(t *testing.T) {
-	t.Parallel()
-
-	url := "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/"
-	doc := loadFixture(t, "parish.html")
-
-	p, err := Parish(url, doc)
-	if err != nil {
-		t.Fatalf("unexpected error: %v", err)
-	}
-
-	if p.Metadata.URL != url {
-		t.Errorf("Metadata.URL = %q, want %q", p.Metadata.URL, url)
-	}
-}
-
 // TestParish_MergesPages checks that [Parish] appends the church registers of
 // all provided documents, while metadata comes from the first document only.
 // It uses the real two pages of the paginated Status Animarum fixture.
@@ -70,23 +50,22 @@ func TestParish_MergesPages(t *testing.T) {
 	}
 
 	// registers are appended in document order: page 1 first, then page 2
+	// (use DeepEqual, as URL fields are pointers)
 	for i := range regs1 {
-		if merged.ChurchRegisters[i] != regs1[i] {
+		if !reflect.DeepEqual(merged.ChurchRegisters[i], regs1[i]) {
 			t.Errorf("register %d: expected page-1 register, got a page-2 one", i)
 			break
 		}
 	}
 	for j := range regs2 {
-		if merged.ChurchRegisters[len(regs1)+j] != regs2[j] {
+		if !reflect.DeepEqual(merged.ChurchRegisters[len(regs1)+j], regs2[j]) {
 			t.Errorf("register %d: expected page-2 register, got a page-1 one", len(regs1)+j)
 			break
 		}
 	}
 
-	// metadata comes from the first page only; [Parish] fills in
-	// Metadata.URL, mirror [ParishMetadata] with it for comparison
-	meta1.URL = url
-	if !reflect.DeepEqual(merged.Metadata, meta1) {
+	// metadata comes from the first page only
+	if !reflect.DeepEqual(merged.ParishMetadata, meta1) {
 		t.Errorf("metadata should be taken from the first page")
 	}
 }
