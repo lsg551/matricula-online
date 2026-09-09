@@ -102,3 +102,12 @@ leave it unset and add a contract case if it is a negative fixture), run
 `make update-testdata` to download it, then `make golden-testdata` to generate
 its golden, and review the result.
 
+## Notes
+
+- HTML may be malformed, e.g. see [`parish-reference-only.html:136`](./parish-reference-only.html):
+
+  ```html
+  <p "="">…</p>
+  ```
+
+  Parsers must expect and be able to handle this.
