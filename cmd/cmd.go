@@ -193,10 +193,8 @@ documentation, including usage examples, please see the docs at:
 			},
 			&cli.BoolWithInverseFlag{
 				// accepts (true|false|auto) where "auto" is tty-aware
-				Name:  "color",
-				Usage: "colorise text output",
-				// BUG: there seems to be a bug in urfave/cli/v3 – the default text
-				// is not shown but set to the actual default value "false"
+				Name:        "color",
+				Usage:       "colorise text output",
 				DefaultText: "auto",
 				// TODO: this would need to be inverted...
 				// Sources:     cli.NewValueSourceChain(cli.EnvVar("NO_COLOR")),

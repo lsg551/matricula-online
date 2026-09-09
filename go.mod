@@ -16,7 +16,7 @@ require (
 	github.com/ncruces/go-sqlite3 v0.31.1
 	github.com/ncruces/go-sqlite3/gormlite v0.30.2
 	github.com/schollz/progressbar/v3 v3.19.0
-	github.com/urfave/cli/v3 v3.6.2
+	github.com/urfave/cli/v3 v3.11.0
 	golang.org/x/mod v0.39.0
 	golang.org/x/net v0.58.0
 	golang.org/x/sync v0.22.0
