@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lsg551/matricula-online/types"
@@ -148,9 +149,10 @@ func TestGolden(t *testing.T) {
 				t.Errorf("golden file %s not present; run `go test ./extract -golden` to generate it", goldenPath)
 				return
 			}
-			// comparing bytes should be enough... if this fails somehow, use smth like
-			// https://pkg.go.dev/github.com/stretchr/testify/require#JSONEqf instead
-			if string(want) != string(data) {
+			// Git checks out the committed LF golden files with CRLF on Windows.
+			// Normalise so the byte-oracle comparison is only about the actual
+			// serialised output, not line endings.
+			if strings.ReplaceAll(string(want), "\r\n", "\n") != string(data) {
 				t.Errorf("golden mismatch for %s:\n--- want ---\n%s\n--- got ---\n%s", name, want, data)
 			}
 		})
