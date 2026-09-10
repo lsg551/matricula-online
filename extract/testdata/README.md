@@ -63,6 +63,20 @@ tests if it can not be covered by fixtures / goldens / contracts.
 Matricula Online may change the HTML at any point of time, causing parsing to
 fail. Implementation and test data would need to be updated accordingly.
 
+A separate, build-tagged test checks the live pages and detects *structural*
+drift (i.e. *"did the HTML change so that the extractors no longer parse it?"*).
+
+Run it explicitly:
+
+```bash
+make detect-drift
+```
+
+It is also run nightly by the `.github/workflows/drift.yml` workflow, which, on
+**certain structural drift**, writes `build/drift-report.md` containing the
+failing fixture, extractor, golden file and root error, and opens a deduplicated
+GitHub issue labelled `drift` with that report.
+
 ## Fixture / Golden Update Workflow
 
 When upstream changes (or when adding a fixture), run:

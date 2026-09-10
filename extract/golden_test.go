@@ -123,7 +123,7 @@ func TestGolden(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			t.Parallel()
 
-			got, err := buildGolden(t, fx)
+			got, err := buildGolden(t, fx, loadFixture(t, fx.Name))
 			if err != nil {
 				t.Fatalf("build golden: %v", err)
 			}

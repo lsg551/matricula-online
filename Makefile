@@ -50,3 +50,7 @@ update-testdata:	## Re-download the HTML test fixtures in manifest.json from mat
 golden-testdata:	## Regenerate the golden files from the local HTML fixtures
 	go test ./extract -golden -v
 
+.PHONY: detect-drift
+detect-drift:	## Check the live upstream pages for structural drift (network access required)
+	go test -tags=drift ./extract -run TestDetectDrift
+

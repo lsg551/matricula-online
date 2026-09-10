@@ -93,12 +93,11 @@ func goldenName(fx fixture) string {
 	return strings.TrimSuffix(fx.Name, ".html")
 }
 
-// buildGolden parses the fixture fx and returns the payload to serialize (or
-// to compare against), dispatching on the fixture's extractor.
-func buildGolden(t *testing.T, fx fixture) (any, error) {
+// buildGolden parses the given [goquery.Document] with the [fixture.Extractor]
+// and returns the payload to serialise (or to compare against), dispatching on
+// the fixture's extractor.
+func buildGolden(t *testing.T, fx fixture, doc *goquery.Document) (any, error) {
 	t.Helper()
-
-	doc := loadFixture(t, fx.Name)
 
 	switch fx.Extractor {
 	case "parish":
