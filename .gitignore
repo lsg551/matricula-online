@@ -35,5 +35,8 @@ go.work.sum
 bin/
 matricula
 
+# drift-test report artifact
+build/
+
 # Added by goreleaser init:
 dist/

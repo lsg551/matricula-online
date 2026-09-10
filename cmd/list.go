@@ -58,7 +58,7 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	var (
 		input      = cmd.StringArgs("url")
 		concurrent = cmd.Uint8(parallelFlagKey)
-		logger     = loggerFromCtx(ctx)
+		logger     = slog.Default()
 	)
 
 	sink, err := newOutputSink(cmd, listCmdRegistry, cmd.Writer, logger)

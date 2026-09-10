@@ -235,11 +235,11 @@ func saveImg(
 		return "", 0, fmt.Errorf("find register for image url %q: %w", img.URL, err)
 	}
 
-	registerURL, _ := matricula.NewURL(reg.URL)
+	registerURL, _ := matricula.NewURL(*reg.URL)
 
 	subdirs, err := defaults.ImageSubdirectory(registerURL)
 	if err != nil {
-		return "", 0, fmt.Errorf("determine subdirectory for register url %q: %w", reg.URL, err)
+		return "", 0, fmt.Errorf("determine subdirectory for register url %q: %w", *reg.URL, err)
 	}
 
 	filename, err := defaults.ImageFilename(img)

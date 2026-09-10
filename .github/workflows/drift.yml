@@ -1,0 +1,74 @@
+name: Drift
+
+# Checks whether upstream Matricula Online changed its HTML *structure*, i.e.
+# whether the extractors still parse the live pages. This is value-agnostic:
+# changed coordinates/result counts do NOT fail it, only structural breakage.
+#
+# The check never modifies the repository. On certain structural drift it
+# writes a report file (build/drift-report.md) and, when the job fails, opens
+# a (deduplicated) GitHub issue with that report. Transient network failures
+# (e.g. rate-limiting, 5xx) turn the job red but do NOT open an issue, because
+# they say nothing about the HTML structure.
+
+on:
+  schedule:
+    # nightly, 03:00 UTC
+    - cron: "0 3 * * *"
+  workflow_dispatch: {}
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  drift:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # 7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install dependencies
+        run: go mod download
+
+      - name: Run upstream drift tests
+        run: go test -tags=drift ./extract -run TestDetectDrift
+
+      - name: Publish drift report to job summary
+        if: always()
+        run: |
+          if [ -f build/drift-report.md ]; then
+            echo "### Upstream HTML structure drift" >> "$GITHUB_STEP_SUMMARY"
+            cat build/drift-report.md >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Upload drift report artifact
+        if: hashFiles('build/drift-report.md') != ''
+        uses: actions/upload-artifact@043fb46d1a93c77aae656e7c1c64a875d1fc6a0a # v7.0.1
+        with:
+          name: drift-report
+          path: build/drift-report.md
+          if-no-files-found: error
+          retention-days: 30
+
+      # Only create an issue when the job failed AND a structural drift report
+      # exists (i.e. the pages fetched fine but extraction broke). Transient
+      # I/O failures leave no report and therefore no issue. Deduplicate: do
+      # not open a second issue if one is already open.
+      - name: Open issue
+        if: failure() && hashFiles('build/drift-report.md') != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! gh issue list --label drift --state open --limit 1 | grep -q .; then
+            gh issue create \
+              --assignee lsg551 \
+              --label drift \
+              --title "Drift Detected In Upstream HTML Structure" \
+              --body-file build/drift-report.md \
+              --attach build/drift-report.md
+          fi

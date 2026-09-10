@@ -1,0 +1,5 @@
+# Byte-compared by extract/golden_test.go; keep LF on all platforms.
+# Windows git would otherwise check these out with CRLF and break the tests.
+extract/testdata/*.golden.json text eol=lf
+extract/testdata/*.html        text eol=lf
+extract/testdata/manifest.json text eol=lf

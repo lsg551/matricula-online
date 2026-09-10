@@ -1,0 +1,75 @@
+[
+  {
+    "name": "parish.html",
+    "description": "A normal parish page including description, coordinates, church registers.",
+    "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/",
+    "golden": true,
+    "extractor": "parish"
+  },
+  {
+    "name": "parish-reference-only.html",
+    "description": "Reference-only parish: no church register table, but a description + link to the externally hosted church registers",
+    "url": "https://data.matricula-online.eu/en/deutschland/muenchen/CB015/",
+    "golden": true,
+    "extractor": "parish"
+  },
+  {
+    "name": "parish-paginated-table.html",
+    "description": "A parish page with a paginated table of church registers (it also does NOT contain coordinates).",
+    "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/",
+    "golden": true,
+    "extractor": "parish"
+  },
+  {
+    "name": "parish-paginated-table-2.html",
+    "description": "The second page of the paginated church registers table (Status Animarum); a separate single-document golden used to test the multi-page merge.",
+    "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/?page=2",
+    "golden": true,
+    "extractor": "parish"
+  },
+  {
+    "name": "parish-with-placeholders.html",
+    "description": "A parish page containing multiple placeholder rows (church registers not (yet) available).",
+    "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/",
+    "golden": true,
+    "extractor": "parish"
+  },
+  {
+    "name": "church-register.html",
+    "description": "A normal church register in the \"docview\" / web viewer.",
+    "url": "https://data.matricula-online.eu/en/oesterreich/wien/hoebersdorf/01-01/?pg=1",
+    "golden": true,
+    "extractor": "register"
+  },
+  {
+    "name": "search.html",
+    "description": "Search page loaded with all search results (first page).",
+    "url": "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000",
+    "golden": true,
+    "extractor": "search"
+  },
+  {
+    "name": "search-page-2.html",
+    "description": "Second page of the search results for all hits, used to test pagination.",
+    "url": "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000&page=2",
+    "golden": true,
+    "extractor": "search"
+  },
+  {
+    "name": "search-empty.html",
+    "description": "The landing page of 'Search for Places' shows the search form, but no search has been performed yet (no results and no \"Search not successful\" message).",
+    "url": "https://data.matricula-online.eu/en/suchen/"
+  },
+  {
+    "name": "search-no-results.html",
+    "description": "A search that was performed but yielded zero hits; Matricula Online renders the localized \"Search not successful\" message.",
+    "url": "https://data.matricula-online.eu/en/suchen/?place=abcdefg&diocese=&date_range=1500%2C2000"
+  },
+  {
+    "name": "search-by-place.html",
+    "description": "Search results for the keyword \"Paderborn\"; useful to test against inconsistent HTML due to injected <mark> tags",
+    "url": "https://data.matricula-online.eu/de/suchen/?place=Paderborn&diocese=&date_range=1500%2C2000",
+    "golden": true,
+    "extractor": "search"
+  }
+]

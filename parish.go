@@ -6,7 +6,6 @@ import (
 
 	"github.com/PuerkitoBio/goquery"
 	"github.com/lsg551/matricula-online/extract"
-	"github.com/lsg551/matricula-online/types"
 	"golang.org/x/sync/errgroup"
 )
 
@@ -52,8 +51,7 @@ func (s *Scraper) fetchParish(ctx context.Context, urls ...string) ([]*goquery.D
 
 // TODO: after removing gocolly, accept a variadic type to scrape one or more parishes
 
-// Parish scrapes a parish page by its url and returns its metadata
-// [types.Parish].
+// Parish scrapes a parish page by its url and returns its metadata [Parish].
 //
 // Example:
 //
@@ -67,7 +65,7 @@ func (s *Scraper) fetchParish(ctx context.Context, urls ...string) ([]*goquery.D
 // returned for various network or parsing issues.
 //
 // [Križevci pri Ljutomeru]: https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/
-func (s *Scraper) Parish(ctx context.Context, url string) (*types.Parish, error) {
+func (s *Scraper) Parish(ctx context.Context, url string) (*Parish, error) {
 	u, err := NewURL(url)
 	if err != nil {
 		return nil, err // [ErrInvalidURL]
@@ -105,7 +103,7 @@ func (s *Scraper) Parish(ctx context.Context, url string) (*types.Parish, error)
 
 		parish, err := extract.Parish(u.String(), htmls...)
 		if err != nil {
-			return &types.Parish{}, fmt.Errorf("extract parish: %w", err)
+			return &Parish{}, fmt.Errorf("extract parish: %w", err)
 		}
 
 		return parish, nil
@@ -113,7 +111,7 @@ func (s *Scraper) Parish(ctx context.Context, url string) (*types.Parish, error)
 
 	parish, err := extract.Parish(u.String(), html)
 	if err != nil {
-		return &types.Parish{}, fmt.Errorf("extract parish: %w", err)
+		return &Parish{}, fmt.Errorf("extract parish: %w", err)
 	}
 
 	return parish, nil

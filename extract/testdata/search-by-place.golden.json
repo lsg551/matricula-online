@@ -1,0 +1,327 @@
+{
+  "results": [
+    {
+      "name": "Paderborn, St. Petrus und Andreas (Busdorfkirche)",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10103/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 1
+    },
+    {
+      "name": "Paderborn, Herz Jesu",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10109/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 2
+    },
+    {
+      "name": "Paderborn, St. Johannes Bapt. (Dompfarrei)",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10101/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 3
+    },
+    {
+      "name": "Paderborn, St. Pankratius (Marktkirche)",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10112/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 4
+    },
+    {
+      "name": "Paderborn, Kloster Abdinghof",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_01001/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 5
+    },
+    {
+      "name": "Paderborn, St. Meinolf",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10113/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 6
+    },
+    {
+      "name": "Paderborn, St. Georg",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10107/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 7
+    },
+    {
+      "name": "Paderborn, St. Ulrich (Gaukirche)",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10105/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 8
+    },
+    {
+      "name": "Paderborn, St. Bonifatius",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10102/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 9
+    },
+    {
+      "name": "Gelsenkirchen-Rotthausen, St. Mariä Himmelfahrt",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-GERotMH/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 10
+    },
+    {
+      "name": "Breckerfeld, St. Jakobus",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-BfStJ/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 11
+    },
+    {
+      "name": "Dahl, St. Margaretha",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10121/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 12
+    },
+    {
+      "name": "Wewer, St. Johannes Bapt.",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10115/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 13
+    },
+    {
+      "name": "Schloß Neuhaus, St. Heinrich und Kunigunde",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10128/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 14
+    },
+    {
+      "name": "Bad Lippspringe, St. Martin",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10124/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 15
+    },
+    {
+      "name": "Kirchborchen, St. Michael",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10118/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 16
+    },
+    {
+      "name": "Henrichenburg, St. Lambertus",
+      "url": "https://data.matricula-online.eu/de/deutschland/muenster/henrichenburg-st-lambertus/",
+      "location": "Deutschland • Münster, rk. Bistum",
+      "search_index": 17
+    },
+    {
+      "name": "Essen-Kupferdreh, St. Josef",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-KPRStJ/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 18
+    },
+    {
+      "name": "Marienloh, St. Joseph",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10114/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 19
+    },
+    {
+      "name": "Bochum-Wattenscheid-Höntrop, St. Maria Magdalena",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-WATMM/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 20
+    },
+    {
+      "name": "Sande, St. Marien",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_11411/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 21
+    },
+    {
+      "name": "Benhausen, St. Alexius",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10127/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 22
+    },
+    {
+      "name": "Elsen, St. Dionysius",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10123/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 23
+    },
+    {
+      "name": "Dörenhagen, St. Meinolfus",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10122/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 24
+    },
+    {
+      "name": "Neuenbeken, St. Marien",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10126/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 25
+    },
+    {
+      "name": "Gelsenkirchen-Ückendorf, St. Joseph",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE_GEUeckJo/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 26
+    },
+    {
+      "name": "Sennelager, St. Michael",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10129/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 27
+    },
+    {
+      "name": "Alfen, St. Walburga",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10117/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 28
+    },
+    {
+      "name": "Bausenhagen, Kloster Scheda",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_01002/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 29
+    },
+    {
+      "name": "Hattingen-Blankenstein, St. Johann Baptist",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-HATBStJB/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 30
+    },
+    {
+      "name": "Beckum, St. Stephanus",
+      "url": "https://data.matricula-online.eu/de/deutschland/muenster/beckum-st-stephanus/",
+      "location": "Deutschland • Münster, rk. Bistum",
+      "search_index": 31
+    },
+    {
+      "name": "Hattingen, St. Peter und Paul",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-HATStPP/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 32
+    },
+    {
+      "name": "Gelsenkirchen-Bulmke, Heilige Familie",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-GEBuHF/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 33
+    },
+    {
+      "name": "Militärkirchenbücher",
+      "url": "https://data.matricula-online.eu/de/deutschland/akmb/militaerkirchenbuecher/",
+      "location": "Deutschland • Berlin, Archiv des Katholischen Militärbischofs",
+      "search_index": 34
+    },
+    {
+      "name": "Gelsenkirchen-Hüllen, Herz Jesu",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-GEHHJ/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 35
+    },
+    {
+      "name": "Essen-Stoppenberg, St. Nikolaus",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-SBStN/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 36
+    },
+    {
+      "name": "Essen-Schonnebeck, St. Elisabeth",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-SchBSE/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 37
+    },
+    {
+      "name": "Dortmund-Lütgendortmund, Kloster Marienborn",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_01003/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 38
+    },
+    {
+      "name": "Wadersloh, St. Margareta",
+      "url": "https://data.matricula-online.eu/de/deutschland/muenster/wadersloh-st-margareta/",
+      "location": "Deutschland • Münster, rk. Bistum",
+      "search_index": 39
+    },
+    {
+      "name": "Gelsenkirchen-Neustadt, Liebfrauen",
+      "url": "https://data.matricula-online.eu/de/deutschland/essen/BE-GENL/",
+      "location": "Deutschland • Essen, r.k. Bistum",
+      "search_index": 40
+    },
+    {
+      "name": "Schwaney, St. Johannes Bapt.",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10131/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 41
+    },
+    {
+      "name": "Altenbeken, Heilig Kreuz",
+      "url": "https://data.matricula-online.eu/de/deutschland/paderborn/DE_EBAP_10116/",
+      "location": "Deutschland • Paderborn, rk Erzbistum",
+      "search_index": 42
+    }
+  ],
+  "total": 42,
+  "pages": 1,
+  "next": "",
+  "next_err": "no pagination found",
+  "diocese_map": {
+    "1": "Passau, rk. Bistum | Deutschland",
+    "10": "Hildesheim, rk. Bistum | Deutschland",
+    "109": "Limburg, r.k. Bistum | Deutschland",
+    "11": "Subotica (Суботица), Istorijski arhiv | Serbien",
+    "13": "Tirol: Matriken Tirol Online (Tiroler Landesarchiv) | Österreich",
+    "14": "Wien: Ev. Kirche A.B. | Österreich",
+    "142": "Bamberg, rk. Erzbistum | Deutschland",
+    "143": "Eichstätt, rk Bistum | Deutschland",
+    "15": "Münster, rk. Bistum | Deutschland",
+    "17": "Magdeburg, rk Bistum | Deutschland",
+    "176": "Speyer, rk. Bistum | Deutschland",
+    "177": "Matrikenabschriften: Archiv Delussu | Privatarchiv",
+    "178": "Landesarchiv Baden-Württemberg | Deutschland",
+    "179": "Škofijski arhiv Koper | Slovenia",
+    "18": "Diözesanarchiv Luxemburg / Archives diocésaines Luxembourg | Luxemburg/Luxembourg",
+    "19": "Wien: Ev. Kirche H.B. | Österreich",
+    "2": "Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien | Österreich",
+    "20": "Paderborn, rk Erzbistum | Deutschland",
+    "208": "Südtirol: r.k. Diözese Bozen-Brixen | Italien",
+    "23": "Banja Luka, rk biskupija | Bosnien und Herzegowina",
+    "24": "Burgenland: Rk. Pfarren | Österreich",
+    "241": "Würzburg, rk. Bistum | Deutschland",
+    "25": "Rheinland, ev. Archiv - Archivstelle Boppard | Deutschland",
+    "26": "Niederösterreich: Ev. Kirche A.B. | Österreich",
+    "27": "Vechta, r.k. Offizialatsarchiv | Deutschland",
+    "274": "Regensburg, rk. Bistum | Deutschland",
+    "29": "Berlin, Archiv des Katholischen Militärbischofs | Deutschland",
+    "3": "Niederösterreich (Westen): Rk. Diözese St. Pölten | Österreich",
+    "30": "Osnabrück, rk. Bistum | Deutschland",
+    "307": "Freiburg. rk. Bistum | Deutschland",
+    "308": "Rottenburg-Stuttgart, r.-k. Diözese | Deutschland",
+    "31": "Augsburg, rk. Bistum | Deutschland",
+    "32": "Privatbesitz | Polen",
+    "33": "Niederösterreich: NÖ Landesarchiv | Österreich",
+    "34": "München und Freising, rk. Erzbistum | Deutschland",
+    "340": "Burgenland: Ev. Kirchen A.B. und H.B. | Österreich",
+    "35": "Kärnten: Ev. Kirche A.B | Österreich",
+    "373": "Essen, r.k. Bistum | Deutschland",
+    "38": "Steiermark: Ev. Kirche A.B | Österreich",
+    "39": "Oberösterreich: Ev. Kirche A.B | Österreich",
+    "4": "Kärnten: Rk. Diözese Gurk | Österreich",
+    "40": "Nadškofija Maribor | Slovenia",
+    "406": "Arhiv Vojvodine / Делатност Архива Војводине | Serbien",
+    "41": "Privatbestitz | Bosnien und Herzegowina",
+    "42": "Dresden-Meißen, rk Bistum | Deutschland",
+    "43": "Metropolis von Austria, griech.-orth. Kirche | Österreich",
+    "439": "Altösterreich (evangelisch) | Österreich",
+    "44": "Geheimes Staatsarchiv Preußischer Kulturbesitz | Deutschland",
+    "46": "Fulda, r.k. Bistum | Deutschland",
+    "47": "Wien, Diözesanarchiv | Österreich",
+    "472": "Erfurt, rk. Bistum | Deutschland",
+    "48": "Nadškofijski arhiv Ljubljana | Slovenia",
+    "5": "Vorarlberg: Matriken (Land Vorarlberg) | Österreich",
+    "505": "Reggio Calabria, arcidiocesi | Italien",
+    "538": "Test Westböhmische Matrikelsammlung | Tschechien",
+    "571": "Zürich, Kanton | Schweiz",
+    "572": "Test Moravský Zemský Archiv | Tschechien",
+    "573": "Mainz, rk. Diözese | Deutschland",
+    "6": "Breslau/Wroclaw, Staatsarchiv | Polen",
+    "604": "St.Gallen, Kanton | Schweiz",
+    "637": "Luzern, Kanton | Schweiz",
+    "7": "Oberösterreich: Rk. Diözese Linz | Österreich",
+    "76": "Aachen, rk. Bistum | Deutschland",
+    "8": "Steiermark: Rk. Diözese Graz-Seckau | Österreich",
+    "9": "Salzburg: Rk. Erzdiözese Salzburg | Österreich"
+  }
+}

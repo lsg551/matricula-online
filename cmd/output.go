@@ -149,7 +149,7 @@ func newOutputSink(cmd flagState, registry exporter.Registry, defaultOut io.Writ
 		w = nopCloser{defaultOut}
 	} else {
 		// #nosec G304 - `output` is a path provided by the user via the --output flag
-		f, err := os.OpenFile(output, os.O_CREATE|os.O_RDWR, 0o600)
+		f, err := os.OpenFile(output, os.O_CREATE|os.O_RDWR|os.O_TRUNC, 0o600)
 		if err != nil {
 			return nil, fmt.Errorf("open output file: %w", err)
 		}

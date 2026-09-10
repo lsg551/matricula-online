@@ -2,9 +2,12 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"log/slog"
 
 	"github.com/lsg551/matricula-online"
+	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/exporter"
 	v "github.com/lsg551/matricula-online/internal/validators"
 
@@ -83,7 +86,8 @@ filters may not be accurate or result in undefined behaviour.`,
 
 func findParishes(ctx context.Context, cmd *cli.Command) error {
 	var (
-		logger = loggerFromCtx(ctx)
+		logger    = slog.Default()
+		cliLogger = cliLoggerFromCtx(ctx)
 
 		// --- filters ---
 		filterPlace     = cmd.String("place")
@@ -121,8 +125,6 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		"date_filter_active", filterStartYear != 0 || filterEndYear != 0,
 	)
 
-	var hasSearchResults bool
-
 	for resultCh != nil {
 		select {
 		case <-ctx.Done():
@@ -135,19 +137,19 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 				continue
 			}
 			if item.Error != nil {
-				fmt.Fprintf(cmd.ErrWriter, "error: %v\n", item.Error)
+				if errors.Is(item.Error, extract.ErrNoSearchResults) {
+					// a search that yields no results is a normal outcome, not
+					// an error
+					cliLogger.Info("no search results found")
+				} else {
+					cliLogger.Error("", "error", item.Error)
+				}
 				continue
 			}
-			hasSearchResults = true
 			if err := sink.Export(*item.Result); err != nil {
 				return cli.Exit(fmt.Errorf("export result %q: %w", item.Result.URL, err), 1)
 			}
 		}
-	}
-
-	if !hasSearchResults {
-		fmt.Fprintln(cmd.ErrWriter, "no search results found")
-		// exit gracefully, this is not an error
 	}
 
 	return nil
