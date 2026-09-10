@@ -1,0 +1,674 @@
+{
+  "results": [
+    {
+      "name": "078 Laporje",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/laporje/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 101
+    },
+    {
+      "name": "079 Laško",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/lasko/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 102
+    },
+    {
+      "name": "07., Altlerchenfeld",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/07-altlerchenfeld/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 103
+    },
+    {
+      "name": "07., Schottenfeld",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/07-schottenfeld/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 104
+    },
+    {
+      "name": "07., St. Ulrich",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/07-st-ulrich/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 105
+    },
+    {
+      "name": "080 Lenart v Slovenskih goricah",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/lenart-v-slovenskih-goricah/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 106
+    },
+    {
+      "name": "081 Lendava - Lendva",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/lendava/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 107
+    },
+    {
+      "name": "082 Libeliče",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/libelice/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 108
+    },
+    {
+      "name": "083 Limbuš",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/limbus/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 109
+    },
+    {
+      "name": "085 Ljubno ob Savinji",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/ljubno-ob-savinji/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 110
+    },
+    {
+      "name": "086 Ljutomer",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/ljutomer/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 111
+    },
+    {
+      "name": "087 Loče pri Poljčanah",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/loce-pri-poljcanah/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 112
+    },
+    {
+      "name": "088 Loka pri Zidanem Mostu",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/loka-pri-zidanem-mostu/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 113
+    },
+    {
+      "name": "089 Lovrenc na Pohorju",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/lovrenc-na-pohorju/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 114
+    },
+    {
+      "name": "08., Alservorstadtkrankenhaus",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/08-alservorstadtkrankenhaus/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 115
+    },
+    {
+      "name": "08., Alservorstadtpfarre",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/08-alservorstadtpfarre/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 116
+    },
+    {
+      "name": "08., Breitenfeld",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/08-breitenfeld/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 117
+    },
+    {
+      "name": "08., Lazarett",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/lazarett/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 118
+    },
+    {
+      "name": "08., Maria Treu",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/08-mariatreu/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 119
+    },
+    {
+      "name": "090 Luče ob Savinji",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/luce-ob-savinji/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 120
+    },
+    {
+      "name": "091 Majšperk",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/majsperk/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 121
+    },
+    {
+      "name": "092 Makole",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/makole/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 122
+    },
+    {
+      "name": "093 Mala Nedelja",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/mala-nedelja/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 123
+    },
+    {
+      "name": "099 Maribor - Sv. Janez Krstnik",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/maribor-sv-janez-krstnik/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 124
+    },
+    {
+      "name": "09., Lichtental",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/09-lichtental/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 125
+    },
+    {
+      "name": "09., Rossau",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/09-rossau/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 126
+    },
+    {
+      "name": "09., Votivkirche",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/09-votivkirche/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 127
+    },
+    {
+      "name": "0_Status Animarum",
+      "url": "https://data.matricula-online.eu/en/deutschland/muenster/0-status-animarum/",
+      "location": "Deutschland • Münster, rk. Bistum",
+      "search_index": 128
+    },
+    {
+      "name": "102 Maribor - Sv. Magdalena",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/maribor-sv-magdalena/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 129
+    },
+    {
+      "name": "103 Maribor - Sv. Marija",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/maribor-sv-marija/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 130
+    },
+    {
+      "name": "106 Marija Reka",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/marija-reka/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 131
+    },
+    {
+      "name": "107 Marija Snežna",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/marija-snezna/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 132
+    },
+    {
+      "name": "108 Marija Širje",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/marija-sirje/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 133
+    },
+    {
+      "name": "109 Markovci",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/markovci/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 134
+    },
+    {
+      "name": "10., Koenigin des Friedens",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/10-koenigin-des-friedens/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 135
+    },
+    {
+      "name": "10., Laaer Berg",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/10-laaer-berg/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 136
+    },
+    {
+      "name": "10., Maria vom Berge Karmel",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/10-maria-vom-berge-karmel/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 137
+    },
+    {
+      "name": "10., Oberlaa",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/10-oberlaa/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 138
+    },
+    {
+      "name": "10., St. Anton von Padua",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/10-st-antonvonpadua/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 139
+    },
+    {
+      "name": "10., St. Johann Evangelist",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/10-st-johann-evangelist/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 140
+    },
+    {
+      "name": "10., Zu den heiligen Aposteln",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/10-zu-den-heiligen-aposteln/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 141
+    },
+    {
+      "name": "110 Martjanci",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/martjanci/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 142
+    },
+    {
+      "name": "111 Mežica",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/mezica/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 143
+    },
+    {
+      "name": "112 Mozirje",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/mozirje/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 144
+    },
+    {
+      "name": "113 Murska Sobota",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/murska-sobota/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 145
+    },
+    {
+      "name": "114 Muta",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/muta/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 146
+    },
+    {
+      "name": "115 Nazarje",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/nazarje/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 147
+    },
+    {
+      "name": "116 Negova",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/negova/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 148
+    },
+    {
+      "name": "117 Nova Cerkev",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/nova-cerkev/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 149
+    },
+    {
+      "name": "118 Nova Štifta",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/nova-stifta/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 150
+    },
+    {
+      "name": "11., Altsimmering",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/11-altsimmering/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 151
+    },
+    {
+      "name": "11., Kaiserebersdorf",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/11-kaiserebersdorf/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 152
+    },
+    {
+      "name": "11., Neusimmering",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/11-neusimmering/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 153
+    },
+    {
+      "name": "120 Ojstrica",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/ojstrica/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 154
+    },
+    {
+      "name": "121 Olimje",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/olimje/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 155
+    },
+    {
+      "name": "122 Ormož",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/ormoz/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 156
+    },
+    {
+      "name": "123 Pameče",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/pamece/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 157
+    },
+    {
+      "name": "124 Pečarovci",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/pecarovci/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 158
+    },
+    {
+      "name": "125 Pernice",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/pernice/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 159
+    },
+    {
+      "name": "126 Pertoča",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/pertoca/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 160
+    },
+    {
+      "name": "129 Pilštanj",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/pilstanj/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 161
+    },
+    {
+      "name": "12., Altmannsdorf",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/12-altmannsdorf/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 162
+    },
+    {
+      "name": "12., Gatterhoelzl",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/12-gatterhoelzl/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 163
+    },
+    {
+      "name": "12., Hetzendorf",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/12-hetzendorf/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 164
+    },
+    {
+      "name": "12., Maria Lourdes",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/12-maria-lourdes/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 165
+    },
+    {
+      "name": "12., Meidling",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/12-meidling/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 166
+    },
+    {
+      "name": "12., Neumargareten",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/12-neumargareten/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 167
+    },
+    {
+      "name": "130 Pišece",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/pisece/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 168
+    },
+    {
+      "name": "132 Plešivec",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/plesivec/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 169
+    },
+    {
+      "name": "133 Podčetrtek",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/podcetrtek/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 170
+    },
+    {
+      "name": "134 Podgorje pri Slovenj Gradcu",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/podgorje-pri-slovenj-gradcu/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 171
+    },
+    {
+      "name": "135 Podsreda",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/podsreda/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 172
+    },
+    {
+      "name": "136 Polenšak",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/polensak/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 173
+    },
+    {
+      "name": "137 Poljčane",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/poljcane/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 174
+    },
+    {
+      "name": "138 Polje ob Sotli",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/polje-ob-sotli/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 175
+    },
+    {
+      "name": "139 Polzela",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/polzela/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 176
+    },
+    {
+      "name": "13., Lainz",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/13-lainz/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 177
+    },
+    {
+      "name": "13., Maria Hietzing",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/13-maria-hietzing/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 178
+    },
+    {
+      "name": "13., Ober St. Veit",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/13-ober-st-veit/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 179
+    },
+    {
+      "name": "140 Ponikva",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/ponikva/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 180
+    },
+    {
+      "name": "141 Prebold",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/prebold/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 181
+    },
+    {
+      "name": "142 Prevalje",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/prevalje/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 182
+    },
+    {
+      "name": "143 Prevorje",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/prevorje/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 183
+    },
+    {
+      "name": "144 Prihova",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/prihova/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 184
+    },
+    {
+      "name": "145 Ptuj - Sv. Jurij",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/ptuj-sv-jurij/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 185
+    },
+    {
+      "name": "147 Ptuj - Sv. Peter in Pavel",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/ptuj-sv-peter-in-pavel/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 186
+    },
+    {
+      "name": "148 Ptujska Gora",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/ptujska-gora/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 187
+    },
+    {
+      "name": "14., Baumgarten",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/14-baumgarten/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 188
+    },
+    {
+      "name": "14., Breitensee",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/14-breitensee/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 189
+    },
+    {
+      "name": "14., Huetteldorf",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/14-huetteldorf/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 190
+    },
+    {
+      "name": "14., Mariabrunn",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/14-mariabrunn/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 191
+    },
+    {
+      "name": "14., Penzing",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/14-penzing/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 192
+    },
+    {
+      "name": "14., St. Josef (Kalasantinerpfarre Reinlgasse)",
+      "url": "https://data.matricula-online.eu/en/oesterreich/wien/14-st-josef-kalasantinerpfarre-reinlgasse/",
+      "location": "Österreich • Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+      "search_index": 193
+    },
+    {
+      "name": "151 Radlje ob Dravi",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/radlje-ob-dravi/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 194
+    },
+    {
+      "name": "152 Radmirje",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/radmirje/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 195
+    },
+    {
+      "name": "153 Ravne na Koroškem",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/ravne-na-koroskem/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 196
+    },
+    {
+      "name": "154 Razbor pod Lisco",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/razbor-pod-lisco/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 197
+    },
+    {
+      "name": "155 Razbor pri Slovenj Gradcu",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/razbor-pri-slovenj-gradcu/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 198
+    },
+    {
+      "name": "157 Rečica ob Savinji",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/recica-ob-savinji/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 199
+    },
+    {
+      "name": "158 Remšnik",
+      "url": "https://data.matricula-online.eu/en/slovenia/maribor/remsnik/",
+      "location": "Slovenia • Nadškofija Maribor",
+      "search_index": 200
+    }
+  ],
+  "total": 13393,
+  "pages": 134,
+  "next": "?place=\u0026diocese=\u0026date_range=1500%2C2000\u0026page=3",
+  "diocese_map": {
+    "1": "Passau, rk. Bistum | Deutschland",
+    "10": "Hildesheim, rk. Bistum | Deutschland",
+    "109": "Limburg, r.k. Bistum | Deutschland",
+    "11": "Subotica (Суботица), Istorijski arhiv | Serbien",
+    "13": "Tirol: Matriken Tirol Online (Tiroler Landesarchiv) | Österreich",
+    "14": "Wien: Ev. Kirche A.B. | Österreich",
+    "142": "Bamberg, rk. Erzbistum | Deutschland",
+    "143": "Eichstätt, rk Bistum | Deutschland",
+    "15": "Münster, rk. Bistum | Deutschland",
+    "17": "Magdeburg, rk Bistum | Deutschland",
+    "176": "Speyer, rk. Bistum | Deutschland",
+    "177": "Matrikenabschriften: Archiv Delussu | Privatarchiv",
+    "178": "Landesarchiv Baden-Württemberg | Deutschland",
+    "179": "Škofijski arhiv Koper | Slovenia",
+    "18": "Diözesanarchiv Luxemburg / Archives diocésaines Luxembourg | Luxemburg/Luxembourg",
+    "19": "Wien: Ev. Kirche H.B. | Österreich",
+    "2": "Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien | Österreich",
+    "20": "Paderborn, rk Erzbistum | Deutschland",
+    "208": "Südtirol: r.k. Diözese Bozen-Brixen | Italien",
+    "23": "Banja Luka, rk biskupija | Bosnien und Herzegowina",
+    "24": "Burgenland: Rk. Pfarren | Österreich",
+    "241": "Würzburg, rk. Bistum | Deutschland",
+    "25": "Rheinland, ev. Archiv - Archivstelle Boppard | Deutschland",
+    "26": "Niederösterreich: Ev. Kirche A.B. | Österreich",
+    "27": "Vechta, r.k. Offizialatsarchiv | Deutschland",
+    "274": "Regensburg, rk. Bistum | Deutschland",
+    "29": "Berlin, Archiv des Katholischen Militärbischofs | Deutschland",
+    "3": "Niederösterreich (Westen): Rk. Diözese St. Pölten | Österreich",
+    "30": "Osnabrück, rk. Bistum | Deutschland",
+    "307": "Freiburg. rk. Bistum | Deutschland",
+    "308": "Rottenburg-Stuttgart, r.-k. Diözese | Deutschland",
+    "31": "Augsburg, rk. Bistum | Deutschland",
+    "32": "Privatbesitz | Polen",
+    "33": "Niederösterreich: NÖ Landesarchiv | Österreich",
+    "34": "München und Freising, rk. Erzbistum | Deutschland",
+    "340": "Burgenland: Ev. Kirchen A.B. und H.B. | Österreich",
+    "35": "Kärnten: Ev. Kirche A.B | Österreich",
+    "373": "Essen, r.k. Bistum | Deutschland",
+    "38": "Steiermark: Ev. Kirche A.B | Österreich",
+    "39": "Oberösterreich: Ev. Kirche A.B | Österreich",
+    "4": "Kärnten: Rk. Diözese Gurk | Österreich",
+    "40": "Nadškofija Maribor | Slovenia",
+    "406": "Arhiv Vojvodine / Делатност Архива Војводине | Serbien",
+    "41": "Privatbestitz | Bosnien und Herzegowina",
+    "42": "Dresden-Meißen, rk Bistum | Deutschland",
+    "43": "Metropolis von Austria, griech.-orth. Kirche | Österreich",
+    "439": "Altösterreich (evangelisch) | Österreich",
+    "44": "Geheimes Staatsarchiv Preußischer Kulturbesitz | Deutschland",
+    "46": "Fulda, r.k. Bistum | Deutschland",
+    "47": "Wien, Diözesanarchiv | Österreich",
+    "472": "Erfurt, rk. Bistum | Deutschland",
+    "48": "Nadškofijski arhiv Ljubljana | Slovenia",
+    "5": "Vorarlberg: Matriken (Land Vorarlberg) | Österreich",
+    "505": "Reggio Calabria, arcidiocesi | Italien",
+    "538": "Test Westböhmische Matrikelsammlung | Tschechien",
+    "571": "Zürich, Kanton | Schweiz",
+    "572": "Test Moravský Zemský Archiv | Tschechien",
+    "573": "Mainz, rk. Diözese | Deutschland",
+    "6": "Breslau/Wroclaw, Staatsarchiv | Polen",
+    "604": "St.Gallen, Kanton | Schweiz",
+    "637": "Luzern, Kanton | Schweiz",
+    "7": "Oberösterreich: Rk. Diözese Linz | Österreich",
+    "76": "Aachen, rk. Bistum | Deutschland",
+    "8": "Steiermark: Rk. Diözese Graz-Seckau | Österreich",
+    "9": "Salzburg: Rk. Erzdiözese Salzburg | Österreich"
+  }
+}

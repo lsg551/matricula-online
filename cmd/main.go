@@ -5,18 +5,16 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log/slog"
 	"os"
 
+	"github.com/charmbracelet/colorprofile"
 	"github.com/urfave/cli/v3"
 )
 
 type usageError struct{ err error }
 
 func (e usageError) Error() string { return e.err.Error() }
-
-// TODO: can we manage to wrap these two with the two hooks?
-// type unknownCommandError struct{ name string }
-// type unknownFlagError struct{ name string }
 
 // usageErrorHandler suppresses urfave/cli's default usage rendering on errors.
 func usageErrorHandler(_ context.Context, _ *cli.Command, err error, _ bool) error {
@@ -34,6 +32,12 @@ func applyUsageErrorHandler(c *cli.Command, h cli.OnUsageErrorFunc) {
 }
 
 func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.Writer) (exit int, err error) {
+	// Save and restore the process-wide default logger so parallel in-process
+	// invocations (e.g. the t.Parallel() sub-tests) do not observe each other's
+	// --loglevel configuration.
+	prevLogger := slog.Default()
+	defer slog.SetDefault(prevLogger)
+
 	cli.VersionPrinter = versionPrinter
 	cli.ErrWriter = stderr
 
@@ -57,12 +61,25 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	return 0, nil
 }
 
+// renderFatalError renders a fatal error once via a [printfdHandler] matching
+// the in-band CLI logger. It reuses the color profile the Before hook resolved
+// onto cli.ErrWriter (so --color=false is honoured); only if the hook never ran
+// (error before bootstrap, e.g. cli.ErrWriter not yet a [colorprofile.Writer])
+// do we fall back to detecting it from the environment.
+func renderFatalError(err error) {
+	cw, ok := cli.ErrWriter.(*colorprofile.Writer)
+	if !ok {
+		cw = colorprofile.NewWriter(os.Stderr, os.Environ())
+	}
+	logger := slog.New(newPrintfHandler(cw, slog.LevelError, cw.Profile != colorprofile.NoTTY))
+	logger.Error("", "error", err)
+}
+
 func main() {
 	if exitCode, err := run(context.Background(), os.Args, os.Stdin, os.Stdout, os.Stderr); err != nil {
 		if errors.Is(err, context.Canceled) {
 			fmt.Fprintln(os.Stderr, "\nOperation cancelled by user.")
 			// For a cancelled context, do NOT exit with non-zero code
-			// TODO: ideally this is wrapper in a cli.Exit as well...
 			os.Exit(0)
 			return
 		}
@@ -72,12 +89,10 @@ func main() {
 			return
 		}
 
-		// TODO: handle MultiErrors?
-		// TODO: handle unknownCommandError and unknownFlagError
 		if _, ok := errors.AsType[usageError](err); ok {
 			fmt.Fprintf(os.Stderr, "Incorrect usage: %v\n", err)
 		} else {
-			fmt.Fprintf(os.Stderr, "Error: %v\n", err)
+			renderFatalError(err)
 		}
 
 		os.Exit(exitCode)

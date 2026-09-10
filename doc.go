@@ -17,9 +17,8 @@
 // (1), then scraping the metadata (including lists of church registers) of
 // those parishes (2), to finally download the images (3).
 //
-// Package [types] declares central data structures and models for Matricula
-// Online. Package [extract] includes low-level HTML extraction functions
-// for Matricula Online.
+// Package [extract] includes low-level HTML extraction functions for Matricula
+// Online.
 //
 // URLs can be validated and examined via [URL], specifically for user input.
 //

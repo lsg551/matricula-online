@@ -1,0 +1,415 @@
+{
+  "pagination_end": 5,
+  "pagination_ok": true,
+  "parish": {
+    "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/?page=2",
+    "name": "0_Status Animarum",
+    "description": "\n            Der Status Animarum von 1749 und 1750 ist die erste fast vollständige Erfassung der Bevölkerung des Bistums Münster und bietet die erste Volkszählung nach einheitlichen Vorgaben, auch wenn diese sehr unterschiedlich in den Kirchspielen umgesetzt wurden. Dennoch bietet der Status Animarum einen guten Überblick über die Gesamtbevölkerung, mit Angaben zu den Haushalten und Einwohnern, Alter, Berufe und weitere Angaben, die zur Familien-, Regional-, Sozial- und Demographieforschung herangezogen werden können.\n\n        ",
+    "diocese": "Münster, rk. Bistum",
+    "country": "Deutschland",
+    "external_reference": null,
+    "coordinates": null,
+    "church_registers": [
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_CoeL/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_CoeL",
+        "type": "Coesfeld St. Lamberti: Status Animarum/Abschrift",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_DarN/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_DarN",
+        "type": "Darfeld St. Nikolaus: Status Animarum",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_DarFS/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_DarFS",
+        "type": "Darup Ss. Fabian und Sebastian: Status Animarum",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_DarFS/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_DarFS",
+        "type": "Darup Ss. Fabian und Sebastian: Status Animarum/Abschrift",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_DieN/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_DieN",
+        "type": "Diestedde St. Nikolaus: Status Animarum",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_DieN/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_DieN",
+        "type": "Diestedde St. Nikolaus: Status Animarum/Abschrift",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_DinP/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_DinP",
+        "type": "Dingden St. Pankratius: Status Animarum",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_DolL/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_DolL",
+        "type": "Dolberg St. Lambertus: Status Animarum",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_DolL/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_DolL",
+        "type": "Dolberg St. Lambertus: Status Animarum/Abschrift",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_DreiA/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_DreiA",
+        "type": "Dreierwalde St. Anna: Status Animarum",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_DreiA/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_DreiA",
+        "type": "Dreierwalde St. Anna: Status Animarum/Abschrift",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_DrenR/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_DrenR",
+        "type": "Drensteinfurt St. Regina: Status Animarum",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_DrenR/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_DrenR",
+        "type": "Drensteinfurt St. Regina: Status Animarum/Abschrift",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_EggM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_EggM",
+        "type": "Eggerode St. Marien: Status Animarum",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_EggM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_EggM",
+        "type": "Eggerode St. Marien: Status Animarum/Abschrift",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_EinB/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_EinB",
+        "type": "Einen St. Bartholomäus: Status Animarum",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_EinB/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_EinB",
+        "type": "Einen St. Bartholomäus: Status Animarum/Abschrift",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_EltL/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_EltL",
+        "type": "Elte St. Ludgerus: Status Animarum",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_EltL/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_EltL",
+        "type": "Elte St. Ludgerus: Status Animarum/Abschrift",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_EmsdP/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_EmsdP",
+        "type": "Emsdetten St. Pankratius: Status Animarum",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_EnnJ/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_EnnJ",
+        "type": "Ennigerloh St. Jakobus der Ältere: Status Animarum",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_EnnJ/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_EnnJ",
+        "type": "Ennigerloh St. Jakobus der Ältere: Status Animarum/Abschrift",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_EnnM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_EnnM",
+        "type": "Enniger St. Mauritius: Status Animarum",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_EnnM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_EnnM",
+        "type": "Enniger St. Mauritius: Status Animarum/Abschrift",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_EpeA/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_EpeA",
+        "type": "Epe St. Agatha: Status Animarum",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_EpeA/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_EpeA",
+        "type": "Epe St. Agatha: Status Animarum/Abschrift",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_ErlS/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_ErlS",
+        "type": "Erle St. Silvester: Status Animarum\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_EveM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_EveM",
+        "type": "Everwinkel St. Magnus: Status Animarum\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_EveM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_EveM",
+        "type": "Everwinkel St. Magnus: Status Animarum/Abschrift\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_FueM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_FueM",
+        "type": "Füchtorf St. Mariä Himmelfahrt: Status Animarum\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_FueM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_FueM",
+        "type": "Füchtorf St. Mariä Himmelfahrt: Status Animarum/Abschrift\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_GesP/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_GesP",
+        "type": "Gescher St. Pankratius: Status Animarum\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_GesP/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_GesP",
+        "type": "Gescher St. Pankratius: Status Animarum/Abschrift\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_GimJ/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_GimJ",
+        "type": "Gimbte St. Johannes der Täufer: Status Animarum\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_GimJ/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_GimJ",
+        "type": "Gimbte St. Johannes der Täufer: Status Animarum/Abschrift\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_GrefJ/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_GrefJ",
+        "type": "Greffen St. Johannes der Täufer: Status Animarum\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_GrefJ/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_GrefJ",
+        "type": "Greffen St. Johannes der Täufer: Status Animarum/Abschrift\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_GreM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_GreM",
+        "type": "Greven St. Martinus: Status Animarum\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_GreM/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_GreM",
+        "type": "Greven St. Martinus: Status Animarum/Abschrift\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_GroA/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_GroA",
+        "type": "Gronau St. Antonius Abt: Status Animarum\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_GroA/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_GroA",
+        "type": "Gronau St. Antonius Abt: Status Animarum/Abschrift\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_GroH/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_GroH",
+        "type": "Gross-Reken St. Heinrich: Status Animarum",
+        "date": "1749 - 1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_GroH/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SAA_GroH",
+        "type": "Gross-Reken St. Heinrich: Status Animarum/Abschrift",
+        "date": "1749 - 1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_HalS/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1750\"\nEnde Datumsbereich=\"31. Dezember 1750\"\n",
+        "archival_id": "SA_HalS",
+        "type": "Haltern St. Sixtus: Status Animarum\n",
+        "date": "1750"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_HarL/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_HarL",
+        "type": "Harsewinkel St. Lucia: Status Animarum\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_HarL/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_HarL",
+        "type": "Harsewinkel St. Lucia: Status Animarum/Abschrift\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_HavD/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_HavD",
+        "type": "Havixbeck St. Dionysius: Status Animarum\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_HavD/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_HavD",
+        "type": "Havixbeck St. Dionysius: Status Animarum/Abschrift\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SA_HeeL/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SA_HeeL",
+        "type": "Heek St. Ludgerus: Status Animarum\n",
+        "date": "1749"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/SAA_HeeL/",
+        "notes": "Matrikeltyp=\"Weitere\"\nBeginn Datumsbereich=\"1. Januar 1749\"\nEnde Datumsbereich=\"31. Dezember 1749\"\n",
+        "archival_id": "SAA_HeeL",
+        "type": "Heek St. Ludgerus: Status Animarum/Abschrift\n",
+        "date": "1749"
+      }
+    ]
+  }
+}

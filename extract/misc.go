@@ -23,30 +23,27 @@ func LastScriptTag(s *goquery.Selection) (string, error) {
 	return scriptContent, nil
 }
 
-// DefinitionList parses a given definition list <dl> and returns it as a
-// key-value map. If the <dl> does not contain any <dt> or <dd> elements
-// (key and value), an empty map is returned. If the processing fails,
-// an error is returned.
-func DefinitionList(s *goquery.Selection) (map[string]string, error) {
-	result := make(map[string]string)
-
+// DefinitionList parses a given definition list <dl> and returns its <dt>/<dd>
+// pairs as [key, value] tuples in document order. If the <dl> does not contain
+// any <dt> or <dd> elements, an empty slice is returned. If the processing
+// fails, an error is returned.
+func DefinitionList(s *goquery.Selection) ([][2]string, error) {
 	keys := s.Find("dt")
 	values := s.Find("dd")
 
 	if keys.Length() == 0 || values.Length() == 0 {
-		// no keys or values found, return empty map without error
-		return result, nil
+		// no keys or values found, return empty slice without error
+		return nil, nil
 	}
 
 	if keys.Length() != values.Length() {
-		return result, fmt.Errorf("mismatched number of <dt> and <dd> elements: %d keys, %d values", keys.Length(), values.Length())
+		return nil, fmt.Errorf("mismatched number of <dt> and <dd> elements: %d keys, %d values", keys.Length(), values.Length())
 	}
 
+	result := make([][2]string, 0, keys.Length())
 	keys.Each(func(i int, keySel *goquery.Selection) {
 		valueSel := values.Eq(i)
-		key := keySel.Text()
-		value := valueSel.Text()
-		result[key] = value
+		result = append(result, [2]string{keySel.Text(), valueSel.Text()})
 	})
 
 	return result, nil

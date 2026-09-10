@@ -159,7 +159,7 @@ func processSearchResult(
 	// if the parish is reference-only, there won't be any church registers to
 	// fetch image source urls for, so dump to db and proceed with the next
 	// search result
-	if p.IsReferenceOnly {
+	if p.ExternalReference != nil {
 		if err := gorm.G[parish](db).Create(ctx, p); err != nil {
 			eventCh <- CacheUpdateEventFinished{
 				ParishURL: parishURL,
@@ -202,11 +202,11 @@ func processSearchResult(
 			}
 		}
 
-		images, err := fetchImageSources(ctx, register.URL, s)
+		images, err := fetchImageSources(ctx, *register.URL, s)
 		if err != nil {
 			eventCh <- CacheUpdateEventFinished{
 				ParishURL: parishURL,
-				Error:     fmt.Errorf("fetch image sources for register %q: %w", register.URL, err),
+				Error:     fmt.Errorf("fetch image sources for register %q: %w", *register.URL, err),
 			}
 			return
 		}
@@ -257,7 +257,8 @@ func fetchRegisters(
 		})
 	}
 	parishObj := parish{
-		ParishMetadata:    p.Metadata,
+		ParishMetadata:    p.ParishMetadata,
+		URL:               p.URL,
 		Coordinates:       p.Coordinates,
 		ExternalReference: p.ExternalReference,
 		Registers:         registers,

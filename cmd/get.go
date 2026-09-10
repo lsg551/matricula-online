@@ -72,7 +72,8 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	var (
 		input      = cmd.StringArgs("url")
 		outdir     = cmd.String("output-dir")
-		logger     = loggerFromCtx(ctx)
+		logger     = slog.Default()
+		cliLogger  = cliLoggerFromCtx(ctx)
 		printStats = cmd.Bool(statsFlagKey)
 		concurrent = cmd.Uint8(parallelFlagKey)
 		// used to guide the user to their final output location
@@ -128,7 +129,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		sources, err := s.ChurchRegisterSources(ctx, register.String())
 		if err != nil {
 			// FIXME: count this as failed...
-			fmt.Fprintf(cmd.ErrWriter, "fetch source urls for %q: %v\n", register.String(), err)
+			cliLogger.Error("fetch source urls", "error", fmt.Errorf("%q: %w", register.String(), err))
 			continue
 		}
 		totalReqs := len(sources)
@@ -179,7 +180,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 					if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 						continue // user cancelled; suppress noisy expected errors
 					}
-					fmt.Fprintln(cmd.ErrWriter, err)
+					cliLogger.Error("", "error", err)
 				}
 			}
 		}

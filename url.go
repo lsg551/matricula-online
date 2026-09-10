@@ -6,8 +6,6 @@ import (
 	"net/url"
 	"strconv"
 	"strings"
-
-	"github.com/lsg551/matricula-online/types"
 )
 
 const (
@@ -173,7 +171,7 @@ func (u URL) PrettyName() string {
 // NewSearchURL constructs a search URL for https://data.matricula-online.eu/en/suchen/
 // with the given search options.
 func NewSearchURL(opts ...SearchOption) string {
-	var options types.SearchOptions
+	var options searchOptions
 	for _, opt := range opts {
 		opt(&options)
 	}

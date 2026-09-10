@@ -42,7 +42,7 @@ func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata,
 	// try to parse the Last-Modified header, do not fail if that failed
 	if lm := resp.Header.Get("Last-Modified"); lm != "" {
 		if t, err := time.Parse(http.TimeFormat, lm); err != nil {
-			s.log.Error("parse Last-Modified header %q: %v", lm, err, "url", url)
+			s.log.Error("parse Last-Modified header", "value", lm, "url", url, "error", err)
 		} else {
 			meta.LastModified = t
 		}
@@ -50,8 +50,8 @@ func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata,
 		s.log.Warn("missing Last-Modified header", "url", url)
 	}
 
-	if meta.ETag != "" {
-		meta.ETag = resp.Header.Get("ETag")
+	if etag := resp.Header.Get("ETag"); etag != "" {
+		meta.ETag = etag
 	} else {
 		s.log.Warn("missing ETag header", "url", url)
 	}
@@ -60,7 +60,7 @@ func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata,
 		var err error
 		meta.ContentLength, err = strconv.ParseInt(cl, 10, 64)
 		if err != nil {
-			s.log.Error("parse Content-Length header %q: %v", cl, err, "url", url)
+			s.log.Error("parse Content-Length header", "value", cl, "url", url, "error", err)
 		}
 	} else {
 		s.log.Warn("missing Content-Length header", "url", url)

@@ -206,7 +206,7 @@ func (s *Scraper) ChurchRegisterImages(
 			img := Image{
 				Name:            source.Label,
 				URL:             source.URL,
-				Index:           index + 1,
+				Index:           index,
 				ResponseHeaders: resp.Header,
 				ContentLength:   resp.ContentLength,
 				Body:            body,

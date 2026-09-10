@@ -20,8 +20,8 @@ var (
 )
 
 type ImageSource struct {
-	Label string // name of the image as shown in the UI
-	URL   string // URL pointing to the image file
+	Label string `json:"label"` // name of the image as shown in the UI
+	URL   string `json:"url"`   // URL pointing to the image file
 }
 
 // SourceURLs is a utility function that extracts the base64 encoded
