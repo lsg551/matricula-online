@@ -4,6 +4,9 @@ DATE = $(shell date -u +'%Y-%m-%dT%H:%M:%SZ')
 LINKER_FLAGS = -X 'github.com/lsg551/matricula-online/internal/config.Version=$(VERSION)' -X 'github.com/lsg551/matricula-online/internal/config.Revision=$(COMMIT)' -X 'github.com/lsg551/matricula-online/internal/config.BuildDate=$(DATE)'
 LDFLAGS = -ldflags "$(LINKER_FLAGS)"
 TOOLS_MOD = -modfile=tools.mod
+# Build tags that should be included in lint/vet runs.
+# Pass them here so they are vetted on every run.
+VET_TAGS = drift,experimental
 
 
 all: matricula
@@ -29,7 +32,7 @@ lint: 	## Run the same checks as CI: gofmt diff, go vet, govulncheck, gosec, gol
 	printf '\n========================================\n  gofmt -d (diff check)\n========================================\n'; \
 	gofmt -d -e -s . || fail=1; \
 	printf '\n========================================\n  go vet\n========================================\n'; \
-	go vet ./... || fail=1; \
+	go vet -tags=$(VET_TAGS) ./... || fail=1; \
 	printf '\n========================================\n  govulncheck\n========================================\n'; \
 	go tool $(TOOLS_MOD) govulncheck ./... || fail=1; \
 	printf '\n========================================\n  gosec\n========================================\n'; \

@@ -39,7 +39,8 @@ jobs:
       - name: Run go vet
         id: vet
         continue-on-error: true
-        run: go vet ./...
+        # Keep the tag set in sync with the VET_TAGS variable in the Makefile.
+        run: go vet -tags=drift,experimental ./...
 
       - name: Run vulnerability check
         id: vuln
