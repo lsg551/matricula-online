@@ -2,11 +2,11 @@
   "pagination_end": 8,
   "pagination_ok": true,
   "parish": {
+    "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/",
     "name": "07., Schottenfeld",
     "description": "\n            Pfarrbereich: \n(c)Erzdiözese Wien\nIn den Grenzen: Burggasse - Neubaugasse - Mondscheingasse - Zollergasse - Mariahilfer Straße - Schottenfeldgasse - Seidengasse - Neubaugürtel \n\nHistorische Abweichungen: \n- Pfarrmatriken ab 1786, zuvor bei St. Ulrich\n- Die Pfarre Schottenfeld wurde zur Gänze aus St. Ulrich herausgelöst und umfasste die Ortschaft Schottenfeld sowie den südlich der heutigen Burggasse und westlich der Neubaugasse gelegenen Teil der Ortschaft Neubau.\n- Die übrigen Pfarrgrenzen verliefen an der Lerchenfelder Straße, der Linie und der Mariahilfer Straße.\n- 1863 wurde die nörliche Pfarrgrenze zugunsten der Pfarre Altlerchenfeld auf die Burggasse zurückgenommen.\n- 1939 wurde aus dem Pfarrgebiet im Südwesten die Pfarre Unbefleckte Empfängnis herausgelöst.\n\nLink zu Karte mit Pfarrgrenzen Wien vor 1784 (zur Verfügung gestellt von Felix Gundacker) \n\n        ",
     "diocese": "Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
     "country": "Österreich",
-    "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/",
     "external_reference": null,
     "coordinates": {
       "latitude": 48.20169066999998,

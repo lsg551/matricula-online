@@ -2,11 +2,11 @@
   "pagination_end": 5,
   "pagination_ok": true,
   "parish": {
+    "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/",
     "name": "0_Status Animarum",
     "description": "\n            Der Status Animarum von 1749 und 1750 ist die erste fast vollständige Erfassung der Bevölkerung des Bistums Münster und bietet die erste Volkszählung nach einheitlichen Vorgaben, auch wenn diese sehr unterschiedlich in den Kirchspielen umgesetzt wurden. Dennoch bietet der Status Animarum einen guten Überblick über die Gesamtbevölkerung, mit Angaben zu den Haushalten und Einwohnern, Alter, Berufe und weitere Angaben, die zur Familien-, Regional-, Sozial- und Demographieforschung herangezogen werden können.\n\n        ",
     "diocese": "Münster, rk. Bistum",
     "country": "Deutschland",
-    "url": "https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum/",
     "external_reference": null,
     "coordinates": null,
     "church_registers": [
