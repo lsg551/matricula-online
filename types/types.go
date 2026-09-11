@@ -32,10 +32,12 @@ type Coordinates struct {
 // ParishMetadata is the core identity data of a parish, extracted from the
 // breadcrumbs and description of its page.
 type ParishMetadata struct {
-	Name        string `json:"name"`        // display name of the parish
-	Description string `json:"description"` // free-text description of the parish (may be empty)
-	Diocese     string `json:"diocese"`     // diocese or broader region the parish belongs to
-	Country     string `json:"country"`     // country the parish is located in
+	Name string `json:"name"` // display name of the parish
+	// Description contains the parish description as raw HTML. It is returned
+	// as-is and may be empty.
+	Description string `json:"description"`
+	Diocese     string `json:"diocese"` // diocese or broader region the parish belongs to
+	Country     string `json:"country"` // country the parish is located in
 }
 
 // Parish is described in [matricula.Parish].
