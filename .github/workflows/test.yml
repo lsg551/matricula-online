@@ -30,6 +30,29 @@ jobs:
       - name: Run tests
         run: go test -v ./...
 
+        # This duplicates test runs for Linux...
+      - name: Run tests with coverage
+        if: runner.os == 'Linux'
+        run: make test-coverage
+
+      - name: Coverage report
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          {
+            echo "## Coverage by file"
+            echo
+            make coverage-report COVERAGE_FORMAT=md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage artifact
+        if: runner.os == 'Linux'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # 4.6.2
+        with:
+          name: coverage
+          path: coverage.out
+          if-no-files-found: error
+
   build:
     strategy:
       matrix:
@@ -53,4 +76,3 @@ jobs:
 
       - name: Build
         run: make ${{ matrix.target }}
-
