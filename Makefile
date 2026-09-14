@@ -41,9 +41,24 @@ lint: 	## Run the same checks as CI: gofmt diff, go vet, govulncheck, gosec, gol
 	go tool $(TOOLS_MOD) golangci-lint run ./... || fail=1; \
 	exit $$fail
 
-.PHONY: test
+.PHONY: test test-coverage coverage-report
 test:	## Run unit tests
 	go test -v ./...
+
+test-coverage:	## Run unit tests and write a coverage profile
+	go test -v -coverprofile=coverage.out ./...
+
+# Use COVERAGE_FORMAT=md to print Markdown (useful in environments that can render it natively...)
+
+coverage-report:	## Print a per-file coverage table from coverage.out
+	@awk -v fmt="$${COVERAGE_FORMAT:-text}" 'BEGIN{FS="[ :]+"; if (fmt=="md") {print "| File | Coverage |"; print "|------|----------|"}} \
+	  /^mode:/{next} \
+	  {f=$$1; sub("github.com/lsg551/matricula-online/", "", f); t[f]+=$$(NF-1); if ($$NF>0) c[f]+=$$(NF-1)} \
+	  END{for (f in t) if (t[f]>0) {C+=c[f]; T+=t[f]; \
+	      if (fmt=="md") printf "| %s | %.1f%% |\n", f, 100*c[f]/t[f]; \
+	      else printf "%-45s %7.1f%%\n", f, 100*c[f]/t[f]} \
+	      if (fmt=="md") printf "| **Total** | **%.1f%%** |\n", 100*C/T; \
+	      else printf "%-45s %7.1f%%\n", "TOTAL", 100*C/T}' coverage.out
 
 .PHONY: update-testdata
 update-testdata:	## Re-download the HTML test fixtures in manifest.json from matricula-online.eu
