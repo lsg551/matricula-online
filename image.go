@@ -26,7 +26,7 @@ func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata,
 	// NOTE: image urls might be hosted on other servers than Matricula Online,
 	// i.e., the host will be different – URL validation would fail...
 
-	req, err := http.NewRequestWithContext(ctx, "HEAD", url, nil)
+	req, err := s.newRequest(ctx, http.MethodHead, url, nil)
 	if err != nil {
 		return ImageMetadata{}, fmt.Errorf("create HTTP request: %w", err)
 	}
@@ -36,6 +36,10 @@ func (s *Scraper) ImageMetadata(ctx context.Context, url string) (ImageMetadata,
 		return ImageMetadata{}, fmt.Errorf("request HEAD image data: %w", err)
 	}
 	defer resp.Body.Close()
+
+	if resp.StatusCode != http.StatusOK {
+		return ImageMetadata{}, &HTTPStatusError{StatusCode: resp.StatusCode}
+	}
 
 	var meta ImageMetadata
 
