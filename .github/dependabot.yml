@@ -1,0 +1,23 @@
+version: 2
+updates:
+  # Keep the SHA-pinned GitHub Actions from rotting.
+  - package-ecosystem: github-actions
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      actions:
+        patterns: ["*"]
+
+  # Main module only. Dependabot's gomod ecosystem cannot read `tools.mod`
+  # (it always uses `<directory>/go.mod`), so the pinned tools in tools.mod
+  # are updated manually.
+  - package-ecosystem: gomod
+    directory: "/"
+    schedule:
+      interval: monthly
+    open-pull-requests-limit: 1
+    groups:
+      go:
+        patterns: ["*"]
