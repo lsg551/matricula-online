@@ -10,11 +10,15 @@ import (
 
 const (
 	host = "data.matricula-online.eu"
-	// WARNING: This is url alone is not suitable for searching. It only leads
-	// to the web page. Instead,
+	// DefaultBaseURL is the default scheme and host that the [Scraper] sends
+	// its requests to. Use [WithBaseURL] to override it.
+	DefaultBaseURL = "https://" + host
+	// DefaultSearchURL is the base URL of the search page. Note that this URL
+	// alone is not suitable for searching: it only leads to the empty search form.
+	// Instead,
 	// https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000
-	// is the url that leads to all search results.
-	baseSearchURL = "https://data.matricula-online.eu/en/suchen/"
+	// is the URL that leads to *all* search results.
+	DefaultSearchURL = DefaultBaseURL + "/en/suchen/"
 )
 
 var (
@@ -176,7 +180,7 @@ func NewSearchURL(opts ...SearchOption) string {
 		opt(&options)
 	}
 
-	u, _ := url.Parse(baseSearchURL)
+	u, _ := url.Parse(DefaultSearchURL)
 	q := u.Query()
 
 	// NOTE: the minimal URL must be:
