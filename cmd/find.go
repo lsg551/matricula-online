@@ -107,7 +107,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		"exporter", sink.Exporter().Name(),
 	)
 
-	scraper := matricula.NewScraper(matricula.WithLogger(logger))
+	scraper := newScraper(ctx, matricula.WithLogger(logger))
 	searchOptions := []matricula.SearchOption{
 		matricula.WithPlace(filterPlace),
 		matricula.WithDiocese(filterDiocese),

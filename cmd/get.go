@@ -115,7 +115,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	total := len(urls)
-	s := matricula.NewScraper(matricula.WithLogger(logger))
+	s := newScraper(ctx, matricula.WithLogger(logger))
 
 	stats := &imageDownloadStats{
 		total: total,
