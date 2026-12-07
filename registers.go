@@ -37,12 +37,7 @@ func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]extr
 		return nil, fmt.Errorf("invalid url: expected church register, got %s", r)
 	}
 
-	req, err := http.NewRequestWithContext(
-		ctx,
-		"GET",
-		u.String(),
-		nil,
-	)
+	req, err := s.newRequest(ctx, http.MethodGet, u.String(), nil)
 	if err != nil {
 		return nil, fmt.Errorf("create request: %w", err)
 	}
@@ -54,7 +49,7 @@ func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]extr
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("http status %d", resp.StatusCode)
+		return nil, &HTTPStatusError{StatusCode: resp.StatusCode}
 	}
 
 	html, err := goquery.NewDocumentFromReader(resp.Body)
@@ -175,9 +170,9 @@ func (s *Scraper) ChurchRegisterImages(
 			}
 			release := func() { sem.Release(1) }
 
-			req, err := http.NewRequestWithContext(
+			req, err := s.newRequest(
 				ctx,
-				"GET",
+				http.MethodGet,
 				source.URL,
 				nil,
 			)
@@ -197,7 +192,7 @@ func (s *Scraper) ChurchRegisterImages(
 			if resp.StatusCode != http.StatusOK {
 				resp.Body.Close()
 				release()
-				outCh <- Image{URL: source.URL, Error: fmt.Errorf("http status: %d", resp.StatusCode)}
+				outCh <- Image{URL: source.URL, Error: &HTTPStatusError{StatusCode: resp.StatusCode}}
 				return
 			}
 

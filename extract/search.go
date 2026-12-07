@@ -6,7 +6,6 @@ package extract
 import (
 	"errors"
 	"fmt"
-	"net/url"
 	"strconv"
 	"strings"
 
@@ -72,18 +71,17 @@ func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
 // element, the current index of the result in the page and the base url.
 // It returns the extracted search result, or an error if the extraction failed.
 func parseSearchResult(anchor *goquery.Selection, i int) (*types.SearchEntry, error) {
-	baseURL, _ := url.Parse("https://data.matricula-online.eu")
 	var result types.SearchEntry
 
 	href, exists := anchor.Attr("href")
 	if !exists || href == "" {
 		return nil, fmt.Errorf("search result %d has no href attribute", i+1)
 	} else {
-		url, err := baseURL.Parse(href)
+		u, err := resolveURL(href)
 		if err != nil {
-			return nil, fmt.Errorf("parse URL %q for search result %d: %w", href, i+1, err)
+			return nil, fmt.Errorf("resolve URL %q for search result %d: %w", href, i+1, err)
 		}
-		result.URL = baseURL.JoinPath(url.Path).String()
+		result.URL = u
 	}
 
 	// The location/name/index are looked up by selector rather than child

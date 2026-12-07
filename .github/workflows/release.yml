@@ -1,9 +1,17 @@
-name: release
+name: Release
 
 on:
   push:
     tags:
       - "*"
+  # Escape hatch: (re-)release an existing tag that the push trigger could not
+  # handle (e.g. a prerelease tagged on a branch). Dispatch bypasses the guard.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing tag to release, e.g. v0.1.0-alpha.7"
+        required: true
+        type: string
 
 permissions:
   contents: write
@@ -12,36 +20,54 @@ permissions:
   artifact-metadata: write
 
 jobs:
-  # NOTE: guard job to ensure that the workflow only runs when a tag is pushed
-  # to the main branch; consequently, push tags only to the main branch ...
-  check-tag-on-main:
-    name: Check if tag is on main
+  # Prerelease tags (anything with an -alpha/-beta/-rc suffix) may be pushed
+  # from any branch. Stable tags (vX.Y.Z) must be on main, so a "real" release
+  # always corresponds to what is on main. Dispatch bypasses this guard.
+  check-tag:
+    name: Check tag
     runs-on: ubuntu-latest
     outputs:
-      on_main: ${{ steps.check.outputs.on_main }}
+      ref: ${{ steps.check.outputs.ref }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
         with:
           fetch-depth: 0
+          ref: ${{ github.event.inputs.tag || github.ref }}
+
       - id: check
         run: |
-          git fetch origin main --depth=1
-          if git merge-base --is-ancestor "$GITHUB_SHA" "origin/main"; then
-            echo "on_main=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "on_main=false" >> "$GITHUB_OUTPUT"
+          tag="${{ github.event.inputs.tag || github.ref_name }}"
+          echo "ref=$tag" >> "$GITHUB_OUTPUT"
+
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            echo "Manual dispatch for '$tag': skipping the on-main guard."
+            exit 0
           fi
+
+          if [[ "$tag" =~ -(alpha|beta|rc) ]]; then
+            echo "Prerelease '$tag' allowed from any branch."
+            exit 0
+          fi
+
+          git fetch origin main --no-tags
+          if git merge-base --is-ancestor "$GITHUB_SHA" "origin/main"; then
+            echo "Stable tag '$tag' is on main."
+            exit 0
+          fi
+
+          echo "Stable tag '$tag' is not on main. Push it from main, or release it manually via workflow_dispatch."
+          exit 1
 
   goreleaser:
     name: Build and release with GoReleaser
-    needs: check-tag-on-main
-    if: needs.check-tag-on-main.outputs.on_main == 'true'
+    needs: check-tag
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
         with:
           fetch-depth: 0
+          ref: ${{ needs.check-tag.outputs.ref }}
 
       - name: Set up Go
         uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # 7.0.0
@@ -59,7 +85,3 @@ jobs:
           args: release --clean
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      # - uses: actions/attest@v4
-      #   with:
-      #     subject-checksums: ./dist/checksums.txt

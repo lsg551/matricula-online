@@ -7,7 +7,6 @@ import (
 	"bytes"
 	"errors"
 	"fmt"
-	"net/url"
 	"regexp"
 	"strconv"
 	"strings"
@@ -190,24 +189,25 @@ func registerLink(i int, row *goquery.Selection) (link *string, isPlaceholder bo
 	if href == "" {
 		return nil, false, fmt.Errorf("missing url in row %d", i)
 	}
-	u, err := url.JoinPath("https://data.matricula-online.eu", href)
+	u, err := resolveURL(href)
 	if err != nil {
-		return nil, false, fmt.Errorf("join url in row %d: %w", i, err)
+		return nil, false, fmt.Errorf("resolve url in row %d: %w", i, err)
 	}
 	return &u, false, nil
 }
 
 // ==================== (4) parish description  ====================
 
-// ParishDescription extracts the description text from a parish page.
-// The description is either empty, or contains a lot of information,
-// usually formatted with HTML.
-//
-// The function does NOT error if the description has no content.
+// ParishDescription extracts the description of a parish page as raw HTML.
+// The description may be empty.
 func ParishDescription(page *goquery.Selection) (string, error) {
 	desc := page.Find("div.description")
 
-	return desc.Text(), nil
+	html, err := desc.Html()
+	if err != nil {
+		return "", fmt.Errorf("extract html: %w", err)
+	}
+	return html, nil
 }
 
 // ==================== (5) other parish metadata  ====================

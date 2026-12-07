@@ -40,7 +40,7 @@ To further automate this, to flags are used directly in
 - `-update`: (re-)download HTML fixtures and write to disk (`*.html`)
 - `-golden`: (re-)compute extracted data and write to disk (`*.golden.json`)
 
-Examples can be taken from the Makefile.
+Examples can be taken from the justfile.
 
 > [!CAUTION]
 > The golden files MUST be **MANUALLY REVIEWED** for correctness. Otherwise all
@@ -69,7 +69,7 @@ drift (i.e. *"did the HTML change so that the extractors no longer parse it?"*).
 Run it explicitly:
 
 ```bash
-make detect-drift
+just detect-drift
 ```
 
 It is also run nightly by the `.github/workflows/drift.yml` workflow, which, on
@@ -84,7 +84,7 @@ When upstream changes (or when adding a fixture), run:
 1. **Refresh the HTML fixtures from upstream:**
 
    ```bash
-   make update-testdata   # == go test ./extract -update
+   just update-testdata   # == go test ./extract -update
    ```
 
    This re-downloads every fixture listed in [`manifest.json`](./manifest.json)
@@ -95,7 +95,7 @@ When upstream changes (or when adding a fixture), run:
 2. **Regenerate the golden files from the (possibly refreshed) fixtures:**
 
    ```bash
-   make golden-testdata   # == go test ./extract -golden
+   just regenerate-goldens   # == go test ./extract -golden
    ```
 
    This re-parses the local HTML fixtures and rewrites the `*.golden.json`
@@ -113,7 +113,7 @@ When upstream changes (or when adding a fixture), run:
 To add a new fixture: add an entry to [`manifest.json`](./manifest.json)
 (including `"golden": true` and an `"extractor"` if it parses into data, or
 leave it unset and add a contract case if it is a negative fixture), run
-`make update-testdata` to download it, then `make golden-testdata` to generate
+`just update-testdata` to download it, then `just regenerate-goldens` to generate
 its golden, and review the result.
 
 ## Notes

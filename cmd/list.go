@@ -117,7 +117,7 @@ func listChurchRegisters(
 ) error {
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(int(concurrentReqs))
-	s := matricula.NewScraper(matricula.WithLogger(logger))
+	s := newScraper(ctx, matricula.WithLogger(logger))
 	logger.Debug("created errgroup", "concurrency", concurrentReqs)
 
 	for _, u := range urls {

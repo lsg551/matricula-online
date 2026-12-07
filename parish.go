@@ -49,8 +49,6 @@ func (s *Scraper) fetchParish(ctx context.Context, urls ...string) ([]*goquery.D
 	return docs, nil
 }
 
-// TODO: after removing gocolly, accept a variadic type to scrape one or more parishes
-
 // Parish scrapes a parish page by its url and returns its metadata [Parish].
 //
 // Example:
@@ -103,7 +101,7 @@ func (s *Scraper) Parish(ctx context.Context, url string) (*Parish, error) {
 
 		parish, err := extract.Parish(u.String(), htmls...)
 		if err != nil {
-			return &Parish{}, fmt.Errorf("extract parish: %w", err)
+			return nil, fmt.Errorf("extract parish: %w", err)
 		}
 
 		return parish, nil
@@ -111,7 +109,7 @@ func (s *Scraper) Parish(ctx context.Context, url string) (*Parish, error) {
 
 	parish, err := extract.Parish(u.String(), html)
 	if err != nil {
-		return &Parish{}, fmt.Errorf("extract parish: %w", err)
+		return nil, fmt.Errorf("extract parish: %w", err)
 	}
 
 	return parish, nil

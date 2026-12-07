@@ -28,6 +28,20 @@
     "extractor": "parish"
   },
   {
+    "name": "parish-st-michael.html",
+    "description": "A parish listing (St. Michael, Vienna) that fits on exactly two pages; pagination end is 2.",
+    "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/",
+    "golden": true,
+    "extractor": "parish"
+  },
+  {
+    "name": "parish-st-michael-2.html",
+    "description": "The second (and final) page of the St. Michael, Vienna parish listing, used for end-to-end pagination tests.",
+    "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/?page=2",
+    "golden": true,
+    "extractor": "parish"
+  },
+  {
     "name": "parish-with-placeholders.html",
     "description": "A parish page containing multiple placeholder rows (church registers not (yet) available).",
     "url": "https://data.matricula-online.eu/de/oesterreich/wien/07-schottenfeld/",

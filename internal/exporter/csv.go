@@ -44,8 +44,7 @@ func (e CSVExporter) Export(w io.Writer, data any) error {
 
 	case reflect.Slice, reflect.Array:
 		if v.Len() == 0 {
-			// TODO: write only header
-			return nil
+			return writeHeader(enc, v.Type().Elem())
 		}
 		rows := make([]map[string]string, 0, v.Len())
 		for i := 0; i < v.Len(); i++ {
@@ -105,6 +104,43 @@ func toTable(rows []map[string]string) [][]string {
 	}
 
 	return table
+}
+
+// zeroedHeaderRecord derives the CSV columns of a slice element type from a
+// zeroed struct value.
+func zeroedHeaderRecord(elem reflect.Type) (map[string]string, error) {
+	var v reflect.Value
+	switch elem.Kind() {
+	case reflect.Struct:
+		v = reflect.Zero(elem)
+	case reflect.Pointer:
+		if elem.Elem().Kind() != reflect.Struct {
+			return nil, fmt.Errorf("expected struct or *struct, got *%v", elem.Elem())
+		}
+		v = reflect.New(elem.Elem())
+	default:
+		return nil, fmt.Errorf("expected struct or *struct element type, got %v", elem)
+	}
+	return structToMap(v.Interface(), csvStructTagName)
+}
+
+// writeHeader writes the header row for an empty slice/array, derived from the
+// columns of its element type. Nothing is written if the element type has no
+// CSV columns.
+func writeHeader(enc *csv.Writer, elem reflect.Type) error {
+	record, err := zeroedHeaderRecord(elem)
+	if err != nil {
+		return err
+	}
+	table := toTable([]map[string]string{record})
+	if len(table) > 0 && len(table[0]) > 0 {
+		if err := enc.Write(table[0]); err != nil {
+			return err
+		}
+		enc.Flush()
+		return enc.Error()
+	}
+	return nil
 }
 
 // structToMap attempts to "marshal" a struct (or *struct) into a

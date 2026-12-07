@@ -5,7 +5,9 @@ package defaults
 // for downloaded church register images.
 
 import (
+	"crypto/sha256"
 	"fmt"
+	"mime"
 	"net/url"
 	"path/filepath"
 
@@ -48,28 +50,41 @@ func ImageSubdirectory(register matricula.URL, prefixes ...string) (string, erro
 	}
 }
 
-// ImageFilename tries to determines a suitable filename for the given
-// [matricula.Image].
+// ImageFilename determines a suitable filename for the given [matricula.Image].
 //
-// Heuristic:
-//  1. Use the image's URL, if it includes a filename
-//  2. Use the Content-Disposition header, if present
-//  3. Use the image's title/name/label (often cryptic or not path-friendly)
-//  4. Fallback to hash
+// It uses the filename from the image's URL if the URL has a safe one, or falls
+// back to a stable name derived from a hash.
 func ImageFilename(img *matricula.Image) (string, error) {
-	imgURL, err := url.Parse(img.URL)
-	if err != nil {
-		return "", fmt.Errorf("parse url %q: %w", img.URL, err)
+	if imgURL, err := url.Parse(img.URL); err == nil {
+		if name, err := util.URLFilename(*imgURL); err == nil {
+			return name, nil
+		}
 	}
+	// fallback: derive a stable, unique name from the URL
+	sum := sha256.Sum256([]byte(img.URL))
+	return fmt.Sprintf("%x%s",
+		sum[:8],
+		imageExtension(img.ResponseHeaders.Get("Content-Type")),
+	), nil
+}
 
-	u, err := util.URLFilename(*imgURL)
+// imageExtension maps an image content type to a file extension, defaulting to
+// ".jpg" (Matricula serves JPEGs).
+func imageExtension(contentType string) string {
+	mediaType, _, err := mime.ParseMediaType(contentType)
 	if err != nil {
-		return "", fmt.Errorf("extract filename from url %q: %w", img.URL, err)
+		mediaType = contentType
 	}
-
-	// TODO: implement the other heuristics
-
-	return u, nil
+	switch mediaType {
+	case "image/png":
+		return ".png"
+	case "image/webp":
+		return ".webp"
+	case "image/tiff":
+		return ".tiff"
+	default:
+		return ".jpg"
+	}
 }
 
 // ImageStorageLocation returns the absolute file path where the given image

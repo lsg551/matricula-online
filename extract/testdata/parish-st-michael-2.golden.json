@@ -1,0 +1,394 @@
+{
+  "pagination_end": 2,
+  "pagination_ok": true,
+  "parish": {
+    "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/?page=2",
+    "name": "01., St. Michael",
+    "description": "\n            \u003cp\u003e\u003cstrong\u003ePfarrbereich:\u003c/strong\u003e\n\u003c/p\u003e\u003cp\u003e\u003cstrong\u003e\u003c/strong\u003e\u003cbr/\u003e\u003cimg width=\"700\" height=\"440\" alt=\"\" src=\"http://images.icar-us.eu/matricula/DASP/kirche.lokal/Proj/LZArchiv/DZArchiv/Grafiken/michael.jpg\" unselectable=\"on\"/\u003e\u003cbr/\u003e(c)Georg Gaugusch, Wien 2014\u003cbr/\u003e\n\u003c/p\u003e\u003cp style=\"margin-left: 20px;\"\u003eIn den Grenzen: Wipplinger Straße - Tuchlauben - Brandstätte - Bauernmarkt - Trattnerhof - Graben - Bräunerstraße - Stallburggasse - Habsburgergasse - Michaelerplatz - Schauflergasse - Minoritenplatz - Leopold-Figl-Gasse - Wallnerstraße - Haarhof - Naglergasse - Heidenschuss - Am Hof - Färbergasse\n\u003c/p\u003e\u003cp\u003e\u003cstrong\u003eHistorische Abweichungen:\u003c/strong\u003e\n\u003c/p\u003e\u003cul\u003e\n\t\u003cli\u003ePfarrmatriken ab 1585 (+ ab 1631), für Matriken keine Vorpfarre\u003c/li\u003e\n\t\u003cli\u003eDas Pfarrgebiet umfasste bis 1719 die außerhalb der Mauern gelegenen Gebiete Mariahilf, Windmühle und Laimgrube, sowie jenen Teil der Stadt, der zwischen der Burg und den Häusern am Hof sowie dem Graben liegt. Diese nördliche und südliche Pfarrgrenze blieb bis zur Auflösung der Pfarre 1926 im Groben bestehen.\u003c/li\u003e\n\t\u003cli\u003e1719 kamen dazu von St. Stephan der Magdalenengrund und An der Wien, die 1783 an die neue Pfarre Mariahilf kamen\u003c/li\u003e\n\t\u003cli\u003eWindmühle und Laimgrube kamen ebenfalls 1783 zur neuen Pfarre St. Josef ob der Laimgrube\u003c/li\u003e\n\t\u003cli\u003eMit der Josephinischen Pfarreinteilung 1783 wurden die Pfarrgrenzen zur Burgpfarre, zur Schottenpfarre und zur Pfarre Am Hof leicht korrigiert; auf Kosten St. Stephans wurde die östliche Pfarrgrenze, die bisher zwischen Bräunerstraße und Habsburgergasse gelegen hatte, zwischen Spiegelgasse und Dorotheergasse gelegt\u003c/li\u003e\n\t\u003cli\u003eHingegen fiel das östlich der Burg gelegene Gebiet bis zur Stallburggasse an die neue Pfarre St. Augustin\u003c/li\u003e\n\t\u003cli\u003e1926 wurde die Pfarre St. Michael aufgelassen; ihr Sprengel wurde an die Nachbarpfarren Schotten, St. Peter und St. Augustin aufgeteilt. Die Pfarrgrenzen bei der Auflösung verliefen wie folgt: Metastasiogasse 1 - Verbindungslinie zur Regierungsgasse (ausschließlich Minoritenkirche) - Regierungsgasse - Herrengasse - Strauchgasse - Heidenschuss - Naglergasse - Graben - Dorotheergasse - Stallburggasse - Habsburgergasse - Reitschulgasse - Michaelerplatz - Schauflergasse - Volksgarten\u003c/li\u003e\n\t\u003cli\u003eDie Pfarre wurde 1939 wiedererrichtet.\u003c/li\u003e\n\u003c/ul\u003e\u003cp\u003e\u003cu\u003e\u003ca href=\"http://documents.icar-us.eu/documents/2015/02/pfarrgrenzen-wien-vor-1784.jpg\"\u003eLink zu Karte mit Pfarrgrenzen Wien vor 1784 (zur Verfügung gestellt von Felix Gundacker)\u003c/a\u003e\u003c/u\u003e\u003cbr/\u003e\n\u003c/p\u003e\n        ",
+    "diocese": "Wien/Niederösterreich (Osten): Rk. Erzdiözese Wien",
+    "country": "Österreich",
+    "external_reference": null,
+    "coordinates": {
+      "latitude": 48.2080574,
+      "longitude": 16.36799812
+    },
+    "church_registers": [
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/03-13/",
+        "notes": "Matrikeltyp=\"Sterben\"\nBeginn Datumsbereich=\"1. Januar 1845\"\nEnde Datumsbereich=\"31. Dezember 1870\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "03-13",
+        "type": "Sterbebuch",
+        "date": "1845-1870"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/03-14/",
+        "notes": "Matrikeltyp=\"Sterben\"\nBeginn Datumsbereich=\"1. Januar 1871\"\nEnde Datumsbereich=\"31. Dezember 1918\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "03-14",
+        "type": "Sterbebuch",
+        "date": "1871-1918"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/03-15/",
+        "notes": "Matrikeltyp=\"Sterben\"\nBeginn Datumsbereich=\"1. Januar 1919\"\nEnde Datumsbereich=\"31. Dezember 1925\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "03-15",
+        "type": "Sterbebuch",
+        "date": "1919-1925"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-01/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1585\"\nEnde Datumsbereich=\"31. Dezember 1601\"\nInhalt=\"Index\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-01",
+        "type": "Eheverkündbuch",
+        "date": "1585-1601"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-02/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1602\"\nEnde Datumsbereich=\"31. Dezember 1607\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-02",
+        "type": "Eheverkündbuch",
+        "date": "1602-1607"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-03/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1655\"\nEnde Datumsbereich=\"31. Dezember 1659\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-03",
+        "type": "Eheverkündbuch",
+        "date": "1655-1659"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-04/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1659\"\nEnde Datumsbereich=\"31. Dezember 1668\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-04",
+        "type": "Eheverkündbuch",
+        "date": "1659-1668"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-05/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1668\"\nEnde Datumsbereich=\"31. Dezember 1679\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-05",
+        "type": "Eheverkündbuch",
+        "date": "1668-1679"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-06/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1679\"\nEnde Datumsbereich=\"31. Dezember 1686\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-06",
+        "type": "Eheverkündbuch",
+        "date": "1679-1686"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-07/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1681\"\nEnde Datumsbereich=\"31. Dezember 1683\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-07",
+        "type": "Eheverkündbuch",
+        "date": "1681-1683"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-08/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1683\"\nEnde Datumsbereich=\"31. Dezember 1685\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-08",
+        "type": "Eheverkündbuch",
+        "date": "1683-1685"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-09/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1686\"\nEnde Datumsbereich=\"31. Dezember 1698\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-09",
+        "type": "Eheverkündbuch",
+        "date": "1686-1698"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-10/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1699\"\nEnde Datumsbereich=\"31. Dezember 1704\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-10",
+        "type": "Eheverkündbuch",
+        "date": "1699-1704"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-11/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1705\"\nEnde Datumsbereich=\"31. Dezember 1711\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-11",
+        "type": "Eheverkündbuch",
+        "date": "1705-1711"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-12/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1711\"\nEnde Datumsbereich=\"31. Dezember 1714\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-12",
+        "type": "Eheverkündbuch",
+        "date": "1711-1714"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-13/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1714\"\nEnde Datumsbereich=\"31. Dezember 1718\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-13",
+        "type": "Eheverkündbuch",
+        "date": "1714-1718"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-14/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1717\"\nEnde Datumsbereich=\"31. Dezember 1720\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-14",
+        "type": "Eheverkündbuch",
+        "date": "1717-1720"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-15/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1720\"\nEnde Datumsbereich=\"31. Dezember 1722\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-15",
+        "type": "Eheverkündbuch",
+        "date": "1720-1722"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-16/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"23. Dezember 1722\"\nEnde Datumsbereich=\"31. Dezember 1724\"\nKommentar=\"Pagninerungsfehler: 2 S. überblättert.\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-16",
+        "type": "Eheverkündbuch",
+        "date": "1722-1724"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-17/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1724\"\nEnde Datumsbereich=\"31. Dezember 1727\"\nKommentar=\"S. 136, 170, 274, 364 im buch  leer, scans fehlen.\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-17",
+        "type": "Eheverkündbuch",
+        "date": "1724-1727"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-18/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1727\"\nEnde Datumsbereich=\"31. Dezember 1730\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-18",
+        "type": "Eheverkündbuch",
+        "date": "1727-1730"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-19/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1730\"\nEnde Datumsbereich=\"31. Dezember 1733\"\nKommentar=\"441-481 foliiert statt paginiert. S. 210, 284, 290, 292, 294, 296, 298, 300, 328, 334, 344, 350, 352, 354, 356, 358, 366, 368, 370, 372, 374, 384, 390 im buch  leer, scans fehlen.\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-19",
+        "type": "Eheverkündbuch",
+        "date": "1730-1733"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-20/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1733\"\nEnde Datumsbereich=\"31. Dezember 1738\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-20",
+        "type": "Eheverkündbuch",
+        "date": "1733-1738"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-21/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1738\"\nEnde Datumsbereich=\"31. Dezember 1743\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-21",
+        "type": "Eheverkündbuch",
+        "date": "1738-1743"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-22/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1743\"\nEnde Datumsbereich=\"31. Dezember 1746\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-22",
+        "type": "Eheverkündbuch",
+        "date": "1743-1746"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-23/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1747\"\nEnde Datumsbereich=\"31. Dezember 1755\"\nInhalt=\"Index-Fragment\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-23",
+        "type": "Eheverkündbuch",
+        "date": "1747-1755"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-24/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1756\"\nEnde Datumsbereich=\"31. Dezember 1765\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-24",
+        "type": "Eheverkündbuch",
+        "date": "1756-1765"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-25/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1765\"\nEnde Datumsbereich=\"31. Dezember 1775\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-25",
+        "type": "Eheverkündbuch",
+        "date": "1765-1775"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-26/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1775\"\nEnde Datumsbereich=\"31. Dezember 1785\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-26",
+        "type": "Eheverkündbuch",
+        "date": "1775-1785"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-27/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1785\"\nEnde Datumsbereich=\"31. Dezember 1802\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-27",
+        "type": "Eheverkündbuch",
+        "date": "1785-1802"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-28/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1803\"\nEnde Datumsbereich=\"31. Dezember 1820\"\nKommentar=\"S. 131,223,225,243,244 leer\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-28",
+        "type": "Eheverkündbuch",
+        "date": "1803-1820"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-29/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1821\"\nEnde Datumsbereich=\"31. Dezember 1836\"\nInhalt=\"Index\"\nKommentar=\" \"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-29",
+        "type": "Eheverkündbuch",
+        "date": "1821-1836"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-30/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1837\"\nEnde Datumsbereich=\"31. Dezember 1846\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-30",
+        "type": "Eheverkündbuch",
+        "date": "1837-1846"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-31/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1847\"\nEnde Datumsbereich=\"31. Dezember 1855\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-31",
+        "type": "Eheverkündbuch",
+        "date": "1847-1855"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-32/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1855\"\nEnde Datumsbereich=\"31. Dezember 1863\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-32",
+        "type": "Eheverkündbuch",
+        "date": "1855-1863"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-33/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1864\"\nEnde Datumsbereich=\"31. Dezember 1868\"\nKommentar=\"S. 66 fehlt im Buch\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-33",
+        "type": "Eheverkündbuch",
+        "date": "1864-1868"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-34/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1868\"\nEnde Datumsbereich=\"31. Dezember 1873\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-34",
+        "type": "Eheverkündbuch",
+        "date": "1868-1873"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-35/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1873\"\nEnde Datumsbereich=\"31. Dezember 1883\"\nKommentar=\"81-86 fehlen im buch\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-35",
+        "type": "Eheverkündbuch",
+        "date": "1873-1883"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/05-36/",
+        "notes": "Matrikeltyp=\"Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1883\"\nEnde Datumsbereich=\"31. Dezember 1894\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "05-36",
+        "type": "Eheverkündbuch",
+        "date": "1883-1894"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/06-01/",
+        "notes": "Matrikeltyp=\"Index - Konvertiten\"\nBeginn Datumsbereich=\"1. Januar 1686\"\nEnde Datumsbereich=\"31. Dezember 1904\"\nInhalt=\"vorrangig 18. Jahrhundert\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "06-01",
+        "type": "Index zum Konvertitenprotokoll",
+        "date": "1686-1904"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/A-01/",
+        "notes": "Matrikeltyp=\"Index - Taufen\"\nBeginn Datumsbereich=\"1. Januar 1585\"\nEnde Datumsbereich=\"31. Dezember 1607\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "A-01",
+        "type": "Index Taufen",
+        "date": "1585-1607"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/A-02/",
+        "notes": "Matrikeltyp=\"Index - Taufen\"\nBeginn Datumsbereich=\"1. Januar 1608\"\nEnde Datumsbereich=\"31. Dezember 1686\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "A-02",
+        "type": "Index Taufen",
+        "date": "1608-1686"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/A-03/",
+        "notes": "Matrikeltyp=\"Index - Taufen\"\nBeginn Datumsbereich=\"1. Januar 1801\"\nEnde Datumsbereich=\"31. Dezember 1891\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "A-03",
+        "type": "Index Taufen",
+        "date": "1801-1891"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/B-01/",
+        "notes": "Matrikeltyp=\"Index - Trauungen\"\nBeginn Datumsbereich=\"1. Januar 1608\"\nEnde Datumsbereich=\"31. Dezember 1704\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "B-01",
+        "type": "Index Trauungen",
+        "date": "1608-1704"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/B-02/",
+        "notes": "Matrikeltyp=\"Index - Trauungen\"\nBeginn Datumsbereich=\"1. Januar 1701\"\nEnde Datumsbereich=\"31. Dezember 1800\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "B-02",
+        "type": "Index Trauungen",
+        "date": "1701-1800"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/D-01/",
+        "notes": "Matrikeltyp=\"Index - Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1800\"\nEnde Datumsbereich=\"31. Dezember 1820\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "D-01",
+        "type": "Index Eheverkündigungen",
+        "date": "1800-1820"
+      },
+      {
+        "is_placeholder": false,
+        "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/D-02/",
+        "notes": "Matrikeltyp=\"Index - Verkündbuch\"\nBeginn Datumsbereich=\"1. Januar 1837\"\nEnde Datumsbereich=\"31. Dezember 1846\"\nLagerungsort=\"Pfarre\"\n",
+        "archival_id": "D-02",
+        "type": "Index Eheverkündigungen",
+        "date": "1837-1846"
+      }
+    ]
+  }
+}
