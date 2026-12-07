@@ -1,0 +1,96 @@
+package matricula
+
+import (
+	"bytes"
+	"errors"
+	"flag"
+	"fmt"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/PuerkitoBio/goquery"
+	"github.com/lsg551/matricula-online/internal/replay"
+)
+
+// The scraper is tested black-box against recorded upstream responses
+// ("cassettes") served by [replay]. Expected values are computed with the
+// public extract functions, so these tests cover the scraper layer (fetching,
+// URL validation, pagination orchestration), not parsing.
+//
+// Refresh the recorded responses with:
+//
+//	go test . -update         # HTML cassettes
+//	go test . -update-images  # image cassettes (downscaled)
+
+const imageURL = "http://hosted-images.matricula-online.eu/images/matricula/NAS_Matricula_Online/Hoebersdorf/Hoebersdorf_01-01/Hoebersdorf_01-01_1784_1807_9936_01-Einband_0001.jpg"
+
+var (
+	updateHTML   = flag.Bool("update", false, "re-fetch HTML cassette bodies from upstream")
+	updateImages = flag.Bool("update-images", false, "re-fetch and downscale image cassette bodies")
+)
+
+func TestMain(m *testing.M) {
+	flag.Parse()
+	if *updateHTML {
+		if err := replay.Update(); err != nil {
+			fmt.Fprintln(os.Stderr, "update cassettes:", err)
+			os.Exit(1)
+		}
+	}
+	if *updateImages {
+		if err := replay.UpdateImages(); err != nil {
+			fmt.Fprintln(os.Stderr, "update image cassettes:", err)
+			os.Exit(1)
+		}
+	}
+	os.Exit(m.Run())
+}
+
+// testScraper returns a scraper whose requests are served by the replay server.
+func testScraper(srv *replay.Server) *Scraper {
+	return NewScraper(
+		WithBaseURL(srv.URL),
+		WithHTTPClient(*srv.Client()),
+	)
+}
+
+// document parses the recorded response body for the given URL.
+func document(t *testing.T, url string) *goquery.Document {
+	t.Helper()
+	doc, err := goquery.NewDocumentFromReader(bytes.NewReader(replay.Body(t, url)))
+	if err != nil {
+		t.Fatalf("parse cassette body for %s: %v", url, err)
+	}
+	return doc
+}
+
+// errCase is a row in a method's error-path table.
+type errCase struct {
+	name    string
+	url     string
+	wantErr error  // matched with errors.Is, when set
+	wantSub string // matched as a substring, when set
+}
+
+// runErrCases runs each case and asserts the shared error contract: fn must
+// return an error matching wantErr/wantSub. fn is called with the subtest's
+// *testing.T so it can create its own replay server and assert on the result.
+func runErrCases(t *testing.T, cases []errCase, fn func(t *testing.T, url string) error) {
+	t.Helper()
+	for _, tt := range cases {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			err := fn(t, tt.url)
+			if err == nil {
+				t.Fatal("expected an error")
+			}
+			if tt.wantErr != nil && !errors.Is(err, tt.wantErr) {
+				t.Errorf("error = %v, want errors.Is %v", err, tt.wantErr)
+			}
+			if tt.wantSub != "" && !strings.Contains(err.Error(), tt.wantSub) {
+				t.Errorf("error = %v, want substring %q", err, tt.wantSub)
+			}
+		})
+	}
+}
