@@ -64,8 +64,9 @@ Prerequisites:
 
 - Git
 - Go (the minimum version is specified in [go.mod](./go.mod))
+- [`just`](https://github.com/casey/just)
 
-Clone the repository and run the Makefile's build target to compile the binary
+Clone the repository and run the `justfile`'s build recipe to compile the binary
 for your OS and architecture.
 
 ```bash
@@ -76,9 +77,9 @@ git clone https://github.com/lsg551/matricula-online.git && cd matricula-online
 git tag -l
 git checkout v0.1.0
 
-# run the Makefile's build target to compile the
+# run the justfile's build recipe to compile the
 # binary for your OS and architecture and test it
-make
+just
 ./matricula --version
 
 # (optional) move the binary to a directory in your PATH for easier usage,
@@ -87,7 +88,7 @@ sudo install -m 755 matricula /usr/local/bin/
 ```
 
 This example is for UNIX-like systems, but the process is similar for Windows.
-Have a look at the [Makefile](./Makefile)'s `matricula` target, which is just a
+Have a look at the [justfile](./justfile)'s `build` recipe, which is just a
 simple `go build` command with flags (that can safely be omitted).
 
 </details>

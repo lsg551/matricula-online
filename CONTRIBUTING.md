@@ -64,16 +64,16 @@ git switch -c <branch> upstream/main
 
 ## 3. Building
 
-The [`Makefile`](./Makefile) provides convient targets to quickly build the
-project locally for your OS/ARCH:
+[`just`](https://github.com/casey/just), or rather the `justfile`, provides
+convenient recipes to quickly build the project locally for your OS/ARCH:
 
 ```bash
 # optimized for production
-make
-make matricula # same as above
+just
+just build # same as above
 
 # or just for development, includes -tags=experimental
-make dev
+just dev
 ```
 
 The `experimental` build tag includes non-production code.
@@ -89,17 +89,16 @@ Then run:
 go test -v ./...
 ```
 
-Don't forget to format and lint (this mirrors CI exactly):
+Don't forget to lint (this mirrors CI exactly, and runs `gofmt` diff, `go vet`,
+`govulncheck`, `gosec`, and `golangci-lint` in one go):
 
 ```bash
-# format (writes back), then lint
-make fmt
-make lint
+just check
 ```
 
-`make lint` runs the same checks as the CI workflow: `gofmt`, `go vet`,
-`govulncheck`, `gosec`, and `golangci-lint`. Tooling is fetched on demand via
-`go run`, so no separate installations are required.
+`just check` runs the same static checks as the CI workflow and fails if any of
+them fail. Tooling is fetched on demand via `go tool`, so no separate
+installations are required.
 
 ## 5. Committing Changes
 
