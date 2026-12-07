@@ -1,5 +1,9 @@
-# Byte-compared by extract/golden_test.go; keep LF on all platforms.
-# Windows git would otherwise check these out with CRLF and break the tests.
+# Keep line endings stable across platforms so git doesn't report EOL-only
+# noise, and `-update`/`-golden` writes don't produce spurious diffs.
+# The golden comparison itself normalises CRLF (see golden_test.go), so a
+# CRLF checkout wouldn't fail tests either -- this is about clean diffs.
 extract/testdata/*.golden.json text eol=lf
-extract/testdata/*.html        text eol=lf
 extract/testdata/manifest.json text eol=lf
+# Upstream sends mixed CRLF/LF; fixtures are parsed, never byte-compared.
+# Force no EOL conversion so git stops restaging them on every status.
+extract/testdata/*.html        -text
