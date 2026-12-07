@@ -1,0 +1,76 @@
+[
+  {
+    "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/",
+    "method": "GET",
+    "content_type": "text/html; charset=utf-8",
+    "body_file": "parish.html"
+  },
+  {
+    "url": "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce-bad/",
+    "method": "GET",
+    "content_type": "text/html; charset=utf-8",
+    "body_file": "search-empty.html"
+  },
+  {
+    "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/",
+    "method": "GET",
+    "content_type": "text/html; charset=utf-8",
+    "body_file": "parish-st-michael.html"
+  },
+  {
+    "url": "https://data.matricula-online.eu/de/oesterreich/wien/01-st-michael/?page=2",
+    "method": "GET",
+    "content_type": "text/html; charset=utf-8",
+    "body_file": "parish-st-michael-2.html"
+  },
+  {
+    "url": "https://data.matricula-online.eu/en/oesterreich/wien/hoebersdorf/01-01/?pg=1",
+    "method": "GET",
+    "content_type": "text/html; charset=utf-8",
+    "body_file": "church-register.html"
+  },
+  {
+    "url": "https://data.matricula-online.eu/en/suchen/?date_range=1500%2C2000&diocese=&place=",
+    "method": "GET",
+    "content_type": "text/html; charset=utf-8",
+    "body_file": "search.html"
+  },
+  {
+    "url": "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000&page=2",
+    "method": "GET",
+    "content_type": "text/html; charset=utf-8",
+    "body_file": "search-page-2.html"
+  },
+  {
+    "url": "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000&page=3",
+    "method": "GET",
+    "status": 404
+  },
+  {
+    "url": "https://data.matricula-online.eu/en/suchen/?date_range=1500%2C2000&diocese=&place=abcdefg",
+    "method": "GET",
+    "content_type": "text/html; charset=utf-8",
+    "body_file": "search-no-results.html"
+  },
+  {
+    "url": "https://data.matricula-online.eu/error500/slovenia/maribor/braslovce/",
+    "method": "GET",
+    "status": 500
+  },
+  {
+    "url": "http://hosted-images.matricula-online.eu/images/matricula/NAS_Matricula_Online/Hoebersdorf/Hoebersdorf_01-01/Hoebersdorf_01-01_1784_1807_9936_01-Einband_0001.jpg",
+    "method": "GET",
+    "content_type": "image/jpeg",
+    "body_file": "images/a.jpg"
+  },
+  {
+    "url": "http://hosted-images.matricula-online.eu/images/matricula/NAS_Matricula_Online/Hoebersdorf/Hoebersdorf_01-01/Hoebersdorf_01-01_1784_1807_9936_01-Einband_0001.jpg",
+    "method": "HEAD",
+    "content_type": "image/jpeg",
+    "body_file": "images/a.jpg",
+    "headers": {
+      "Last-Modified": "Mon, 02 Jan 2006 15:04:05 GMT",
+      "ETag": "\"hoebersdorf-0001\""
+    }
+  }
+]
