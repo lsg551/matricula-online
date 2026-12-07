@@ -1,4 +1,4 @@
-name: Drift
+name: Detect Upstream Drift
 
 # Checks whether upstream Matricula Online changed its HTML *structure*, i.e.
 # whether the extractors still parse the live pages. This is value-agnostic:
