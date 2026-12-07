@@ -21,12 +21,23 @@ jobs:
         with:
           go-version: "1.27"
 
+      # setup-go caches the module download but not the build cache, and
+      # `go tool` recompiles golangci-lint and govulncheck from source on every
+      # run. Caching GOCACHE keeps warm runs fast.
+      - name: Cache Go build cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          path: ~/.cache/go-build
+          key: go-build-${{ runner.os }}-${{ hashFiles('go.sum', 'tools.sum') }}
+          restore-keys: |
+            go-build-${{ runner.os }}-
+
       - name: Install just
         uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
         with:
           tool: just@1.59.0
 
-      # gofmt diff, go vet, govulncheck, gosec and golangci-lint in one recipe.
+      # gofmt diff, go vet, govulncheck and golangci-lint in one recipe.
       # It runs every check and exits non-zero if any of them failed.
       - name: Run static checks
         run: just check
