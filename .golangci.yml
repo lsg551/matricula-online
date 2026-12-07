@@ -5,8 +5,6 @@ linters:
   disable:
     # govet is run separately
     - govet
-    # gosec is run separately
-    - gosec
   enable:
     - errname
     - bodyclose
@@ -25,6 +23,7 @@ linters:
     - errorlint
     - nilnil
     - copyloopvar
+    - gosec
   settings:
     errcheck:
       exclude-functions:
@@ -49,6 +48,14 @@ linters:
         - all
         - "-S1005"
         - "-ST1023"
+    gosec:
+      # G104: "errors unhandled". Every finding is a best-effort call whose
+      # error is intentionally ignored: closing an already-failed response
+      # body, or appending rows to the terminal UI table. Handling them would
+      # add noise without changing behaviour, and errcheck (enabled above, with
+      # explicit exclusions) already guards the meaningful call sites.
+      excludes:
+        - G104
   exclusions:
     rules:
       # ignore all unused findings for now
@@ -70,6 +77,11 @@ linters:
           - gocognit
           - cyclop
           - prealloc
+      # gosec: test helpers build file paths (G304) and write fixtures with
+      # permissive permissions (G306) by design; they are not shipped code.
+      - path: '_test\.go'
+        linters:
+          - gosec
       # TODO: as long as the "backup" feature is experimental, ignore the
       # following warnings; enable again before becoming non-experimental
       - path: "internal/backup/*"

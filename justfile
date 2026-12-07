@@ -29,7 +29,6 @@ check:
     gofmt -d -e -s .                                            || fail=1
     go vet -tags={{ vet_tags }} ./...                           || fail=1
     go tool {{ tools_mod }} govulncheck ./...                   || fail=1
-    go tool {{ tools_mod }} gosec -conf=gosec.json -quiet ./... || fail=1
     go tool {{ tools_mod }} golangci-lint run ./...             || fail=1
     exit $fail
 
