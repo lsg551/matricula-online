@@ -1,0 +1,109 @@
+name: Continuous Integration
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: Static checks and linting
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # 7.0.0
+        with:
+          go-version: "1.27"
+
+      - name: Install just
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: just@1.59.0
+
+      # gofmt diff, go vet, govulncheck, gosec and golangci-lint in one recipe.
+      # It runs every check and exits non-zero if any of them failed.
+      - name: Run static checks
+        run: just check
+
+  test:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        go: ["1.26", "1.27"]
+    name: Test Go ${{ matrix.go }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # 7.0.0
+        with:
+          go-version: ${{ matrix.go }}
+
+      - name: Install dependencies
+        run: go mod download
+
+      # Write a coverage profile on Linux only, as part of the single test run.
+      - name: Coverage flags
+        id: coverage
+        if: runner.os == 'Linux'
+        shell: bash
+        run: echo "flags=-coverprofile=coverage.out" >> "$GITHUB_OUTPUT"
+
+      - name: Run tests
+        run: go test -v ${{ steps.coverage.outputs.flags }} ./...
+
+      # Publish coverage from the canonical (latest Go, Linux) run only.
+      - name: Coverage report
+        if: matrix.go == '1.27' && runner.os == 'Linux'
+        shell: bash
+        run: |
+          {
+            echo "## Coverage by file"
+            echo
+            just coverage-report md
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload coverage artifact
+        if: matrix.go == '1.27' && runner.os == 'Linux'
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # 4.6.2
+        with:
+          name: coverage
+          path: coverage.out
+          if-no-files-found: error
+
+  build:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+        target: [build, dev]
+    name: Build ${{ matrix.target }} for ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # 7.0.1
+
+      - name: Set up Go
+        uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # 7.0.0
+        with:
+          go-version-file: go.mod
+
+      - name: Install dependencies
+        run: go mod download
+
+      - name: Install just
+        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        with:
+          tool: just@1.59.0
+
+      - name: Build
+        run: just ${{ matrix.target }}
