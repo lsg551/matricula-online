@@ -21,10 +21,11 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var getCmd = &cli.Command{
-	Name:  "get",
-	Usage: "download a church register",
-	Description: `Download one or more church registers. Provide the URL(s) of a church register
+func getCmd() *cli.Command {
+	return &cli.Command{
+		Name:  "get",
+		Usage: "download a church register",
+		Description: `Download one or more church registers. Provide the URL(s) of a church register
 as an argument(s) or leave empty to read from STDIN (separated by newline). The
 images will be saved to disk.
 
@@ -33,26 +34,27 @@ Example:
 
 This will download all images of the specified church register called "02" from
 Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
-	Suggest: true,
-	Action:  get,
-	Arguments: []cli.Argument{
-		&cli.StringArgs{
-			Name:      "url",
-			Min:       0,
-			Max:       -1,
-			UsageText: "url(s) of church register(s) to download",
+		Suggest: true,
+		Action:  get,
+		Arguments: []cli.Argument{
+			&cli.StringArgs{
+				Name:      "url",
+				Min:       0,
+				Max:       -1,
+				UsageText: "url(s) of church register(s) to download",
+			},
 		},
-	},
-	Flags: []cli.Flag{
-		&cli.StringFlag{
-			Name:        "output-dir",
-			Aliases:     []string{"o"},
-			Usage:       "output directory to save church registers to",
-			DefaultText: "./matricula-online/",
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:        "output-dir",
+				Aliases:     []string{"o"},
+				Usage:       "output directory to save church registers to",
+				DefaultText: "./matricula-online/",
+			},
+			statsFlag,
+			newParallelFlag("number of parallel downloads", 32),
 		},
-		statsFlag,
-		newParallelFlag("number of parallel downloads", 32),
-	},
+	}
 }
 
 type imageDownloadStats struct {

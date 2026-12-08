@@ -20,11 +20,12 @@ var listCmdRegistry = exporter.Registry{
 // one explicitly and.
 const listCmdDefaultConcurrency = 10
 
-var listCmd = &cli.Command{
-	Name:   "list",
-	Action: handleListCmd,
-	Usage:  "list church registers of a parish",
-	Description: `List all church registers available for the specified parish URL(s). Or leave
+func listCmd() *cli.Command {
+	return &cli.Command{
+		Name:   "list",
+		Action: handleListCmd,
+		Usage:  "list church registers of a parish",
+		Description: `List all church registers available for the specified parish URL(s). Or leave
 empty to read from STDIN (separated by newline). Output is written to STDOUT by
 default unless --output is specified.
 	
@@ -33,23 +34,24 @@ Example:
 
 This will list all church registers, including any metadata available (like time
 span, type, etc.), for the parish of Chemnitz, Germany.`,
-	Suggest: true,
-	Arguments: []cli.Argument{
-		&cli.StringArgs{
-			Name:      "url",
-			Min:       0,
-			Max:       -1,
-			UsageText: "church register URL(s) to list church registers for",
+		Suggest: true,
+		Arguments: []cli.Argument{
+			&cli.StringArgs{
+				Name:      "url",
+				Min:       0,
+				Max:       -1,
+				UsageText: "church register URL(s) to list church registers for",
+			},
 		},
-	},
-	Flags: []cli.Flag{
-		newFormatFlag(listCmdRegistry),
-		outputFlag,
-		parallelFlag,
-		// TODO: optionally add --progress that show a progress bar (tty)
-		// or prints messages (non-tty) to stderr; could be useful if a lot
-		// of parish urls are provided
-	},
+		Flags: []cli.Flag{
+			newFormatFlag(listCmdRegistry),
+			outputFlag,
+			parallelFlag,
+			// TODO: optionally add --progress that show a progress bar (tty)
+			// or prints messages (non-tty) to stderr; could be useful if a lot
+			// of parish urls are provided
+		},
+	}
 }
 
 // handleListCmd takes care of [listCmd], specifically parsing and validating

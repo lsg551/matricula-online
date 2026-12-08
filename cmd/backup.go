@@ -23,11 +23,12 @@ const (
 	cacheUpdateStaleAfter = 24 * 30 * time.Hour // ~ 1 month
 )
 
-var backupCmd = &cli.Command{
-	Name:    "backup",
-	Aliases: []string{"b"},
-	Usage:   "manage your local backup of Matricula Online",
-	Description: `The backup commands allow to create and manage a local backup of Matricula
+func backupCmd() *cli.Command {
+	return &cli.Command{
+		Name:    "backup",
+		Aliases: []string{"b"},
+		Usage:   "manage your local backup of Matricula Online",
+		Description: `The backup commands allow to create and manage a local backup of Matricula
 Online. Backing up Matricula Online consists of two steps:
 
 	1. update: mirrors the remote state of Matricula Online in a local database
@@ -35,96 +36,98 @@ Online. Backing up Matricula Online consists of two steps:
 
 You are not restricted to a single backup. To use multiple backups or just use
 a different path, use the --database flag to specify a path.`,
-	DefaultCommand: "info",
-	Commands: []*cli.Command{
-		{
-			Name:        "init",
-			Usage:       "initialize a new backup",
-			Description: ``,
-			Action:      initBackup,
-			Flags: []cli.Flag{
-				&cli.StringFlag{
-					Name:        "storage",
-					Usage:       "directory where the images will be stored",
-					TakesFile:   true,
-					DefaultText: backup.DefaultDataStoreRoot,
+		DefaultCommand: "info",
+		Commands: []*cli.Command{
+			{
+				Name:        "init",
+				Usage:       "initialize a new backup",
+				Description: ``,
+				Action:      initBackup,
+				Flags: []cli.Flag{
+					&cli.StringFlag{
+						Name:        "storage",
+						Usage:       "directory where the images will be stored",
+						TakesFile:   true,
+						DefaultText: backup.DefaultDataStoreRoot,
+					},
 				},
 			},
-		},
-		{
-			Name:        "info",
-			Usage:       "show information about the backup",
-			Description: ``,
-			Action:      showBackupInfo,
-		},
-		// TODO: allow updating only specific entities:
-		// - parishes (-> query search results)
-		// - church registers (-> re-query known parishes)
-		// - image sources (-> re-query known church registers)
-		// TODO: allow updating with specific search filters:
-		// - normal search filters
-		// - filtering by country or region
-		// - filtering by parish (via exact url)
-		{
-			Name:        "update",
-			Usage:       "update the local cache to mirror the remote state",
-			Description: ``,
-			Action:      updateBackupCache,
-			Flags: []cli.Flag{
-				// &cli.BoolWithInverseFlag{ // TODO: implement support
-				// 	Name:  "skip-rediscovered",
-				// 	Usage: "skip already cached parished",
-				// 	Value: true,
-				// },
-				&cli.BoolWithInverseFlag{
-					Name:     "hide-rediscovered",
-					Category: "ui-options",
-					Usage:    "do not print parishes already up to date",
-					Value:    false,
+			{
+				Name:        "info",
+				Usage:       "show information about the backup",
+				Description: ``,
+				Action:      showBackupInfo,
+			},
+			// TODO: allow updating only specific entities:
+			// - parishes (-> query search results)
+			// - church registers (-> re-query known parishes)
+			// - image sources (-> re-query known church registers)
+			// TODO: allow updating with specific search filters:
+			// - normal search filters
+			// - filtering by country or region
+			// - filtering by parish (via exact url)
+			{
+				Name:        "update",
+				Usage:       "update the local cache to mirror the remote state",
+				Description: ``,
+				Action:      updateBackupCache,
+				Flags: []cli.Flag{
+					// &cli.BoolWithInverseFlag{ // TODO: implement support
+					// 	Name:  "skip-rediscovered",
+					// 	Usage: "skip already cached parished",
+					// 	Value: true,
+					// },
+					&cli.BoolWithInverseFlag{
+						Name:     "hide-rediscovered",
+						Category: "ui-options",
+						Usage:    "do not print parishes already up to date",
+						Value:    false,
+					},
 				},
 			},
-		},
-		// TODO: allow to
-		// - download only image sources w/ Downloded=false
-		// - re-validate already downloaded images
-		// - do both at the same time
-		{
-			Name:        "sync",
-			Usage:       "download all tracked images",
-			Description: ``,
-			Action:      syncBackup,
-		},
-		// TODO: add a `stat` command that calculates various stats
-		// - should have a filter that applies to the url path, so that /deutschland/dresden/*
-		//   can easily be used as an effective filter to only calculate stats for a specific
-		//   region; can easily be implemented with a SQL query like `WHERE url_path LIKE '/deutschland/dresden/%'`
-		// - count of parishes, church registers, image sources
-		// - count of downloaded images
-		// - total disk size of downloaded images
-		// TODO: add a command `search` that allows to query the local database
-		// with the same url-style filter as well as full-text search with
-		// filters to restrict search to certain fields or tables
+			// TODO: allow to
+			// - download only image sources w/ Downloded=false
+			// - re-validate already downloaded images
+			// - do both at the same time
+			{
+				Name:        "sync",
+				Usage:       "download all tracked images",
+				Description: ``,
+				Action:      syncBackup,
+			},
+			// TODO: add a `stat` command that calculates various stats
+			// - should have a filter that applies to the url path, so that /deutschland/dresden/*
+			//   can easily be used as an effective filter to only calculate stats for a specific
+			//   region; can easily be implemented with a SQL query like `WHERE url_path LIKE '/deutschland/dresden/%'`
+			// - count of parishes, church registers, image sources
+			// - count of downloaded images
+			// - total disk size of downloaded images
+			// TODO: add a command `search` that allows to query the local database
+			// with the same url-style filter as well as full-text search with
+			// filters to restrict search to certain fields or tables
 
-		// TODO: add a command `revalidate`, `check-health` `sanity-check` that
-		// - counts the db rows instead of loading the info object and corrects errors
-		// - checks if the downloaded images are still where the database expects them
-	},
-	Flags: []cli.Flag{
-		&cli.StringFlag{
-			Name:        "database",
-			Aliases:     []string{"db"},
-			Usage:       "database file to use",
-			TakesFile:   true,
-			DefaultText: backup.DefaultDatabasePath,
+			// TODO: add a command `revalidate`, `check-health` `sanity-check` that
+			// - counts the db rows instead of loading the info object and corrects errors
+			// - checks if the downloaded images are still where the database expects them
 		},
-		// TODO: add a flag --export that writes the db metadata as `metadata.json` files
-		// into the folders of the actual backup
-		// TODO: maybe add a flag --import (to the 'init' command) that reverses this operation
-	},
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:        "database",
+				Aliases:     []string{"db"},
+				Usage:       "database file to use",
+				TakesFile:   true,
+				DefaultText: backup.DefaultDatabasePath,
+			},
+			// TODO: add a flag --export that writes the db metadata as `metadata.json` files
+			// into the folders of the actual backup
+			// TODO: maybe add a flag --import (to the 'init' command) that reverses this operation
+		},
+	}
 }
 
-func init() {
-	addCommand(backupCmd)
+// extraCommands adds the experimental commands to the CLI.
+func extraCommands() []*cli.Command {
+	return []*cli.Command{backupCmd()}
 }
 
 // showBackupInfo shows basic information about the backup. Basically, it only

@@ -44,15 +44,19 @@ func newLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
 	)
 }
 
-var commands = []*cli.Command{
-	getCmd, listCmd, findCmd,
-}
-
-func addCommand(c *cli.Command) {
-	commands = append(commands, c)
+// subcommands returns the base commands plus any build-tag gated extras.
+func subcommands() []*cli.Command {
+	return append(
+		[]*cli.Command{getCmd(), listCmd(), findCmd()},
+		extraCommands()...,
+	)
 }
 
 // newCmd creates a new instance of the root command for the CLI application.
+//
+// Subcommands are constructed fresh on every call: urfave/cli caches per-run
+// state (Writer, Reader, flag sets) on the command values, so sharing them
+// between runs would make a second [run] in the same process lose its output.
 func newCmd() *cli.Command {
 	return &cli.Command{
 		Name:    "matricula",
@@ -67,7 +71,7 @@ Please report any issues there, including seeking help. For more detailed
 documentation, including usage examples, please see the docs at:
 
 	Docs: https://lsg551.github.io/matricula-online`,
-		Commands: commands,
+		Commands: subcommands(),
 		Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
 			// NOTE: os.Interrupt == syscall.SIGINT (but cross-platform)
 			sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)

@@ -19,11 +19,12 @@ var findCmdRegistry = exporter.Registry{
 	"csv":   exporter.CSVExporter{},
 }
 
-var findCmd = &cli.Command{
-	Name:   "find",
-	Action: findParishes,
-	Usage:  "list parishes matching the search criteria",
-	Description: `Find parishes matching the search criteria, or just list all parishes known to
+func findCmd() *cli.Command {
+	return &cli.Command{
+		Name:   "find",
+		Action: findParishes,
+		Usage:  "list parishes matching the search criteria",
+		Description: `Find parishes matching the search criteria, or just list all parishes known to
 Matricula Online if no search criteria is provided. This command scrapes the
 search results page at https://data.matricula-online.eu/en/suchen/. Output is
 written to STDOUT by default unless --output is specified.
@@ -42,46 +43,47 @@ Provide no flags to list all parishes. This may take a while to complete.
 Note that this command just uses the native search functionality of Matricula
 Online (see the "Search" section at the url mentioned above), and available
 filters may not be accurate or result in undefined behaviour.`,
-	Suggest: true,
-	Flags: []cli.Flag{
-		newFormatFlag(findCmdRegistry),
-		outputFlag,
-		// TODO: implement the --parallel flag for this command.
-		// Prerequisite: the scraper needs to support this, because it returns
-		// a channel of results... Ideally, implement this in the scraper's http
-		// client
-		// parallelFlag,
-		&cli.BoolFlag{
-			Name:   "diocese-ids",
-			Usage:  "show available diocese IDs for filtering and exit",
-			Action: showDioceseIDs,
+		Suggest: true,
+		Flags: []cli.Flag{
+			newFormatFlag(findCmdRegistry),
+			outputFlag,
+			// TODO: implement the --parallel flag for this command.
+			// Prerequisite: the scraper needs to support this, because it returns
+			// a channel of results... Ideally, implement this in the scraper's http
+			// client
+			// parallelFlag,
+			&cli.BoolFlag{
+				Name:   "diocese-ids",
+				Usage:  "show available diocese IDs for filtering and exit",
+				Action: showDioceseIDs,
+			},
+			&cli.StringFlag{
+				Name:     "place",
+				Usage:    "filter by free text search (very broad, may return many results)",
+				Category: "filter",
+			},
+			&cli.IntFlag{
+				Name:        "diocese",
+				Usage:       "filter by diocese ID",
+				Category:    "filter",
+				HideDefault: true,
+			},
+			&cli.IntFlag{
+				Name:        "year-start",
+				Usage:       "filter by start year of available church books",
+				Category:    "filter",
+				HideDefault: true,
+				Validator:   v.WrapExit(v.ValidateYear, 1),
+			},
+			&cli.IntFlag{
+				Name:        "year-end",
+				Usage:       "filter by end year of available church books",
+				Category:    "filter",
+				HideDefault: true,
+				Validator:   v.WrapExit(v.ValidateYear, 1),
+			},
 		},
-		&cli.StringFlag{
-			Name:     "place",
-			Usage:    "filter by free text search (very broad, may return many results)",
-			Category: "filter",
-		},
-		&cli.IntFlag{
-			Name:        "diocese",
-			Usage:       "filter by diocese ID",
-			Category:    "filter",
-			HideDefault: true,
-		},
-		&cli.IntFlag{
-			Name:        "year-start",
-			Usage:       "filter by start year of available church books",
-			Category:    "filter",
-			HideDefault: true,
-			Validator:   v.WrapExit(v.ValidateYear, 1),
-		},
-		&cli.IntFlag{
-			Name:        "year-end",
-			Usage:       "filter by end year of available church books",
-			Category:    "filter",
-			HideDefault: true,
-			Validator:   v.WrapExit(v.ValidateYear, 1),
-		},
-	},
+	}
 }
 
 func findParishes(ctx context.Context, cmd *cli.Command) error {
