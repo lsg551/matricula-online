@@ -147,6 +147,22 @@ func TestImageStorageLocation(t *testing.T) {
 		}
 	})
 
+	t.Run("absolute prefix", func(t *testing.T) {
+		t.Parallel()
+		register := mustURL(t, "https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/02/")
+		img := &matricula.Image{URL: "https://host/path/page.jpg"}
+		abs := t.TempDir()
+
+		got, err := ImageStorageLocation(register, img, abs)
+		if err != nil {
+			t.Fatalf("ImageStorageLocation() error: %v", err)
+		}
+		want := filepath.Join(abs, "deutschland", "dresden", "chemnitz", "02", "page.jpg")
+		if got != want {
+			t.Errorf("ImageStorageLocation() = %q, want %q (absolute prefix must be honoured)", got, want)
+		}
+	})
+
 	t.Run("parish url errors", func(t *testing.T) {
 		t.Parallel()
 		register := mustURL(t, "https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/")

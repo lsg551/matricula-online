@@ -226,25 +226,17 @@ func handleImageResult(
 		stats.failed.Add(1)
 	}
 
-	if outdir != "" { // user provided output directory
-		filename, err := defaults.ImageFilename(&img)
-		if err != nil {
-			fail()
-			return fmt.Errorf("determine filename for image %q: %w", img.URL, err)
-		}
-		p, err := filepath.Abs(filepath.Join(outdir, filename))
-		if err != nil {
-			fail()
-			return fmt.Errorf("determine path for image %q: %w", img.URL, err)
-		}
-		imgFilepath = p
-	} else { // default location
-		p, err := defaults.ImageStorageLocation(register, &img, "matricula-online")
-		if err != nil {
-			fail()
-			return fmt.Errorf("determine path for image %q: %w", img.URL, err)
-		}
-		imgFilepath = p
+	// The output directory is a root prefix: the register hierarchy
+	// (country/diocese/parish/register) is always kept, so registers with equal
+	// image basenames cannot overwrite each other.
+	prefix := outdir
+	if prefix == "" {
+		prefix = "matricula-online"
+	}
+	imgFilepath, err := defaults.ImageStorageLocation(register, &img, prefix)
+	if err != nil {
+		fail()
+		return fmt.Errorf("determine path for image %q: %w", img.URL, err)
 	}
 
 	if err := os.MkdirAll(filepath.Dir(imgFilepath), 0o750); err != nil {

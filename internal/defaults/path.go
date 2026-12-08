@@ -108,7 +108,14 @@ func ImageStorageLocation(register matricula.URL, img *matricula.Image, prefixes
 	if err != nil {
 		return "", fmt.Errorf("determine filename: %w", err)
 	}
-	path := filepath.Join(".", subdirs, filename)
+	// A second prefix may be absolute: ImageSubdirectory joins it with a leading
+	// separator, and filepath.Join(".", "/abs/…") would drop that leading
+	// separator. Anchor absolute prefixes instead of dot.
+	root := "."
+	if len(prefixes) > 0 && filepath.IsAbs(prefixes[0]) {
+		root = string(filepath.Separator)
+	}
+	path := filepath.Join(root, subdirs, filename)
 	path, err = filepath.Abs(path)
 	if err != nil {
 		return "", fmt.Errorf("determine absolute path: %w", err)

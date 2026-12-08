@@ -13,16 +13,15 @@ import (
 // the register's images is recorded, so this also checks that the other
 // (failing) downloads do not abort the run.
 //
-//nolint:paralleltest // t.Chdir and run()'s process-wide CLI writers
+//nolint:paralleltest // run() uses process-wide CLI writers
 func Test_get(t *testing.T) {
 	srv := replay.New(t)
-	dir := t.TempDir()
-	t.Chdir(dir)
+	out := t.TempDir()
 
 	ctx := withReplayScraper(t.Context(), srv)
 
 	var stdin, stdout, stderr bytes.Buffer
-	exit, err := run(ctx, []string{"matricula", "get", registerURL}, &stdin, &stdout, &stderr)
+	exit, err := run(ctx, []string{"matricula", "get", "-o", out, registerURL}, &stdin, &stdout, &stderr)
 	if err != nil {
 		t.Fatalf("run() error: %v\nstderr:\n%s", err, stderr.String())
 	}
@@ -30,14 +29,19 @@ func Test_get(t *testing.T) {
 		t.Fatalf("run() exit = %d, want 0\nstderr:\n%s", exit, stderr.String())
 	}
 
-	// the single recorded image must land at the default storage location
+	// --output-dir is a root prefix: the register hierarchy is kept below it
 	want := replay.Body(t, imageURL)
-	path := filepath.Join(dir, "matricula-online", "oesterreich", "wien", "hoebersdorf", "01-01", filepath.Base(imageURL))
+	path := filepath.Join(out, "oesterreich", "wien", "hoebersdorf", "01-01", filepath.Base(imageURL))
 	got, err := os.ReadFile(path)
 	if err != nil {
 		t.Fatalf("read downloaded image %s: %v", path, err)
 	}
 	if !bytes.Equal(got, want) {
 		t.Errorf("downloaded image does not match the recorded image")
+	}
+
+	// it must not be written flat into the output dir
+	if _, err := os.Stat(filepath.Join(out, filepath.Base(imageURL))); !os.IsNotExist(err) {
+		t.Errorf("image was written flat into the output dir; want it under the register hierarchy")
 	}
 }
