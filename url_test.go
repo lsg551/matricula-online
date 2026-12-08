@@ -1,6 +1,7 @@
 package matricula
 
 import (
+	"errors"
 	"net/url"
 	"testing"
 )
@@ -28,6 +29,55 @@ func TestIsChurchRegister(t *testing.T) {
 		if r != URLResourceRegister {
 			t.Errorf("expected %v to be a parish register URL", input)
 		}
+	}
+}
+
+// TestNewURL tests the validation performed by [NewURL].
+func TestNewURL(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name    string
+		url     string
+		wantErr bool
+	}{
+		{
+			name: "valid https url",
+			url:  "https://data.matricula-online.eu/en/deutschland/aachen/aachen-hl-kreuz/",
+		},
+		{
+			name:    "http scheme is rejected",
+			url:     "http://data.matricula-online.eu/en/deutschland/aachen/aachen-hl-kreuz/",
+			wantErr: true,
+		},
+		{
+			name:    "ftp scheme is rejected",
+			url:     "ftp://data.matricula-online.eu/en/deutschland/aachen/aachen-hl-kreuz/",
+			wantErr: true,
+		},
+		{
+			name:    "no scheme is rejected",
+			url:     "//data.matricula-online.eu/en/deutschland/aachen/aachen-hl-kreuz/",
+			wantErr: true,
+		},
+		{
+			name:    "wrong host is rejected",
+			url:     "https://example.com/en/deutschland/aachen/aachen-hl-kreuz/",
+			wantErr: true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			_, err := NewURL(tt.url)
+			if gotErr := err != nil; gotErr != tt.wantErr {
+				t.Errorf("NewURL(%q) error = %v, wantErr %v", tt.url, err, tt.wantErr)
+			}
+			if tt.wantErr && !errors.Is(err, ErrInvalidURL) {
+				t.Errorf("NewURL(%q) error = %v, want ErrInvalidURL", tt.url, err)
+			}
+		})
 	}
 }
 

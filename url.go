@@ -79,9 +79,11 @@ type URL struct {
 // NewURL parses and validates a Matricula [URL]. If the URL is not valid,
 // [ErrInvalidURL] is returned.
 //
-// Note that the URL is only validated superficially up to the host name.
-// To further validate the URL for specific use cases, use the [URLResource]
-// and [URLParts] methods.
+// The URL must use the https scheme and point to the Matricula Online host.
+// Note that this only validates superficially up to the host name; it does not
+// check whether the URL actually points to a valid resource. To further
+// validate the URL for specific use cases, use the [URLResource] and
+// [URLParts] methods.
 func NewURL(u string) (URL, error) {
 	var zero URL
 
@@ -89,7 +91,7 @@ func NewURL(u string) (URL, error) {
 	if err != nil {
 		return zero, ErrInvalidURL
 	}
-	if parsed.Host != host {
+	if parsed.Scheme != "https" || parsed.Host != host {
 		return zero, ErrInvalidURL
 	}
 
