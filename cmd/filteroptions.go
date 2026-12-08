@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/util"
 
@@ -19,7 +20,7 @@ func showDioceseIDs(ctx context.Context, cmd *cli.Command, val bool) error {
 	}
 
 	// HACK: don't start a scraper, just get the raw and *empty* search page
-	res, err := http.Get("https://data.matricula-online.eu/de/suchen/")
+	res, err := http.Get(matricula.DefaultSearchURL)
 	if err != nil {
 		return cli.Exit(fmt.Errorf("get search page: %w", err), 1)
 	}
@@ -38,10 +39,10 @@ func showDioceseIDs(ctx context.Context, cmd *cli.Command, val bool) error {
 		return cli.Exit(fmt.Errorf("extract filter options: %w", err), 1)
 	}
 
-	fmt.Printf("\n\t ID\tDiocese\n\n")
+	fmt.Fprintf(cmd.Writer, "\n\t ID\tDiocese\n\n")
 	for _, id := range util.SortedKeys(options) {
 		name := options[id]
-		fmt.Printf("\t%3d\t%s\n", id, name)
+		fmt.Fprintf(cmd.Writer, "\t%3d\t%s\n", id, name)
 	}
 
 	return nil
