@@ -53,6 +53,11 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 
 	if err = cmd.Run(ctx, args); err != nil {
 		if exitErr, ok := errors.AsType[cli.ExitCoder](err); ok {
+			// A code-0 exit (cli.Exit("", 0)) stops the command on purpose:
+			// that is a success and must not be reported as an error.
+			if exitErr.ExitCode() == 0 {
+				return 0, nil
+			}
 			return exitErr.ExitCode(), err
 		}
 		return 1, err
