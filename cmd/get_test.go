@@ -4,14 +4,16 @@ import (
 	"bytes"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lsg551/matricula-online/internal/replay"
 )
 
-// Test_get runs the full `get` pipeline against the replay server: only one of
-// the register's images is recorded, so this also checks that the other
-// (failing) downloads do not abort the run.
+// Test_get runs the full `get` pipeline against the replay server. Only one of
+// the register's images is recorded, so this also checks that a partial
+// download keeps the images that succeeded, reports the failure and exits
+// non-zero.
 //
 //nolint:paralleltest // run() uses process-wide CLI writers
 func Test_get(t *testing.T) {
@@ -22,11 +24,23 @@ func Test_get(t *testing.T) {
 
 	var stdin, stdout, stderr bytes.Buffer
 	exit, err := run(ctx, []string{"matricula", "get", "-o", out, registerURL}, &stdin, &stdout, &stderr)
-	if err != nil {
-		t.Fatalf("run() error: %v\nstderr:\n%s", err, stderr.String())
+	if err == nil {
+		t.Fatal("run() succeeded unexpectedly, want an incomplete-download error")
 	}
-	if exit != 0 {
-		t.Fatalf("run() exit = %d, want 0\nstderr:\n%s", exit, stderr.String())
+	if exit == 0 {
+		t.Errorf("run() exit = %d, want non-zero (partial download)", exit)
+	}
+	if !strings.Contains(err.Error(), "download incomplete") {
+		t.Errorf("run() error = %v, want it to mention the incomplete download", err)
+	}
+
+	// the summary reports the failures that happened
+	if got := stdout.String(); !strings.Contains(got, "Images failed:") || !strings.Contains(got, "Images succeeded: 1") {
+		t.Errorf("summary does not report successes/failures:\n%s", got)
+	}
+	// no register failed to be read, so that note must be absent
+	if got := stdout.String(); strings.Contains(got, "failed to fetch sources") {
+		t.Errorf("summary wrongly reports unreadable registers:\n%s", got)
 	}
 
 	// --output-dir is a root prefix: the register hierarchy is kept below it
@@ -43,5 +57,95 @@ func Test_get(t *testing.T) {
 	// it must not be written flat into the output dir
 	if _, err := os.Stat(filepath.Join(out, filepath.Base(imageURL))); !os.IsNotExist(err) {
 		t.Errorf("image was written flat into the output dir; want it under the register hierarchy")
+	}
+}
+
+// Test_get_unreadableRegister covers a church register whose image sources
+// cannot be fetched at all: the summary must say so and the run must fail.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_get_unreadableRegister(t *testing.T) {
+	srv := replay.New(t)
+	out := t.TempDir()
+	ctx := withReplayScraper(t.Context(), srv)
+
+	// valid register URL, but no cassette exists for it (404)
+	unreadable := "https://data.matricula-online.eu/sl/slovenia/maribor/nonexistent/01/"
+
+	var stdin, stdout, stderr bytes.Buffer
+	exit, err := run(ctx, []string{"matricula", "get", "-o", out, unreadable}, &stdin, &stdout, &stderr)
+	if err == nil {
+		t.Fatal("run() succeeded unexpectedly, want an incomplete-download error")
+	}
+	if exit == 0 {
+		t.Errorf("run() exit = %d, want non-zero", exit)
+	}
+	if want := "1 church register could not be read"; !strings.Contains(err.Error(), want) {
+		t.Errorf("run() error = %v, want it to contain %q", err, want)
+	}
+
+	if got := stdout.String(); !strings.Contains(got, "(1 failed to fetch sources)") {
+		t.Errorf("summary does not report the unreadable register:\n%s", got)
+	}
+
+	// the failure is also reported to the user as it happens
+	if got := stderr.String(); !strings.Contains(got, "fetch source urls") {
+		t.Errorf("stderr does not report the source-fetch failure:\n%s", got)
+	}
+
+	// nothing was written
+	files, err := os.ReadDir(out)
+	if err != nil {
+		t.Fatalf("read output dir: %v", err)
+	}
+	if len(files) != 0 {
+		t.Errorf("expected no files, got %d entries", len(files))
+	}
+}
+
+// Test_incompleteError covers the exit-status decision, including the
+// all-succeeded case that the replay-based tests cannot reach.
+func Test_incompleteError(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name      string
+		registers uint64
+		images    uint64
+		wantSub   string // empty means no error
+	}{
+		{name: "all succeeded", wantSub: ""},
+		{name: "one image failed", images: 1, wantSub: "1 image failed"},
+		{name: "many images failed", images: 3, wantSub: "3 images failed"},
+		{name: "one register unreadable", registers: 1, wantSub: "1 church register could not be read"},
+		{
+			name:      "both",
+			registers: 2,
+			images:    5,
+			wantSub:   "2 church registers could not be read, 5 images failed",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			stats := &imageDownloadStats{}
+			stats.registersFailed.Store(tt.registers)
+			stats.failed.Store(tt.images)
+
+			err := incompleteError(stats)
+			if tt.wantSub == "" {
+				if err != nil {
+					t.Fatalf("incompleteError() = %v, want nil", err)
+				}
+				return
+			}
+			if err == nil {
+				t.Fatal("incompleteError() = nil, want an error")
+			}
+			if !strings.Contains(err.Error(), tt.wantSub) {
+				t.Errorf("incompleteError() = %v, want it to contain %q", err, tt.wantSub)
+			}
+		})
 	}
 }

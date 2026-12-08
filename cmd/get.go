@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"strings"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -58,13 +59,16 @@ Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
 }
 
 type imageDownloadStats struct {
-	total     int           // total number of images to download
+	total     int           // total number of church registers to download
 	start     time.Time     // time of first request
 	stop      time.Time     // time of last completed request
 	requested atomic.Uint64 // number of requested images
 	succeeded atomic.Uint64 // number of successfully downloaded images
 	failed    atomic.Uint64 // number of failed downloads
-	bytes     atomic.Int64  // total bytes downloaded
+	// registersFailed counts church registers whose image sources could not be
+	// fetched (so none of their images could even be requested).
+	registersFailed atomic.Uint64
+	bytes           atomic.Int64 // total bytes downloaded
 }
 
 // get is a subcommand that scrapes a church register page by its URL.
@@ -130,7 +134,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 		sources, err := s.ChurchRegisterSources(ctx, register.String())
 		if err != nil {
-			// FIXME: count this as failed...
+			stats.registersFailed.Add(1)
 			cliLogger.Error("fetch source urls", "error", fmt.Errorf("%q: %w", register.String(), err))
 			continue
 		}
@@ -202,7 +206,26 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		printGetStats(stats, userDirPath, cmd.Writer)
 	}
 
-	return ctx.Err() // or nil if cancelled
+	if err := ctx.Err(); err != nil {
+		return err // cancelled or timed out
+	}
+	return incompleteError(stats)
+}
+
+// incompleteError reports failed downloads for the exit status, or nil if
+// everything succeeded. A partial download is a failure.
+func incompleteError(stats *imageDownloadStats) error {
+	var problems []string
+	if n := stats.registersFailed.Load(); n > 0 {
+		problems = append(problems, fmt.Sprintf("%d church register%s could not be read", n, ui.Plural(int(n), "s")))
+	}
+	if n := stats.failed.Load(); n > 0 {
+		problems = append(problems, fmt.Sprintf("%d image%s failed", n, ui.Plural(int(n), "s")))
+	}
+	if len(problems) == 0 {
+		return nil
+	}
+	return cli.Exit(fmt.Errorf("download incomplete: %s", strings.Join(problems, ", ")), 1)
 }
 
 func handleImageResult(
@@ -280,7 +303,11 @@ func handleImageResult(
 
 // printGetStats prints the statistics [imageDownloadStats] of the [get] command.
 func printGetStats(stats *imageDownloadStats, finalDirPath string, w io.Writer) {
-	fmt.Fprintf(w, "\nDownload of %d church register%s completed.\n", stats.total, ui.Plural(int(stats.total), "s"))
+	fmt.Fprintf(w, "\nDownload of %d church register%s completed", stats.total, ui.Plural(stats.total, "s"))
+	if n := stats.registersFailed.Load(); n > 0 {
+		fmt.Fprintf(w, " (%d failed to fetch sources)", n)
+	}
+	fmt.Fprintln(w, ".")
 	fmt.Fprintf(w, "  Images requested: %d\n", stats.requested.Load())
 	fmt.Fprintf(w, "  Images succeeded: %d\n", stats.succeeded.Load())
 	fmt.Fprintf(w, "  Images failed:    %d\n", stats.failed.Load())
