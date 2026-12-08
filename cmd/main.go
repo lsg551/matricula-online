@@ -66,12 +66,19 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	return 0, nil
 }
 
-// renderFatalError renders a fatal error once via a [printfdHandler] matching
-// the in-band CLI logger. It reuses the color profile the Before hook resolved
-// onto cli.ErrWriter (so --color=false is honoured); only if the hook never ran
-// (error before bootstrap, e.g. cli.ErrWriter not yet a [colorprofile.Writer])
-// do we fall back to detecting it from the environment.
+// renderFatalError renders the final error once, in plain form. Unlike in-band
+// messages it deliberately does not follow --loglevel: it is the process' last
+// line of output, not a log record (cf. "Incorrect usage: …" and "Operation
+// cancelled by user." in main). Errors raised before the Before hook (e.g. flag
+// validation) could not use the ctx logger anyway.
+//
+// It reuses the color profile the Before hook resolved onto cli.ErrWriter (so
+// --color=false is honoured); only if the hook never ran (error before
+// bootstrap, e.g. cli.ErrWriter not yet a [colorprofile.Writer]) do we fall
+// back to detecting it from the environment.
 func renderFatalError(err error) {
+	// TODO: This may be integrated into the normal logging flow in the future
+	// so fatal messages are structured too...
 	cw, ok := cli.ErrWriter.(*colorprofile.Writer)
 	if !ok {
 		cw = colorprofile.NewWriter(os.Stderr, os.Environ())
