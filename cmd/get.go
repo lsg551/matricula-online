@@ -217,10 +217,10 @@ func get(ctx context.Context, cmd *cli.Command) error {
 func incompleteError(stats *imageDownloadStats) error {
 	var problems []string
 	if n := stats.registersFailed.Load(); n > 0 {
-		problems = append(problems, fmt.Sprintf("%d church register%s could not be read", n, ui.Plural(int(n), "s")))
+		problems = append(problems, fmt.Sprintf("%d church register%s could not be read", n, ui.Plural(n, "s")))
 	}
 	if n := stats.failed.Load(); n > 0 {
-		problems = append(problems, fmt.Sprintf("%d image%s failed", n, ui.Plural(int(n), "s")))
+		problems = append(problems, fmt.Sprintf("%d image%s failed", n, ui.Plural(n, "s")))
 	}
 	if len(problems) == 0 {
 		return nil

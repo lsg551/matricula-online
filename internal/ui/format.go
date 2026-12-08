@@ -52,9 +52,15 @@ func FormatParishURL(u matricula.URL) string {
 	return fmt.Sprintf("/%s/%s/%s/", segments.Country, segments.Diocese, segments.Parish)
 }
 
+// integer is the set of integer types accepted by [Plural].
+type integer interface {
+	~int | ~int8 | ~int16 | ~int32 | ~int64 |
+		~uint | ~uint8 | ~uint16 | ~uint32 | ~uint64 | ~uintptr
+}
+
 // Plural returns the plural suffix if count is not 1, and an empty string
 // otherwise.
-func Plural(count int, plural string) string {
+func Plural[N integer](count N, plural string) string {
 	if count == 1 {
 		return ""
 	}
