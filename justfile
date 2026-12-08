@@ -17,7 +17,7 @@ default: build
 build:
     CGO_ENABLED=0 go build -o matricula -ldflags "-s -w {{ linker_flags }}" ./cmd
 
-# Build the development matricula binary for the local OS/ARCH
+# Build the development binary with experimental features for the local OS/ARCH
 dev:
     CGO_ENABLED=0 go build -o matricula {{ ldflags }} -tags=experimental ./cmd
 
