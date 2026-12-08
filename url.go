@@ -151,29 +151,6 @@ func (u URL) Parts() (URLParts, error) {
 	return p, nil
 }
 
-// PrettyName returns a human-readable name for the url.
-func (u URL) PrettyName() string {
-	level, err := u.Resource()
-	if err != nil {
-		return u.String()
-	}
-	parts, err := u.Parts()
-	if err != nil {
-		return u.String()
-	}
-
-	switch level {
-	case URLResourceParish:
-		return parts.Parish
-
-	case URLResourceRegister:
-		return fmt.Sprintf("%s > %s", parts.Parish, parts.Register)
-
-	default:
-		return u.String()
-	}
-}
-
 // NewSearchURL constructs a search URL for https://data.matricula-online.eu/en/suchen/
 // with the given search options.
 func NewSearchURL(opts ...SearchOption) string {
