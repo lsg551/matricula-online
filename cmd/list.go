@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"log/slog"
+	"sync"
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/exporter"
@@ -108,8 +109,12 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 
 // listChurchRegisters takes a slice of parish URLs and lists all church
 // registers for each parish, writing the output to the provided [io.Writer]
-// using the provided [exporter.Exporter] to format the output. The function
-// fails fast in case of any error.
+// using the provided [exporter.Exporter] to format the output.
+//
+// Scraping is best-effort, so one failing parish does not abort the run: the
+// parishes that could be scraped are exported, each failure is reported to the
+// user, and an error is returned if any parish failed. Export errors are fatal
+// because they mean the output itself is broken.
 func listChurchRegisters(
 	ctx context.Context,
 	urls []matricula.URL,
@@ -120,32 +125,41 @@ func listChurchRegisters(
 	g, ctx := errgroup.WithContext(ctx)
 	g.SetLimit(int(concurrentReqs))
 	s := newScraper(ctx, matricula.WithLogger(logger))
+	cliLogger := cliLoggerFromCtx(ctx)
 	logger.Debug("created errgroup", "concurrency", concurrentReqs)
 
+	var (
+		mu     sync.Mutex
+		failed int
+	)
 	for _, u := range urls {
 		g.Go(func() error {
-			for {
-				select {
-				case <-ctx.Done():
-					return ctx.Err()
-				default:
-					logger.Debug("requested parish register", "url", u.String())
-					parish, err := s.Parish(ctx, u.String())
-					if err != nil {
-						return fmt.Errorf("scraping parish %q: %w", u, err)
-					}
-					if err := sink.Export(*parish); err != nil {
-						return fmt.Errorf("exporting parish %q: %w", u, err)
-					}
-					logger.Info("scraped parish register", "url", u.String(), "registers_count", len(parish.ChurchRegisters))
-					return nil
+			logger.Debug("requested parish register", "url", u.String())
+			parish, err := s.Parish(ctx, u.String())
+			if err != nil {
+				if ctx.Err() != nil {
+					return ctx.Err() // cancelled by the user, not a parish failure
 				}
+				cliLogger.Error("", "error", fmt.Errorf("scraping parish %q: %w", u, err))
+				mu.Lock()
+				failed++
+				mu.Unlock()
+				return nil
 			}
+			if err := sink.Export(*parish); err != nil {
+				return fmt.Errorf("exporting parish %q: %w", u, err)
+			}
+			logger.Info("scraped parish register", "url", u.String(), "registers_count", len(parish.ChurchRegisters))
+			return nil
 		})
 	}
 
 	if err := g.Wait(); err != nil {
 		return err
+	}
+
+	if failed > 0 {
+		return cli.Exit(fmt.Errorf("%d of %d parishes failed", failed, len(urls)), 1)
 	}
 	logger.Info("all parish registers scraped")
 
