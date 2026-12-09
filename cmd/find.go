@@ -46,7 +46,7 @@ filters may not be accurate or result in undefined behaviour.`,
 		Suggest: true,
 		Flags: []cli.Flag{
 			newFormatFlag(findCmdRegistry),
-			outputFlag,
+			outputFlag(),
 			// TODO: implement the --parallel flag for this command.
 			// Prerequisite: the scraper needs to support this, because it returns
 			// a channel of results... Ideally, implement this in the scraper's http

@@ -193,33 +193,38 @@ func newFormatFlag(r exporter.Registry) *cli.StringFlag {
 	}
 }
 
-// outputFlag is the shared "-o/--output" flag.
+// outputFlag returns the shared "-o/--output" flag.
+//
+// A fresh value is returned per call because urfave/cli stores per-run state on
+// the flag.
 //
 // --output specifies where data should be written to; by default, the output
 // is written to STDOUT, and the user can redirect wherever they want. If output
 // is set, the format is inferred from the file extension (unless --format
 // overrides it) and the output is written to the specified file instead. If the
 // value is "-", the output is written to STDOUT as usual.
-var outputFlag = &cli.StringFlag{
-	Name:             outputFlagKey,
-	Aliases:          []string{"o"},
-	Usage:            "output `FILE` or STDOUT if \"-\"",
-	Value:            outputFlagDefault,
-	ValidateDefaults: true,
-	TakesFile:        true,
-	Validator: func(s string) error {
-		if s == "" {
-			return cli.Exit(fmt.Errorf("output file cannot be empty"), 1)
-		}
-		if s != outputStdout {
-			if _, err := os.Stat(s); err != nil {
-				if errors.Is(err, os.ErrNotExist) {
-					// file does not exist, which is fine (it will be created)
-					return nil
-				}
-				return cli.Exit(fmt.Errorf("invalid output file: %w", err), 1)
+func outputFlag() *cli.StringFlag {
+	return &cli.StringFlag{
+		Name:             outputFlagKey,
+		Aliases:          []string{"o"},
+		Usage:            "output `FILE` or STDOUT if \"-\"",
+		Value:            outputFlagDefault,
+		ValidateDefaults: true,
+		TakesFile:        true,
+		Validator: func(s string) error {
+			if s == "" {
+				return cli.Exit(fmt.Errorf("output file cannot be empty"), 1)
 			}
-		}
-		return nil
-	},
+			if s != outputStdout {
+				if _, err := os.Stat(s); err != nil {
+					if errors.Is(err, os.ErrNotExist) {
+						// file does not exist, which is fine (it will be created)
+						return nil
+					}
+					return cli.Exit(fmt.Errorf("invalid output file: %w", err), 1)
+				}
+			}
+			return nil
+		},
+	}
 }

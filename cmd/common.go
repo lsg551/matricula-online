@@ -129,28 +129,40 @@ func newParallelFlag(usage string, defaultValue uint8) *cli.Uint8Flag {
 
 var (
 	parallelFlagKey = "parallel"
-	// Optionally controls concurrency of tasks; has a default value of 1,
-	// which is more like a fallback. Implementing commands should determine
-	// an appropriate default (e.g., > 1) if
-	//
-	// 	cmd.IsSet(parallelFlagKey) == false
-	//
-	// The default text therefore shows "auto". Note that "parallel" is used
-	// synonymously with "concurrent" as a user-facing term, but most often
-	// it's actually concurreny that's being controlled here.
-	parallelFlag = newParallelFlag("number of parallel tasks", 1)
 
 	statsFlagKey = "stats"
 
 	progressFlagKey = "progress"
 )
-	// Specifies whether to print stats about the operation. Default is true.
-	statsFlag = &cli.BoolWithInverseFlag{
+
+// WARNING: The flag constructors below return a fresh flag on every call:
+// urfave/cli keeps per-run state (parsed value, set/unset markers) on the flag
+// value, so sharing instances between runs would leak state (e.g. --progress
+// followed by --no-progress in the same process).
+
+// parallelFlag optionally controls concurrency of tasks; has a default value of
+// 1, which is more like a fallback. Implementing commands should determine an
+// appropriate default (e.g., > 1) if
+//
+//	cmd.IsSet(parallelFlagKey) == false
+//
+// The default text therefore shows "auto". Note that "parallel" is used
+// synonymously with "concurrent" as a user-facing term, but most often it's
+// actually concurreny that's being controlled here.
+func parallelFlag() *cli.Uint8Flag {
+	return newParallelFlag("number of parallel tasks", 1)
+}
+
+// statsFlag controls whether to print stats about the operation. Default is
+// true.
+func statsFlag() *cli.BoolWithInverseFlag {
+	return &cli.BoolWithInverseFlag{
 		Name:  statsFlagKey,
 		Usage: "print stats about the operation",
 		Value: true,
 	}
-)
+}
+
 // progressFlag controls progress rendering: auto (bar on a terminal, silent
 // otherwise) by default, --progress forces line-oriented output when not
 // interactive, --no-progress disables it.

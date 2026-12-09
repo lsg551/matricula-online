@@ -46,8 +46,8 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 		},
 		Flags: []cli.Flag{
 			newFormatFlag(listCmdRegistry),
-			outputFlag,
-			parallelFlag,
+			outputFlag(),
+			parallelFlag(),
 			// TODO: optionally add --progress that show a progress bar (tty)
 			// or prints messages (non-tty) to stderr; could be useful if a lot
 			// of parish urls are provided

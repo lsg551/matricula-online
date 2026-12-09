@@ -22,6 +22,9 @@ type (
 	cliLoggerCtxKey             struct{}
 	cmdWriterColorprofileKey    struct{}
 	cmdErrWriterColorprofileKey struct{}
+	errWriterRawKey             struct{}
+	errWriterIsTTYKey           struct{}
+	verboseLoggingKey           struct{}
 )
 
 // newLogger creates a new [slog.Logger] with the specified level, writing
@@ -86,6 +89,11 @@ documentation, including usage examples, please see the docs at:
 			// Make all the writers tty-aware by default... colorprofile/lipgloss will
 			// automatically downsample
 			var (
+				// keep the un-wrapped stderr for rendering that needs cursor
+				// control (progress bars); colour filtering strips ANSI.
+				rawErrWriter = cmd.ErrWriter
+				errIsTTY     = streamIsTerminal(rawErrWriter)
+
 				cliErrWriter = colorprofile.NewWriter(cli.ErrWriter, os.Environ())
 				cmdWriter    = colorprofile.NewWriter(cmd.Writer, os.Environ())
 				cmdErrWriter = colorprofile.NewWriter(cmd.ErrWriter, os.Environ())
@@ -110,6 +118,8 @@ documentation, including usage examples, please see the docs at:
 
 			ctx = context.WithValue(ctx, cmdWriterColorprofileKey{}, cmdWriter.Profile)
 			ctx = context.WithValue(ctx, cmdErrWriterColorprofileKey{}, cmdErrWriter.Profile)
+			ctx = context.WithValue(ctx, errWriterRawKey{}, rawErrWriter)
+			ctx = context.WithValue(ctx, errWriterIsTTYKey{}, errIsTTY)
 
 			if loglevel != "" && debug {
 				return nil, cli.Exit(fmt.Errorf("cannot set --loglevel and --debug at the same time"), 1)
@@ -154,6 +164,9 @@ documentation, including usage examples, please see the docs at:
 				cliLogger = slog.New(newPrintfHandler(cmd.ErrWriter, slog.LevelDebug, useColorLogger))
 			}
 			ctx = context.WithValue(ctx, cliLoggerCtxKey{}, cliLogger)
+			// Verbose logging shares stderr with any progress rendering, so
+			// callers must not animate the terminal in that mode.
+			ctx = context.WithValue(ctx, verboseLoggingKey{}, loglevel != "")
 
 			normalLogger.Debug("set colour mode", "stdout", cmdWriter.Profile, "stderr", cmdErrWriter.Profile)
 
@@ -254,4 +267,27 @@ func colorprofilesFromCtx(ctx context.Context) (writer, errWriter colorprofile.P
 		}
 	}
 	return
+}
+
+// NOTE: cmd.ErrWriter is available on every command handler! But by the time
+// an action runs, that writer has been replaced by colorprofile's wrapper;
+// some consumers (like the progress bar) need it unwrapped though...
+
+// errWriterFromCtx returns the un-wrapped error writer and whether it is a
+// terminal. The wrapper applies colour filtering, which strips the ANSI cursor
+// control that progress rendering needs; verbose logging also disables
+// animation, since both write to the same stream.
+func errWriterFromCtx(ctx context.Context) (w io.Writer, interactive bool) {
+	if v := ctx.Value(errWriterRawKey{}); v != nil {
+		w, _ = v.(io.Writer)
+	}
+	if v := ctx.Value(errWriterIsTTYKey{}); v != nil {
+		interactive, _ = v.(bool)
+	}
+	if v := ctx.Value(verboseLoggingKey{}); v != nil {
+		if verbose, ok := v.(bool); ok && verbose {
+			interactive = false
+		}
+	}
+	return w, interactive
 }
