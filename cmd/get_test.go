@@ -58,6 +58,63 @@ func Test_get(t *testing.T) {
 	if _, err := os.Stat(filepath.Join(out, filepath.Base(imageURL))); !os.IsNotExist(err) {
 		t.Errorf("image was written flat into the output dir; want it under the register hierarchy")
 	}
+
+	// stderr is not a terminal in tests: progress is silent, and in particular
+	// must not leak carriage returns or raw colour markup (the old bug)
+	assertNoProgressNoise(t, stderr.String())
+}
+
+// assertNoProgressNoise checks that nothing meant for a terminal ended up in a
+// piped/logged stream.
+func assertNoProgressNoise(t *testing.T, s string) {
+	t.Helper()
+	if strings.ContainsRune(s, '\r') {
+		t.Errorf("stderr contains carriage returns: %q", s)
+	}
+	for _, markup := range []string{"[cyan]", "[reset]", "[green]"} {
+		if strings.Contains(s, markup) {
+			t.Errorf("stderr contains raw colour markup %q: %q", markup, s)
+		}
+	}
+}
+
+// Test_get_progressFlag checks the --progress / --no-progress handling on a
+// non-terminal stream: forced progress is line-oriented, --no-progress is
+// silent.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_get_progressFlag(t *testing.T) {
+	tests := []struct {
+		name     string
+		flag     string
+		wantSeen bool // progress lines expected in stderr
+	}{
+		{name: "forced", flag: "--progress", wantSeen: true},
+		{name: "disabled", flag: "--no-progress", wantSeen: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := replay.New(t)
+			ctx := withReplayScraper(t.Context(), srv)
+
+			var stdin, stdout, stderr bytes.Buffer
+			args := []string{"matricula", "get", "-o", t.TempDir(), tt.flag, registerURL}
+			_, err := run(ctx, args, &stdin, &stdout, &stderr)
+			// the download is partial (only one image is recorded), but flag
+			// parsing itself must not fail
+			if err != nil && strings.Contains(err.Error(), "cannot set both") {
+				t.Fatalf("%s: flag parsing failed: %v", tt.flag, err)
+			}
+
+			assertNoProgressNoise(t, stderr.String())
+
+			seen := strings.Contains(stderr.String(), "downloaded")
+			if seen != tt.wantSeen {
+				t.Errorf("%s: progress lines seen = %v, want %v\nstderr:\n%s", tt.flag, seen, tt.wantSeen, stderr.String())
+			}
+		})
+	}
 }
 
 // Test_get_unreadableRegister covers a church register whose image sources

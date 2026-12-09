@@ -141,6 +141,9 @@ var (
 	parallelFlag = newParallelFlag("number of parallel tasks", 1)
 
 	statsFlagKey = "stats"
+
+	progressFlagKey = "progress"
+)
 	// Specifies whether to print stats about the operation. Default is true.
 	statsFlag = &cli.BoolWithInverseFlag{
 		Name:  statsFlagKey,
@@ -148,3 +151,13 @@ var (
 		Value: true,
 	}
 )
+// progressFlag controls progress rendering: auto (bar on a terminal, silent
+// otherwise) by default, --progress forces line-oriented output when not
+// interactive, --no-progress disables it.
+func progressFlag() *cli.BoolWithInverseFlag {
+	return &cli.BoolWithInverseFlag{
+		Name:        progressFlagKey,
+		Usage:       "show progress while downloading",
+		DefaultText: "auto",
+	}
+}

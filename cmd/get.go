@@ -18,7 +18,6 @@ import (
 	"github.com/lsg551/matricula-online/internal/defaults"
 	"github.com/lsg551/matricula-online/internal/ui"
 	"github.com/lsg551/matricula-online/internal/util"
-	"github.com/schollz/progressbar/v3"
 	"github.com/urfave/cli/v3"
 )
 
@@ -54,6 +53,7 @@ Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
 			},
 			statsFlag,
 			newParallelFlag("number of parallel downloads", 32),
+			progressFlag(),
 		},
 	}
 }
@@ -141,33 +141,18 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		totalReqs := len(sources)
 		stats.requested.Add(uint64(totalReqs))
 
-		// TODO: make the progressbar the dynamic one, support a static rendering
-		// force static if logging is enabled
-		//
-		// TODO: use bubbletea's one for consistency
-
-		// FIXME: setting --no-color works – but it prints the colour codes as raw text...
-
+		progressWriter, interactive := errWriterFromCtx(ctx)
 		_, cp := colorprofilesFromCtx(ctx)
-		bar := progressbar.NewOptions(
-			totalReqs,
-			progressbar.OptionSetWriter(cmd.ErrWriter),
-			progressbar.OptionEnableColorCodes(cp != colorprofile.NoTTY), // TODO: disable dynamically via isatty?
-			progressbar.OptionSetDescription(
-				fmt.Sprintf("[[cyan]%d/%d[reset]] %s", idx+1, total, ui.FormatRegisterURL(register)),
-			),
-			progressbar.OptionSetRenderBlankState(true),
-			progressbar.OptionShowCount(),
-			progressbar.OptionShowElapsedTimeOnFinish(),
-			progressbar.OptionFullWidth(),
-			progressbar.OptionSetTheme(progressbar.Theme{
-				Saucer:        "[green]=[reset]",
-				SaucerHead:    "[green]>[reset]",
-				SaucerPadding: " ",
-				BarStart:      "[",
-				BarEnd:        "]",
-			}),
-		)
+		progressSet := cmd.IsSet(progressFlagKey)
+		progressOn := cmd.Bool(progressFlagKey)
+		progress := ui.NewProgress(progressWriter, ui.ProgressOptions{
+			Total:       totalReqs,
+			Desc:        fmt.Sprintf("%d/%d %s", idx+1, total, ui.FormatRegisterURL(register)),
+			Enabled:     !progressSet || progressOn,
+			Interactive: interactive,
+			Forced:      progressSet && progressOn,
+			Color:       cp != colorprofile.NoTTY,
+		})
 
 		var wg sync.WaitGroup
 
@@ -181,7 +166,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			defer wg.Done()
 			for img := range imagesCh {
 				logger.Debug("worker received image result", "url", img.URL, "error", img.Error)
-				err := handleImageResult(register, img, outdir, stats, bar, logger)
+				err := handleImageResult(register, img, outdir, stats, progress, logger)
 				if err != nil {
 					if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 						continue // user cancelled; suppress noisy expected errors
@@ -197,8 +182,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		}
 
 		wg.Wait()
-		bar.Exit()
-		fmt.Fprintln(cmd.ErrWriter)
+		progress.Close()
 	}
 
 	stats.stop = time.Now()
@@ -233,7 +217,7 @@ func handleImageResult(
 	img matricula.Image,
 	outdir string,
 	stats *imageDownloadStats,
-	bar *progressbar.ProgressBar,
+	progress ui.Progress,
 	logger *slog.Logger,
 ) error {
 	if img.Error != nil {
@@ -294,7 +278,7 @@ func handleImageResult(
 		"file", imgFilepath,
 		"url", img.URL,
 	)
-	bar.Add(1)
+	progress.Add(1)
 	stats.succeeded.Add(1)
 	stats.bytes.Add(bytesWritten)
 
@@ -312,7 +296,7 @@ func printGetStats(stats *imageDownloadStats, finalDirPath string, w io.Writer) 
 	fmt.Fprintf(w, "  Images succeeded: %d\n", stats.succeeded.Load())
 	fmt.Fprintf(w, "  Images failed:    %d\n", stats.failed.Load())
 	fmt.Fprintf(w, "  Bytes downloaded: %s\n", ui.HumanBytes(stats.bytes.Load()))
-	fmt.Fprintf(w, "  Time taken:       %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
+	fmt.Fprintf(w, "  Elapsed time:       %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
 	if stats.succeeded.Load() > 0 {
 		fmt.Fprintf(w, "\nImages have been saved to %s.\n", finalDirPath)
 	}
