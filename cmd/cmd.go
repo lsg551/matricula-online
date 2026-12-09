@@ -7,6 +7,7 @@ import (
 	"log/slog"
 	"os"
 	"os/signal"
+	"strings"
 	"syscall"
 	"time"
 
@@ -26,6 +27,20 @@ type (
 	errWriterIsTTYKey           struct{}
 	verboseLoggingKey           struct{}
 )
+
+// parseLogLevel parses a --loglevel value case-insensitively. An empty value is
+// valid and disables logging.
+func parseLogLevel(s string) (slog.Level, bool) {
+	s = strings.TrimSpace(s)
+	if s == "" {
+		return 0, true
+	}
+	var level slog.Level
+	if err := level.UnmarshalText([]byte(s)); err != nil {
+		return 0, false
+	}
+	return level, true
+}
 
 // newLogger creates a new [slog.Logger] with the specified level, writing
 // to the provided [io.Writer]. If colour is enabled, log messages will be
@@ -136,17 +151,8 @@ documentation, including usage examples, please see the docs at:
 			// [slog.Default].
 			var normalLogger *slog.Logger
 			if loglevel != "" {
-				var level slog.Level
-				switch loglevel {
-				case "debug":
-					level = slog.LevelDebug
-				case "info":
-					level = slog.LevelInfo
-				case "warn":
-					level = slog.LevelWarn
-				case "error":
-					level = slog.LevelError
-				default:
+				level, ok := parseLogLevel(loglevel)
+				if !ok {
 					return nil, cli.Exit(fmt.Errorf("invalid log level: %v", loglevel), 1)
 				}
 				normalLogger = newLogger(cmd.ErrWriter, level, useColorLogger)
@@ -191,15 +197,10 @@ documentation, including usage examples, please see the docs at:
 				Usage:       "set the log `LEVEL` (debug, info, warn, error)",
 				DefaultText: "discard",
 				Validator: func(s string) error {
-					if s == "" {
-						return nil
-					}
-					switch s {
-					case "debug", "info", "warn", "error":
-						return nil
-					default:
+					if _, ok := parseLogLevel(s); !ok {
 						return cli.Exit(fmt.Errorf("invalid log level: %v", s), 1)
 					}
+					return nil
 				},
 			},
 			&cli.BoolFlag{
