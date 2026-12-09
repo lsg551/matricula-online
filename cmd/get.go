@@ -189,7 +189,15 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	stats.stop = time.Now()
 
 	// --- print stats and result messages ---
-	fmt.Fprintf(cmd.Writer, "\nDownload of %d church register%s completed", stats.total, ui.Plural(stats.total, "s"))
+	outcome := "completed"
+	if stats.failed.Load() > 0 || stats.registersFailed.Load() > 0 {
+		outcome = "completed with errors"
+	}
+	if ctx.Err() != nil {
+		outcome = "cancelled"
+	}
+
+	fmt.Fprintf(cmd.Writer, "\nDownload of %d church register%s %s", stats.total, ui.Plural(stats.total, "s"), outcome)
 	if n := stats.registersFailed.Load(); n > 0 {
 		fmt.Fprintf(cmd.Writer, " (%d failed to fetch sources)", n)
 	}

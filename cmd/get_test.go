@@ -117,6 +117,37 @@ func Test_get_progressFlag(t *testing.T) {
 	}
 }
 
+// Test_get_cancelledWording checks that an interrupted run says so in the
+// summary header (not as a separate line) and still prints the partial stats.
+// main keeps printing its generic cancellation message.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_get_cancelledWording(t *testing.T) {
+	srv := replay.New(t)
+	ctx := withReplayScraper(t.Context(), srv)
+
+	runCtx, cancel := context.WithCancel(ctx)
+	cancel() // cancel before the run starts
+
+	var stdin, stdout, stderr bytes.Buffer
+	_, err := run(runCtx, []string{"matricula", "get", "-o", t.TempDir(), registerURL}, &stdin, &stdout, &stderr)
+
+	if !errors.Is(err, context.Canceled) {
+		t.Fatalf("run() error = %v, want context.Canceled", err)
+	}
+
+	got := stdout.String()
+	if !strings.Contains(got, "church register cancelled") {
+		t.Errorf("summary does not say 'cancelled':\n%s", got)
+	}
+	if strings.Contains(got, "completed") {
+		t.Errorf("cancelled run claims completion:\n%s", got)
+	}
+	if !strings.Contains(got, "Images requested:") {
+		t.Errorf("partial stats missing:\n%s", got)
+	}
+}
+
 // Test_get_unreadableRegister covers a church register whose image sources
 // cannot be fetched at all: the summary must say so and the run must fail.
 //
