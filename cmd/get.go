@@ -186,12 +186,22 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	stats.stop = time.Now()
+
+	// --- print stats and result messages ---
+	fmt.Fprintf(cmd.Writer, "\nDownload of %d church register%s completed", stats.total, ui.Plural(stats.total, "s"))
+	if n := stats.registersFailed.Load(); n > 0 {
+		fmt.Fprintf(cmd.Writer, " (%d failed to fetch sources)", n)
+	}
+	fmt.Fprintln(cmd.Writer, ".")
 	if printStats {
-		printGetStats(stats, userDirPath, cmd.Writer)
+		printGetStats(stats, cmd.Writer)
+	}
+	if stats.succeeded.Load() > 0 {
+		fmt.Fprintf(cmd.Writer, "\nImages have been saved to %s.\n", userDirPath)
 	}
 
 	if err := ctx.Err(); err != nil {
-		return err // cancelled or timed out
+		return err
 	}
 	return incompleteError(stats)
 }
@@ -286,18 +296,10 @@ func handleImageResult(
 }
 
 // printGetStats prints the statistics [imageDownloadStats] of the [get] command.
-func printGetStats(stats *imageDownloadStats, finalDirPath string, w io.Writer) {
-	fmt.Fprintf(w, "\nDownload of %d church register%s completed", stats.total, ui.Plural(stats.total, "s"))
-	if n := stats.registersFailed.Load(); n > 0 {
-		fmt.Fprintf(w, " (%d failed to fetch sources)", n)
-	}
-	fmt.Fprintln(w, ".")
+func printGetStats(stats *imageDownloadStats, w io.Writer) {
 	fmt.Fprintf(w, "  Images requested: %d\n", stats.requested.Load())
 	fmt.Fprintf(w, "  Images succeeded: %d\n", stats.succeeded.Load())
 	fmt.Fprintf(w, "  Images failed:    %d\n", stats.failed.Load())
 	fmt.Fprintf(w, "  Bytes downloaded: %s\n", ui.HumanBytes(stats.bytes.Load()))
-	fmt.Fprintf(w, "  Elapsed time:       %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
-	if stats.succeeded.Load() > 0 {
-		fmt.Fprintf(w, "\nImages have been saved to %s.\n", finalDirPath)
-	}
+	fmt.Fprintf(w, "  Elapsed time:     %s\n", stats.stop.Sub(stats.start).Truncate(time.Second))
 }
