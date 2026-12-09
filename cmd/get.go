@@ -46,7 +46,7 @@ Chemnitz, Germany. Note that the url parameter '?pg=1' is optional.`,
 		},
 		Flags: []cli.Flag{
 			&cli.StringFlag{
-				Name:        "output-dir",
+				Name:        "output",
 				Aliases:     []string{"o"},
 				Usage:       "output directory to save church registers to",
 				DefaultText: "./matricula-online/",
@@ -77,7 +77,7 @@ type imageDownloadStats struct {
 func get(ctx context.Context, cmd *cli.Command) error {
 	var (
 		input      = cmd.StringArgs("url")
-		outdir     = cmd.String("output-dir")
+		outdir     = cmd.String("output")
 		logger     = slog.Default()
 		cliLogger  = cliLoggerFromCtx(ctx)
 		printStats = cmd.Bool(statsFlagKey)

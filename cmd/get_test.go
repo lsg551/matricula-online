@@ -43,7 +43,7 @@ func Test_get(t *testing.T) {
 		t.Errorf("summary wrongly reports unreadable registers:\n%s", got)
 	}
 
-	// --output-dir is a root prefix: the register hierarchy is kept below it
+	// --output is a root prefix: the register hierarchy is kept below it
 	want := replay.Body(t, imageURL)
 	path := filepath.Join(out, "oesterreich", "wien", "hoebersdorf", "01-01", filepath.Base(imageURL))
 	got, err := os.ReadFile(path)
