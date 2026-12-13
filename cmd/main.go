@@ -7,6 +7,7 @@ import (
 	"io"
 	"log/slog"
 	"os"
+	"sync/atomic"
 
 	"github.com/charmbracelet/colorprofile"
 	"github.com/urfave/cli/v3"
@@ -38,9 +39,6 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	prevLogger := slog.Default()
 	defer slog.SetDefault(prevLogger)
 
-	cli.VersionPrinter = versionPrinter
-	cli.ErrWriter = stderr
-
 	cmd := newCmd()
 	cmd.Writer = stdout
 	cmd.ErrWriter = stderr
@@ -66,21 +64,29 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 	return 0, nil
 }
 
+// fatalErrWriter is the colour-filtering stderr resolved by the Before hook.
+// It is per-run state stored atomically: tests call run() in parallel and do not
+// read it, while main() reads it once after its own run returns.
+var fatalErrWriter atomic.Pointer[colorprofile.Writer]
+
+func init() {
+	cli.VersionPrinter = versionPrinter
+}
+
 // renderFatalError renders the final error once, in plain form. Unlike in-band
 // messages it deliberately does not follow --loglevel: it is the process' last
 // line of output, not a log record (cf. "Incorrect usage: …" and "Operation
 // cancelled by user." in main). Errors raised before the Before hook (e.g. flag
 // validation) could not use the ctx logger anyway.
 //
-// It reuses the color profile the Before hook resolved onto cli.ErrWriter (so
-// --color=false is honoured); only if the hook never ran (error before
-// bootstrap, e.g. cli.ErrWriter not yet a [colorprofile.Writer]) do we fall
-// back to detecting it from the environment.
+// It reuses the color profile the Before hook resolved onto the command's
+// stderr (so --color=false is honoured); only if the hook never ran (error
+// before bootstrap) do we fall back to detecting it from the environment.
 func renderFatalError(err error) {
 	// TODO: This may be integrated into the normal logging flow in the future
 	// so fatal messages are structured too...
-	cw, ok := cli.ErrWriter.(*colorprofile.Writer)
-	if !ok {
+	cw := fatalErrWriter.Load()
+	if cw == nil {
 		cw = colorprofile.NewWriter(os.Stderr, os.Environ())
 	}
 	logger := slog.New(newPrintfHandler(cw, slog.LevelError, cw.Profile != colorprofile.NoTTY))

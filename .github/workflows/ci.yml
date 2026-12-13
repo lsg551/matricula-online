@@ -66,12 +66,13 @@ jobs:
         with:
           tool: just@1.59.0
 
-      # Write a coverage profile on Linux only, as part of the single test run.
-      - name: Coverage flags
+      # On Linux, write a coverage profile and run under the race detector as
+      # part of the single test run.
+      - name: Coverage and race flags
         id: coverage
         if: runner.os == 'Linux'
         shell: bash
-        run: echo "flags=-coverprofile=coverage.out" >> "$GITHUB_OUTPUT"
+        run: echo "flags=-race -coverprofile=coverage.out" >> "$GITHUB_OUTPUT"
 
       - name: Run tests
         run: go test -v ${{ steps.coverage.outputs.flags }} ./...

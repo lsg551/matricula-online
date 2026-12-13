@@ -109,7 +109,6 @@ documentation, including usage examples, please see the docs at:
 				rawErrWriter = cmd.ErrWriter
 				errIsTTY     = streamIsTerminal(rawErrWriter)
 
-				cliErrWriter = colorprofile.NewWriter(cli.ErrWriter, os.Environ())
 				cmdWriter    = colorprofile.NewWriter(cmd.Writer, os.Environ())
 				cmdErrWriter = colorprofile.NewWriter(cmd.ErrWriter, os.Environ())
 				// NOTE: interestingly, although not used, setting NO_COLOR works.
@@ -123,11 +122,11 @@ documentation, including usage examples, please see the docs at:
 			// before. (This means the user can't force colour if the output is not a tty
 			// and setting useColor==true explicitly therefore meaningless.)
 			if cmd.IsSet("color") && !useColor {
-				cliErrWriter.Profile = colorprofile.NoTTY
 				cmdErrWriter.Profile = colorprofile.NoTTY
 				cmdWriter.Profile = colorprofile.NoTTY
 			}
-			cli.ErrWriter = cliErrWriter
+			// renderFatalError runs after this hook, from main.
+			fatalErrWriter.Store(cmdErrWriter)
 			cmd.Writer = cmdWriter
 			cmd.ErrWriter = cmdErrWriter
 
