@@ -33,9 +33,9 @@ jobs:
             go-build-${{ runner.os }}-
 
       - name: Install just
-        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
-          tool: just@1.59.0
+          just-version: "1.59.0"
 
       # gofmt diff, go vet, govulncheck and golangci-lint in one recipe.
       # It runs every check and exits non-zero if any of them failed.
@@ -61,10 +61,12 @@ jobs:
       - name: Install dependencies
         run: go mod download
 
+      # Only the Linux coverage report below uses just; other OSes skip it.
       - name: Install just
-        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        if: runner.os == 'Linux'
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
-          tool: just@1.59.0
+          just-version: "1.59.0"
 
       # On Linux, write a coverage profile and run under the race detector as
       # part of the single test run.
@@ -118,9 +120,9 @@ jobs:
         run: go mod download
 
       - name: Install just
-        uses: taiki-e/install-action@ba5e746c23a7afe3397118297613968c6e2d46e6 # v2.90.16
+        uses: extractions/setup-just@53165ef7e734c5c07cb06b3c8e7b647c5aa16db3 # v4
         with:
-          tool: just@1.59.0
+          just-version: "1.59.0"
 
       - name: Build
         run: just ${{ matrix.target }}
