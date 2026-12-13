@@ -6,6 +6,7 @@ import (
 	"io"
 	"log/slog"
 	"strings"
+	"sync"
 
 	"github.com/lsg551/matricula-online/internal/ui"
 
@@ -54,6 +55,9 @@ func newPrintfHandler(w io.Writer, level slog.Level, color bool) slog.Handler {
 // Records below slog.LevelWarn render their message plus any remaining
 // attributes as " key=value" (or "key1.key2=value" for nested groups).
 type printfHandler struct {
+	// mu serialises writes: slog handlers may be called concurrently (e.g. by
+	// the concurrent image download workers), and a line must not interleave.
+	mu     sync.Mutex
 	writer io.Writer
 	level  slog.Level
 	color  bool
@@ -64,6 +68,9 @@ func (h *printfHandler) Enabled(_ context.Context, level slog.Level) bool {
 }
 
 func (h *printfHandler) Handle(_ context.Context, r slog.Record) error {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+
 	var line string
 
 	switch {
