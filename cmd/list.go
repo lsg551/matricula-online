@@ -8,6 +8,7 @@ import (
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/exporter"
+	"github.com/lsg551/matricula-online/internal/ui"
 	"github.com/urfave/cli/v3"
 	"golang.org/x/sync/errgroup"
 )
@@ -62,6 +63,7 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		input      = cmd.StringArgs("url")
 		concurrent = cmd.Uint8(parallelFlagKey)
 		logger     = slog.Default()
+		cliLogger  = cliLoggerFromCtx(ctx)
 	)
 
 	sink, err := newOutputSink(cmd, listCmdRegistry, cmd.Writer, logger)
@@ -90,9 +92,12 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	logger.Debug("collected input urls", "count", len(input))
 
-	urls, err := collectURLs(input, matricula.URLResourceParish)
+	urls, duplicates, err := collectURLs(input, matricula.URLResourceParish)
 	if err != nil {
 		return err
+	}
+	if duplicates > 0 {
+		cliLogger.Warn(fmt.Sprintf("ignoring %d duplicate url%s", duplicates, ui.Plural(duplicates, "s")))
 	}
 
 	if !cmd.IsSet(parallelFlagKey) {

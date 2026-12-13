@@ -8,6 +8,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/lsg551/matricula-online"
 	"github.com/mattn/go-isatty"
 )
 
@@ -170,6 +171,102 @@ func Test_streamIsTerminal(t *testing.T) {
 			got := streamIsTerminal(tt.stream)
 			if got != tt.want {
 				t.Errorf("streamIsTerminal(%T) = %v, want %v", tt.stream, got, tt.want)
+			}
+		})
+	}
+}
+
+// Test_collectURLs_dedupe checks that duplicate urls are removed, preserving
+// the first occurrence and ignoring query parameters.
+func Test_collectURLs_dedupe(t *testing.T) {
+	t.Parallel()
+
+	const (
+		register = "https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/02/"
+		parish   = "https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/"
+	)
+
+	tests := []struct {
+		name       string
+		input      []string
+		resource   matricula.URLResource
+		want       []string
+		duplicates int
+		wantErr    bool
+	}{
+		{
+			name:     "distinct registers keep their order",
+			input:    []string{register, "https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/03/"},
+			resource: matricula.URLResourceRegister,
+			want:     []string{register, "https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/03/"},
+		},
+		{
+			name:       "exact duplicate is removed",
+			input:      []string{register, register},
+			resource:   matricula.URLResourceRegister,
+			want:       []string{register},
+			duplicates: 1,
+		},
+		{
+			name: "locale does not make a duplicate distinct",
+			input: []string{
+				"https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/02/",
+				"https://data.matricula-online.eu/en/deutschland/dresden/chemnitz/02/",
+			},
+			resource:   matricula.URLResourceRegister,
+			want:       []string{"https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/02/"},
+			duplicates: 1,
+		},
+		{
+			name:       "query parameters do not make a duplicate distinct",
+			input:      []string{register, register + "?pg=1", register + "?pg=2"},
+			resource:   matricula.URLResourceRegister,
+			want:       []string{register},
+			duplicates: 2,
+		},
+		{
+			name:       "duplicates across parishes",
+			input:      []string{parish, parish},
+			resource:   matricula.URLResourceParish,
+			want:       []string{parish},
+			duplicates: 1,
+		},
+		{
+			name:     "invalid url still fails",
+			input:    []string{"not a url"},
+			resource: matricula.URLResourceRegister,
+			wantErr:  true,
+		},
+		{
+			name:     "wrong resource still fails",
+			input:    []string{parish},
+			resource: matricula.URLResourceRegister,
+			wantErr:  true,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got, duplicates, err := collectURLs(tt.input, tt.resource)
+			if tt.wantErr {
+				if err == nil {
+					t.Fatalf("collectURLs() succeeded unexpectedly: %v", got)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("collectURLs(): %v", err)
+			}
+			gotStrings := make([]string, len(got))
+			for i, u := range got {
+				gotStrings[i] = u.String()
+			}
+			if !reflect.DeepEqual(gotStrings, tt.want) {
+				t.Errorf("collectURLs() urls = %v, want %v", gotStrings, tt.want)
+			}
+			if duplicates != tt.duplicates {
+				t.Errorf("collectURLs() duplicates = %d, want %d", duplicates, tt.duplicates)
 			}
 		})
 	}

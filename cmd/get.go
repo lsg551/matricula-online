@@ -8,6 +8,7 @@ import (
 	"log/slog"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -16,6 +17,7 @@ import (
 	"github.com/charmbracelet/colorprofile"
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/defaults"
+	"github.com/lsg551/matricula-online/internal/httpclient"
 	"github.com/lsg551/matricula-online/internal/ui"
 	"github.com/lsg551/matricula-online/internal/util"
 	"github.com/urfave/cli/v3"
@@ -116,46 +118,74 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		input = stdin
 	}
 
-	urls, err := collectURLs(input, matricula.URLResourceRegister)
+	urls, duplicates, err := collectURLs(input, matricula.URLResourceRegister)
 	if err != nil {
 		return err
 	}
+	if duplicates > 0 {
+		cliLogger.Warn(fmt.Sprintf("ignoring %d duplicate url%s", duplicates, ui.Plural(duplicates, "s")))
+	}
 
 	total := len(urls)
-	s := newScraper(ctx, matricula.WithLogger(logger))
+	// statusSink forwards retry updates to whichever progress renderer is
+	// active for the current register
+	statusSink := &progressSink{}
+	client := httpclient.New(logger, httpclient.WithRetryStatus(statusSink.status))
+	s := newScraper(ctx,
+		matricula.WithLogger(logger),
+		matricula.WithHTTPClient(*client),
+	)
 
 	stats := &imageDownloadStats{
 		total: total,
 		start: time.Now(),
 	}
 
-	// TODO: split this massive function into smaller ones
-
 	for idx, register := range urls {
-
-		sources, err := s.ChurchRegisterSources(ctx, register.String())
-		if err != nil {
-			stats.registersFailed.Add(1)
-			cliLogger.Error("fetch source urls", "error", fmt.Errorf("%q: %w", register.String(), err))
-			continue
+		if ctx.Err() != nil {
+			break
 		}
-		totalReqs := len(sources)
-		stats.requested.Add(uint64(totalReqs))
 
 		progressWriter, interactive := errWriterFromCtx(ctx)
 		_, cp := colorprofilesFromCtx(ctx)
 		progressSet := cmd.IsSet(progressFlagKey)
 		progressOn := cmd.Bool(progressFlagKey)
 		progress := ui.NewProgress(progressWriter, ui.ProgressOptions{
-			Total:       totalReqs,
-			Desc:        fmt.Sprintf("%d/%d %s", idx+1, total, ui.FormatRegisterURL(register)),
+			// The page must be fetched before the number of images is known.
+			// The total is set after ChurchRegisterSources returns.
+			Total:       -1,
+			Step:        idx + 1,
+			Steps:       total,
+			Label:       ui.FormatRegisterURL(register),
 			Enabled:     !progressSet || progressOn,
 			Interactive: interactive,
 			Forced:      progressSet && progressOn,
 			Color:       cp != colorprofile.NoTTY,
 		})
+		// Retry updates are transient state. Attach the sink before the page
+		// fetch so a throttled register page is visible too.
+		statusSink.set(progress)
+
+		sources, err := s.ChurchRegisterSources(ctx, register.String())
+		if err != nil {
+			progress.Close()
+			statusSink.set(nil)
+			if ctx.Err() != nil {
+				break // cancelled; do not report an expected error
+			}
+			stats.registersFailed.Add(1)
+			cliLogger.Error("fetch source urls", "error", fmt.Errorf("%q: %w", register.String(), err))
+			continue
+		}
+		totalReqs := len(sources)
+		progress.SetTotal(totalReqs)
+		stats.requested.Add(uint64(totalReqs))
 
 		var wg sync.WaitGroup
+		var (
+			mu       sync.Mutex
+			failures []error
+		)
 
 		imagesCh := s.ChurchRegisterImages(
 			ctx,
@@ -167,12 +197,20 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			defer wg.Done()
 			for img := range imagesCh {
 				logger.Debug("worker received image result", "url", img.URL, "error", img.Error)
-				err := handleImageResult(register, img, outdir, stats, progress, logger)
+				err := handleImageResult(register, img, outdir, stats, logger)
+				progress.Add(1)
 				if err != nil {
 					if ctx.Err() != nil || errors.Is(err, context.Canceled) {
 						continue // user cancelled; suppress noisy expected errors
 					}
-					cliLogger.Error("", "error", err)
+					if progress.Active() {
+						mu.Lock()
+						failures = append(failures, err)
+						mu.Unlock()
+					} else {
+						// Nothing is redrawing the line, so report it right away.
+						cliLogger.Error("", "error", err)
+					}
 				}
 			}
 		}
@@ -184,6 +222,18 @@ func get(ctx context.Context, cmd *cli.Command) error {
 
 		wg.Wait()
 		progress.Close()
+		statusSink.set(nil)
+
+		// Report failures only now: while the progress line is live, log lines
+		// would be overwritten by its redraw. Every entry here is a request
+		// that failed for good; retries are invisible at this level and are
+		// reported through the retry status instead.
+		slices.SortFunc(failures, func(a, b error) int {
+			return strings.Compare(a.Error(), b.Error())
+		})
+		for _, err := range failures {
+			cliLogger.Error("", "error", err)
+		}
 	}
 
 	stats.stop = time.Now()
@@ -236,7 +286,6 @@ func handleImageResult(
 	img matricula.Image,
 	outdir string,
 	stats *imageDownloadStats,
-	progress ui.Progress,
 	logger *slog.Logger,
 ) error {
 	if img.Error != nil {
@@ -279,16 +328,8 @@ func handleImageResult(
 		fail()
 		return fmt.Errorf("save image %q: %w", img.URL, err)
 	}
-	// close the body after successful download
 	if err := img.Body.Close(); err != nil {
 		logger.Error("close image response body", "error", err)
-	}
-
-	if img.ContentLength >= 0 && bytesWritten != img.ContentLength {
-		logger.Error("ContentLength unequal bytes written",
-			"content_length", img.ContentLength,
-			"bytes_written", bytesWritten,
-		)
 	}
 
 	logger.Info(
@@ -297,7 +338,6 @@ func handleImageResult(
 		"file", imgFilepath,
 		"url", img.URL,
 	)
-	progress.Add(1)
 	stats.succeeded.Add(1)
 	stats.bytes.Add(bytesWritten)
 

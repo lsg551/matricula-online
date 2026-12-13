@@ -29,21 +29,44 @@ func validateURL(url string, t matricula.URLResource) (matricula.URL, error) {
 
 // collectURLs validates each url string in input against the resource type t,
 // returning the parsed [matricula.URL]s or an early [cli.Exit] error.
-func collectURLs(input []string, t matricula.URLResource) ([]matricula.URL, error) {
+//
+// Duplicate urls are removed, preserving the first occurrence. Two urls are
+// duplicates when they point at the same parish or church register, regardless
+// of query parameters (e.g. a register with and without "?pg=1") or the locale
+// segment, which only selects the UI language. The number of removed duplicates
+// is returned.
+func collectURLs(input []string, t matricula.URLResource) ([]matricula.URL, int, error) {
 	urls := make([]matricula.URL, 0, len(input))
+	seen := make(map[matricula.URLParts]struct{}, len(input))
+	duplicates := 0
+
 	for i, u := range input {
 		url, err := validateURL(u, t)
 		switch {
 		case err != nil && errors.Is(err, matricula.ErrInvalidURL):
-			return nil, cli.Exit(fmt.Sprintf("invalid matricula url (#%d): %s", i+1, u), 1)
+			return nil, 0, cli.Exit(fmt.Sprintf("invalid matricula url (#%d): %s", i+1, u), 1)
 		case err != nil && errors.Is(err, matricula.ErrUnknownResource):
-			return nil, cli.Exit(fmt.Sprintf("url not a %s (#%d): %s", t.String(), i+1, u), 1)
+			return nil, 0, cli.Exit(fmt.Sprintf("url not a %s (#%d): %s", t.String(), i+1, u), 1)
 		case err != nil:
-			return nil, cli.Exit(fmt.Errorf("parsing url (#%d): %s: %w", i+1, u, err), 1)
+			return nil, 0, cli.Exit(fmt.Errorf("parsing url (#%d): %s: %w", i+1, u, err), 1)
 		}
+
+		parts, err := url.Parts()
+		if err != nil {
+			return nil, 0, cli.Exit(fmt.Errorf("parsing url (#%d): %s: %w", i+1, u, err), 1)
+		}
+		// The locale is the UI language, not part of the register's identity.
+		// Could be false in the future.
+		parts.Locale = ""
+		if _, ok := seen[parts]; ok {
+			duplicates++
+			continue
+		}
+		seen[parts] = struct{}{}
 		urls = append(urls, url)
 	}
-	return urls, nil
+
+	return urls, duplicates, nil
 }
 
 // fdStream is implemented by streams that expose a file descriptor.

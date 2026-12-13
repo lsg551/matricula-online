@@ -2,11 +2,16 @@ package main
 
 import (
 	"bytes"
+	"context"
+	"errors"
+	"io"
+	"log/slog"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 
+	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/replay"
 )
 
@@ -113,7 +118,66 @@ func Test_get_progressFlag(t *testing.T) {
 			if seen != tt.wantSeen {
 				t.Errorf("%s: progress lines seen = %v, want %v\nstderr:\n%s", tt.flag, seen, tt.wantSeen, stderr.String())
 			}
+			// Failed images are still processed: the progress must reach its
+			// total instead of stalling at the successful downloads.
+			if tt.wantSeen && !strings.Contains(stderr.String(), "62/62 processed") {
+				t.Errorf("progress does not count failed images as processed:\n%s", stderr.String())
+			}
 		})
+	}
+}
+
+// Test_get_noStats checks that --no-stats suppresses the numbers but still
+// reports completion and where the files were saved.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_get_noStats(t *testing.T) {
+	srv := replay.New(t)
+	out := t.TempDir()
+	ctx := withReplayScraper(t.Context(), srv)
+
+	var stdin, stdout, stderr bytes.Buffer
+	args := []string{"matricula", "get", "-o", out, "--no-stats", registerURL}
+	_, _ = run(ctx, args, &stdin, &stdout, &stderr)
+
+	got := stdout.String()
+	for _, want := range []string{"Download of 1 church register completed", "Images have been saved to"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("output does not contain %q:\n%s", want, got)
+		}
+	}
+	for _, unwanted := range []string{"Images requested:", "Images succeeded:", "Elapsed time:"} {
+		if strings.Contains(got, unwanted) {
+			t.Errorf("output contains stat %q despite --no-stats:\n%s", unwanted, got)
+		}
+	}
+}
+
+// Test_get_defersFailures checks that per-image failures are reported after the
+// progress line has closed. While progress is live, log lines would be
+// overwritten by its redraw.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_get_defersFailures(t *testing.T) {
+	srv := replay.New(t)
+	ctx := withReplayScraper(t.Context(), srv)
+
+	var stdin, stdout, stderr bytes.Buffer
+	// --progress forces line mode, so progress and failures share stderr
+	args := []string{"matricula", "get", "-o", t.TempDir(), "--progress", registerURL}
+	_, _ = run(ctx, args, &stdin, &stdout, &stderr)
+
+	got := stderr.String()
+	lastProgress := strings.LastIndex(got, "processed")
+	firstFailure := strings.Index(got, "download image")
+	if lastProgress < 0 {
+		t.Fatalf("no progress output found:\n%s", got)
+	}
+	if firstFailure < 0 {
+		t.Fatalf("no failure output found:\n%s", got)
+	}
+	if firstFailure < lastProgress {
+		t.Errorf("failures were printed while progress was live:\n%s", got)
 	}
 }
 
@@ -235,5 +299,55 @@ func Test_incompleteError(t *testing.T) {
 				t.Errorf("incompleteError() = %v, want it to contain %q", err, tt.wantSub)
 			}
 		})
+	}
+}
+
+// Test_handleImageResult_emptyBody checks that an empty image is a failure and
+// does not count as a success.
+func Test_handleImageResult_emptyBody(t *testing.T) {
+	t.Parallel()
+
+	register, err := matricula.NewURL(registerURL)
+	if err != nil {
+		t.Fatalf("parse register url: %v", err)
+	}
+
+	img := matricula.Image{
+		Name: "image.jpg",
+		URL:  "https://example.com/images/image.jpg",
+		Body: io.NopCloser(strings.NewReader("")),
+	}
+	stats := &imageDownloadStats{}
+
+	if err := handleImageResult(register, img, t.TempDir(), stats, slog.New(slog.DiscardHandler)); err == nil {
+		t.Fatal("handleImageResult accepted an empty body")
+	}
+	if got := stats.succeeded.Load(); got != 0 {
+		t.Errorf("succeeded = %d, want 0", got)
+	}
+	if got := stats.failed.Load(); got != 1 {
+		t.Errorf("failed = %d, want 1", got)
+	}
+}
+
+// Test_get_duplicateURLs checks that passing the same church register twice
+// (with different query parameters) downloads it once and warns about it.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_get_duplicateURLs(t *testing.T) {
+	srv := replay.New(t)
+	ctx := withReplayScraper(t.Context(), srv)
+
+	const bare = "https://data.matricula-online.eu/en/oesterreich/wien/hoebersdorf/01-01/"
+
+	var stdin, stdout, stderr bytes.Buffer
+	args := []string{"matricula", "get", "-o", t.TempDir(), registerURL, bare}
+	_, _ = run(ctx, args, &stdin, &stdout, &stderr)
+
+	if got := stderr.String(); !strings.Contains(got, "ignoring 1 duplicate url") {
+		t.Errorf("stderr does not warn about the duplicate url:\n%s", got)
+	}
+	if got := stdout.String(); !strings.Contains(got, "Download of 1 church register") {
+		t.Errorf("summary does not use the deduplicated count:\n%s", got)
 	}
 }
