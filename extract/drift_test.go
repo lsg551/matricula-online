@@ -14,7 +14,7 @@ import (
 	"testing"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/lsg551/matricula-online/internal/util"
+	"github.com/lsg551/matricula-online/internal/httpclient"
 )
 
 // TestDetectDrift checks the remote Matricula Online pages against the
@@ -43,7 +43,7 @@ func TestDetectDrift(t *testing.T) {
 		t.Fatal(err)
 	}
 
-	client := util.NewHTTPClient(slog.New(slog.DiscardHandler), []int{http.StatusForbidden})
+	client := httpclient.New(slog.New(slog.DiscardHandler))
 	var report []string
 
 	for _, fx := range manifest {

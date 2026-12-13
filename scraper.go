@@ -10,7 +10,7 @@ import (
 	"net/url"
 
 	"github.com/PuerkitoBio/goquery"
-	"github.com/lsg551/matricula-online/internal/util"
+	"github.com/lsg551/matricula-online/internal/httpclient"
 )
 
 // ErrHTTPStatus indicates that the server responded with an unexpected HTTP
@@ -81,10 +81,7 @@ func NewScraper(opts ...ScraperOption) *Scraper {
 	}
 	s.log = s.log.With("component", "scraper")
 	if s.client == nil {
-		s.client = util.NewHTTPClient(s.log, []int{
-			// http.StatusTooManyRequests, // 429 - automatically handled
-			http.StatusForbidden, // 403 - seems like upstream uses this instead of 429
-		})
+		s.client = httpclient.New(s.log)
 	}
 
 	return s
