@@ -109,7 +109,7 @@ func Test_get_progressFlag(t *testing.T) {
 
 			assertNoProgressNoise(t, stderr.String())
 
-			seen := strings.Contains(stderr.String(), "downloaded")
+			seen := strings.Contains(stderr.String(), "processed")
 			if seen != tt.wantSeen {
 				t.Errorf("%s: progress lines seen = %v, want %v\nstderr:\n%s", tt.flag, seen, tt.wantSeen, stderr.String())
 			}
