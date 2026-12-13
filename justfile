@@ -10,38 +10,57 @@ tools_mod := "-modfile=tools.mod"
 # Pass them here so they are vetted on every run.
 vet_tags := "drift,experimental"
 
-# Same as `just build`
+[private]
 default: build
 
-# Build an optimised matricula binary for the local OS/ARCH
+# Build an optimised `matricula` binary for your OS
+[group("build")]
 build:
     CGO_ENABLED=0 go build -o matricula -ldflags "-s -w {{ linker_flags }}" ./cmd
 
-# Build the development binary with experimental features for the local OS/ARCH
+# Build a development binary with `experimental` enabled for your OS
+[group("build")]
 dev:
     CGO_ENABLED=0 go build -o matricula {{ ldflags }} -tags=experimental ./cmd
 
-# Run all static checks as CI does and fail if any of them failed
+# Run all static checks as CI does
+[group("tools")]
 check:
     #!/usr/bin/env bash
     set -u
     fail=0
-    gofmt -d -e -s .                                            || fail=1
-    go vet -tags={{ vet_tags }} ./...                           || fail=1
-    go tool {{ tools_mod }} govulncheck ./...                   || fail=1
-    go tool {{ tools_mod }} golangci-lint run ./...             || fail=1
+    gofmt -d -e -s .                                       || fail=1
+    go vet -tags={{ vet_tags }} ./...                      || fail=1
+    go tool {{ tools_mod }} govulncheck ./...              || fail=1
+    go tool {{ tools_mod }} golangci-lint run ./...        || fail=1
+    just --fmt --check                                     || fail=1
     exit $fail
 
+# Format sources source code
+[group("tools")]
+fmt:
+    gofmt -w -s .
+    just --fmt
+
+# Remove build artefacts
+[group("tools")]
+clean:
+    rm -f matricula coverage.out
+    rm -rf dist
+
 # Run unit tests
+[group("test")]
 test:
     go test -v ./...
 
 # Run unit tests and write a coverage profile
+[group("test")]
 test-coverage:
     go test -v -coverprofile=coverage.out ./...
 
-# Print a per-file coverage table from coverage.out
 # Use `just coverage-report md` for Markdown (e.g. in renderable environments)
+# Print a per-file coverage table from `coverage.out`
+[group("test")]
 coverage-report fmt="text":
     #!/usr/bin/env bash
     awk -v fmt="{{ fmt }}" 'BEGIN{FS="[ :]+"; if (fmt=="md") {print "| File | Coverage |"; print "|------|----------|"}} \
@@ -53,14 +72,19 @@ coverage-report fmt="text":
           if (fmt=="md") printf "| **Total** | **%.1f%%** |\n", 100*C/T; \
           else printf "%-45s %7.1f%%\n", "TOTAL", 100*C/T}' coverage.out
 
-# Re-download the HTML test fixtures in manifest.json from matricula-online.eu
+# Re-download HTML test fixtures in `manifest.json`
+[confirm("Re-download all HTML test fixtures from matricula-online.eu?")]
+[group("test")]
 update-testdata:
     go test ./extract -update -v
 
 # Regenerate the golden files from the local HTML fixtures
+[confirm("Overwrite the golden files?")]
+[group("test")]
 regenerate-goldens:
     go test ./extract -golden -v
 
-# Check the live upstream pages for structural drift (network access required)
+# Check the live upstream pages for structural drift (network required)
+[group("test")]
 detect-drift:
     go test -tags=drift ./extract -run TestDetectDrift
