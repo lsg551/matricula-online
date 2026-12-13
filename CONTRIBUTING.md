@@ -38,7 +38,7 @@ git remote add origin git@github.com:YOUR_USER/REPO.git
 git push -u origin --all
 git push origin --tags
 
-# verfiy via
+# verify via
 git remote -v
 ```
 
@@ -89,8 +89,7 @@ Then run:
 go test -v ./...
 ```
 
-Don't forget to lint (this mirrors CI exactly, and runs `gofmt` diff, `go vet`,
-`govulncheck`, `gosec`, and `golangci-lint` in one go):
+Don't forget to lint:
 
 ```bash
 just check
@@ -135,8 +134,8 @@ then released).
 
 There are three tag tracks with different build configurations:
 
-- `vX.Y.Z`: normal semver tag, nomrmal release
-- `vX.Y.Z-rc.N`: a semver prerelease; goreleaser also marks the GiHub release
+- `vX.Y.Z`: normal semver tag, normal release
+- `vX.Y.Z-rc.N`: a semver prerelease; goreleaser also marks the GitHub release
   as a prerelease (could also be `-alpha.*`, `-beta.*` or any semver-conform
   prerelease tag)
 - `vX.Y.Z-experimental.*`: a pre-release that instructs goreleaser to compile
@@ -147,7 +146,7 @@ There are three tag tracks with different build configurations:
 Regarding GitHub Actions and general supply chain, due to recent events...
 
 - do NOT pin `latest`
-- do NOT pin a (flaoting) tag like `v2` etc.
+- do NOT pin a (floating) tag like `v2` etc.
 - DO pin the exact commit SHA
 
 <details><summary>Additional Details</summary>
