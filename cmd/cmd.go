@@ -47,18 +47,14 @@ func parseLogLevel(s string) (slog.Level, bool) {
 // colourised.
 func newLogger(w io.Writer, level slog.Level, color bool) *slog.Logger {
 	return slog.New(
-		tint.NewHandler(w, &tint.Options{
-			NoColor: !color,
-			ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
-				if a.Value.Kind() == slog.KindAny {
-					if _, ok := a.Value.Any().(error); ok {
-						return tint.Attr(9, a)
-					}
+		tint.NewTextHandler(w, &tint.Options{NoColor: !color, ReplaceAttr: func(groups []string, a slog.Attr) slog.Attr {
+			if a.Value.Kind() == slog.KindAny {
+				if _, ok := a.Value.Any().(error); ok {
+					return tint.Attr(9, a)
 				}
-				return a
-			},
-			Level: level,
-		}),
+			}
+			return a
+		}, Level: level}),
 	)
 }
 

@@ -15,7 +15,6 @@ import (
 	"gorm.io/gorm/logger"
 
 	_ "github.com/ncruces/go-sqlite3/driver"
-	_ "github.com/ncruces/go-sqlite3/embed"
 	sqlite "github.com/ncruces/go-sqlite3/gormlite"
 )
 
