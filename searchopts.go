@@ -36,7 +36,9 @@ func WithDiocese(d int) SearchOption {
 }
 
 // WithDateFilter limits search results to a specific period of time
-// (YYYY, YYYY). Both start and end should be 4-digit integers.
+// (YYYY, YYYY). Both start and end should be 4-digit integers. A zero bound
+// means unbounded and falls back to the default range shown by Matricula Online
+// (1500 for start, 2000 for end).
 func WithDateFilter(start, end int) SearchOption {
 	return func(o *searchOptions) {
 		o.DateFilter = true

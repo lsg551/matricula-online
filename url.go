@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"net/url"
+	"path/filepath"
 	"strconv"
 	"strings"
 )
@@ -19,6 +20,11 @@ const (
 	// https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_range=1500%2C2000
 	// is the URL that leads to *all* search results.
 	DefaultSearchURL = DefaultBaseURL + "/en/suchen/"
+	// defaultDateRangeStart and defaultDateRangeEnd are the bounds Matricula
+	// Online shows when the date filter is enabled without a chosen year. A zero
+	// bound in [WithDateFilter] falls back to them.
+	defaultDateRangeStart = 1500
+	defaultDateRangeEnd   = 2000
 )
 
 var (
@@ -148,6 +154,12 @@ func (u URL) Parts() (URLParts, error) {
 		p.Register = segments[4]
 	}
 
+	for _, seg := range segments[1:min(numSegments, 5)] {
+		if !filepath.IsLocal(seg) || seg == "." || strings.ContainsAny(seg, `/\`) {
+			return URLParts{}, ErrInvalidURL
+		}
+	}
+
 	return p, nil
 }
 
@@ -178,9 +190,18 @@ func NewSearchURL(opts ...SearchOption) string {
 
 	if options.DateFilter {
 		q.Set("date_filter", "on")
-		q.Set("date_range", fmt.Sprintf("%d,%d", options.DateRange[0], options.DateRange[1]))
+		start, end := options.DateRange[0], options.DateRange[1]
+		// Matricula rejects an open upper bound (date_range=1800,0 yields no
+		// results), so a zero bound falls back to the default range.
+		if start == 0 {
+			start = defaultDateRangeStart
+		}
+		if end == 0 {
+			end = defaultDateRangeEnd
+		}
+		q.Set("date_range", fmt.Sprintf("%d,%d", start, end))
 	} else {
-		q.Set("date_range", "1500,2000") // default range
+		q.Set("date_range", fmt.Sprintf("%d,%d", defaultDateRangeStart, defaultDateRangeEnd))
 	}
 
 	u.RawQuery = q.Encode()

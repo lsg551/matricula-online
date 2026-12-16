@@ -111,6 +111,52 @@ func TestParts(t *testing.T) {
 	}
 }
 
+// TestParts_rejectsUnsafeSegments checks that URL segments which would be
+// unsafe to use as path elements are rejected by [URL.Parts].
+func TestParts_rejectsUnsafeSegments(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name string
+		url  string
+	}{
+		{
+			name: "parent directory segment",
+			url:  "https://data.matricula-online.eu/en/../../x/y/",
+		},
+		{
+			name: "current directory segment",
+			url:  "https://data.matricula-online.eu/en/./aachen/aachen-hl-kreuz/",
+		},
+		{
+			name: "empty segment",
+			url:  "https://data.matricula-online.eu/en//aachen/aachen-hl-kreuz/",
+		},
+		{
+			name: "encoded backslash",
+			url:  "https://data.matricula-online.eu/en/deutschland/aachen/aachen-hl-kreuz/KB%5C001/",
+		},
+		{
+			name: "parent directory as register",
+			url:  "https://data.matricula-online.eu/en/deutschland/aachen/aachen-hl-kreuz/../",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			u, err := NewURL(tt.url)
+			if err != nil {
+				t.Fatalf("NewURL(%q) error = %v, want valid URL", tt.url, err)
+			}
+			_, err = u.Parts()
+			if !errors.Is(err, ErrInvalidURL) {
+				t.Errorf("Parts(%q) error = %v, want ErrInvalidURL", tt.url, err)
+			}
+		})
+	}
+}
+
 // TestSeaerchURL tests the [NewSearchURL] function and its options.
 func TestSearchURL(t *testing.T) {
 	t.Parallel()
@@ -141,6 +187,16 @@ func TestSearchURL(t *testing.T) {
 		{
 			options:  []SearchOption{WithDateFilter(1800, 1900)},
 			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_filter=on&date_range=1800%2C1900",
+		},
+		{
+			// an open upper bound falls back to the default end year
+			options:  []SearchOption{WithDateFilter(1800, 0)},
+			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_filter=on&date_range=1800%2C2000",
+		},
+		{
+			// an open lower bound falls back to the default start year
+			options:  []SearchOption{WithDateFilter(0, 1871)},
+			expected: "https://data.matricula-online.eu/en/suchen/?place=&diocese=&date_filter=on&date_range=1500%2C1871",
 		},
 		{
 			options: []SearchOption{
