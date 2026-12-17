@@ -94,7 +94,7 @@ func imageExtension(contentType string) string {
 // subdirectory hierarchy via [ImageSubdirectory] that reflects the church
 // register's url [matricula.URL] and determines a suitable filename for the
 // image via [ImageFilename]. The final path is then constructed as
-// "./{subdirectories...}/{filename}.{extenison}".
+// "./{subdirectories...}/{filename}.{extension}".
 //
 // Optional prefixes are prepended to the subdirectory path but before the
 // current working directory, so that the final path would be

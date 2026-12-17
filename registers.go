@@ -72,9 +72,9 @@ func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]Imag
 // The caller is responsible for closing the body [io.ReadCloser] if no error
 // is returned!
 type Image struct {
-	// URL of the image resource on the server. Must not necessarily be a
-	// Matrucula Online server, but could also be a third party, e.g.,
-	// a diocesan archive. This is property is never nil.
+	// URL of the image resource on the server. It is not necessarily hosted on
+	// a Matricula Online server but could also be a third party, e.g., a
+	// diocesan archive. This property is never empty.
 	URL string
 	// Error is non-nil if the image could not be downloaded. In this case,
 	// all other fields except URL will be nil or zero. If Error is nil,

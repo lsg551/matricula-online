@@ -1,6 +1,6 @@
 // Package matricula is a library for scraping [data.matricula-online.eu].
 //
-// This includes 3-4 crucial methods:
+// This includes three core methods:
 //  1. Exploring and searching all (or with search criteria) parishes on
 //     Matricula Online via [Scraper.SearchResults]. This scrapes the HTML
 //     of the ["Search for Places"] webpage when populated with a search

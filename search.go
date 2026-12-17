@@ -30,7 +30,7 @@ type searchPage struct {
 	Results []*SearchEntry
 	Errors  []error // Best-effort failures.
 	Total   int     // Total is the number of search results.
-	Next    string  // Next page's URLe, mpty when the search is done.
+	Next    string  // Next is the next page's URL; empty when the search is done.
 	Done    bool
 }
 

@@ -2,7 +2,7 @@
 // representations of data that is scraped from Matricula Online.
 //
 // Users generally do NOT need to import this package. Most types are aliased
-// and re-rexported via the root-level package [matricula] for a cleaner API.
+// and re-exported via the root-level package [matricula] for a cleaner API.
 package types
 
 // ChurchRegister is described in [matricula.ChurchRegister].

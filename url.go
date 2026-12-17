@@ -37,9 +37,9 @@ var (
 
 // URLResource denotes the level of the resource hierarchy in a Matricula [URL].
 //
-// The hierarchy is as follows: [URLResourceRegister] > [URLResourceParish],
-// meaning URLs with the [ResearchParish] level are below those with the
-// [URLResourceRegister] level.
+// A church register belongs to a parish, so [URLResourceParish] is the parent
+// level and [URLResourceRegister] is the child level: register URLs are below
+// parish URLs.
 type URLResource int
 
 const (
