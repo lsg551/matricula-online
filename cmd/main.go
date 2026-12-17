@@ -13,6 +13,13 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
+// exitCodeInterrupted is the exit status for a cancelled run.
+//
+// 130 follows the shell convention for a process interrupted by SIGINT;
+// SIGTERM uses the same code because signal.NotifyContext currently does not
+// distinguish between signals.
+const exitCodeInterrupted = 130
+
 type usageError struct{ err error }
 
 func (e usageError) Error() string { return e.err.Error() }
@@ -58,6 +65,9 @@ func run(ctx context.Context, args []string, stdin io.Reader, stdout, stderr io.
 			}
 			return exitErr.ExitCode(), err
 		}
+		if errors.Is(err, context.Canceled) {
+			return exitCodeInterrupted, err
+		}
 		return 1, err
 	}
 
@@ -97,8 +107,7 @@ func main() {
 	if exitCode, err := run(context.Background(), os.Args, os.Stdin, os.Stdout, os.Stderr); err != nil {
 		if errors.Is(err, context.Canceled) {
 			fmt.Fprintln(os.Stderr, "\nOperation cancelled by user.")
-			// For a cancelled context, do NOT exit with non-zero code
-			os.Exit(0)
+			os.Exit(exitCode)
 			return
 		}
 		if errors.Is(err, context.DeadlineExceeded) {

@@ -182,7 +182,8 @@ func Test_get_defersFailures(t *testing.T) {
 }
 
 // Test_get_cancelledWording checks that an interrupted run says so in the
-// summary header (not as a separate line) and still prints the partial stats.
+// summary header (not as a separate line), still prints the partial stats, and
+// exits with the shell convention code for an interrupted process.
 // main keeps printing its generic cancellation message.
 //
 //nolint:paralleltest // run() uses process-wide CLI writers
@@ -194,10 +195,13 @@ func Test_get_cancelledWording(t *testing.T) {
 	cancel() // cancel before the run starts
 
 	var stdin, stdout, stderr bytes.Buffer
-	_, err := run(runCtx, []string{"matricula", "get", "-o", t.TempDir(), registerURL}, &stdin, &stdout, &stderr)
+	exit, err := run(runCtx, []string{"matricula", "get", "-o", t.TempDir(), registerURL}, &stdin, &stdout, &stderr)
 
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("run() error = %v, want context.Canceled", err)
+	}
+	if exit != exitCodeInterrupted {
+		t.Errorf("run() exit = %d, want %d", exit, exitCodeInterrupted)
 	}
 
 	got := stdout.String()
