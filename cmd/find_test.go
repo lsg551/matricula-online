@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/csv"
 	"encoding/json"
+	"errors"
 	"reflect"
 	"strconv"
 	"strings"
@@ -151,6 +152,33 @@ func Test_find_noResults(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "no search results found") {
 		t.Errorf("stderr should say no results were found:\n%s", stderr.String())
+	}
+}
+
+// Test_find_invertedYearRange checks that a start year after the end year is
+// rejected with a usage error before any request is made.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_find_invertedYearRange(t *testing.T) {
+	srv := replay.New(t)
+	ctx := withReplayScraper(t.Context(), srv)
+
+	var stdin, stdout, stderr bytes.Buffer
+	exit, err := run(ctx, []string{"matricula", "find", "--year-start", "1800", "--year-end", "1700"}, &stdin, &stdout, &stderr)
+	if err == nil {
+		t.Fatal("run() succeeded unexpectedly, want a validation error")
+	}
+	if exit == 0 {
+		t.Errorf("run() exit = %d, want non-zero", exit)
+	}
+	if !errors.As(err, new(usageError)) {
+		t.Errorf("run() error = %T (%v), want a usageError", err, err)
+	}
+	if got := err.Error(); !strings.Contains(got, "--year-start") || !strings.Contains(got, "--year-end") {
+		t.Errorf("run() error = %v, want it to name both year flags", err)
+	}
+	if reqs := srv.Requests(); len(reqs) != 0 {
+		t.Errorf("expected no requests, got %v", reqs)
 	}
 }
 

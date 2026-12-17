@@ -96,6 +96,13 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		filterEndYear   = cmd.Int("year-end")
 	)
 
+	if filterEndYear != 0 && filterStartYear > filterEndYear {
+		return usageError{fmt.Errorf(
+			"--year-start (%d) must not be after --year-end (%d)",
+			filterStartYear, filterEndYear,
+		)}
+	}
+
 	sink, err := newOutputSink(cmd, findCmdRegistry, cmd.Writer, logger)
 	if err != nil {
 		return cli.Exit(err, 1)
