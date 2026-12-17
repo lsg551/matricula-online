@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"io"
 	"log/slog"
+	"slices"
 	"strings"
 	"sync"
 
@@ -33,7 +34,7 @@ var printWarnStyle = lipgloss.NewStyle().
 // newPrintfHandler returns a [slog.Handler] that formats records like plain
 // printf output, omitting the timestamp and level.
 func newPrintfHandler(w io.Writer, level slog.Level, color bool) slog.Handler {
-	return &printfHandler{writer: w, level: level, color: color}
+	return &printfHandler{mu: &sync.Mutex{}, writer: w, level: level, color: color}
 }
 
 // printfHandler is a minimal [slog.Handler] that writes flat lines to its
@@ -57,10 +58,24 @@ func newPrintfHandler(w io.Writer, level slog.Level, color bool) slog.Handler {
 type printfHandler struct {
 	// mu serialises writes: slog handlers may be called concurrently (e.g. by
 	// the concurrent image download workers), and a line must not interleave.
-	mu     sync.Mutex
+	// It is a shared pointer so handlers derived via WithAttrs/WithGroup still
+	// serialise with their parent.
+	mu     *sync.Mutex
 	writer io.Writer
 	level  slog.Level
 	color  bool
+	// attrs are attributes added via WithAttrs, already resolved and qualified
+	// by the groups that were active at the time.
+	attrs []flatAttr
+	// groupPrefix is the dotted prefix built by WithGroup; it qualifies record
+	// attributes and attributes added by later WithAttrs calls.
+	groupPrefix string
+}
+
+// flatAttr is a fully resolved attribute ready to render as key=value.
+type flatAttr struct {
+	key   string
+	value string
 }
 
 func (h *printfHandler) Enabled(_ context.Context, level slog.Level) bool {
@@ -71,18 +86,45 @@ func (h *printfHandler) Handle(_ context.Context, r slog.Record) error {
 	h.mu.Lock()
 	defer h.mu.Unlock()
 
-	var line string
+	attrs := make([]flatAttr, 0, len(h.attrs)+r.NumAttrs())
+	attrs = append(attrs, h.attrs...)
+	r.Attrs(func(a slog.Attr) bool {
+		attrs = appendFlattened(attrs, a, h.groupPrefix)
+		return true
+	})
 
+	errorLevel := r.Level >= slog.LevelError
+	var (
+		errVal string
+		hasErr bool
+		rest   []string
+	)
+	for _, a := range attrs {
+		if a.key == slogErrorKey {
+			if !hasErr {
+				errVal, hasErr = a.value, true
+			}
+			if errorLevel {
+				continue // interpolated into the error line below
+			}
+		}
+		rest = append(rest, a.key+"="+a.value)
+	}
+
+	var line string
 	switch {
-	case r.Level >= slog.LevelError:
+	case errorLevel:
 		line = "error:"
 		if h.color {
 			line = printErrorStyle("error:")
 		}
 		if r.Message != "" {
-			line += " " + r.Message + ":"
+			line += " " + r.Message
 		}
-		if errVal, ok := errorValue(r); ok && errVal != "" {
+		if hasErr && errVal != "" {
+			if r.Message != "" {
+				line += ":"
+			}
 			line += " " + errVal
 		}
 	case r.Level >= slog.LevelWarn:
@@ -97,7 +139,7 @@ func (h *printfHandler) Handle(_ context.Context, r slog.Record) error {
 		line = r.Message
 	}
 
-	if rest := remainingAttrs(r, r.Level >= slog.LevelError); len(rest) > 0 {
+	if len(rest) > 0 {
 		if line != "" {
 			line += " "
 		}
@@ -108,63 +150,64 @@ func (h *printfHandler) Handle(_ context.Context, r slog.Record) error {
 	return err
 }
 
+// WithAttrs returns a new handler with the given attributes appended. The
+// attributes are resolved and qualified by the groups active on this handler,
+// and the receiver is left unchanged, matching the [slog.Handler] contract.
 func (h *printfHandler) WithAttrs(attrs []slog.Attr) slog.Handler {
-	return h
+	if len(attrs) == 0 {
+		return h
+	}
+	nh := *h
+	nh.attrs = slices.Clone(h.attrs)
+	for _, a := range attrs {
+		nh.attrs = appendFlattened(nh.attrs, a, h.groupPrefix)
+	}
+	if len(nh.attrs) == len(h.attrs) {
+		return h // all attributes were empty
+	}
+	return &nh
 }
 
+// WithGroup returns a new handler with the given group appended. An empty name
+// returns the receiver, as the [slog.Handler] contract specifies.
 func (h *printfHandler) WithGroup(name string) slog.Handler {
-	return h
+	if name == "" {
+		return h
+	}
+	nh := *h
+	nh.groupPrefix = joinKey(h.groupPrefix, name)
+	return &nh
 }
 
-// errorValue returns the value of the record's "error" attribute, if present.
-func errorValue(r slog.Record) (string, bool) {
-	var val string
-	var found bool
-	r.Attrs(func(a slog.Attr) bool {
-		if a.Key == slogErrorKey {
-			val = a.Value.String()
-			found = true
-			return false
-		}
-		return true
-	})
-	return val, found
-}
-
-// remainingAttrs returns the record's attributes as " key=value" strings. When
-// errorLevel is true (the record is at or above slog.LevelError) the "error"
-// attribute is excluded, since it is interpolated into the line already;
-// otherwise it renders as a regular "error=<value>" attribute. Nested groups
-// are flattened into dotted keys, e.g. "group.key=value".
-func remainingAttrs(r slog.Record, errorLevel bool) []string {
-	var rest []string
-	r.Attrs(func(a slog.Attr) bool {
-		if a.Key == slogErrorKey && errorLevel {
-			return true
-		}
-		rest = append(rest, flattenAttr(a, a.Key)...)
-		return true
-	})
-	return rest
-}
-
-// flattenAttr renders an attribute as " key=value", descending into groups and
-// joining nested keys with ".".
-func flattenAttr(a slog.Attr, prefix string) []string {
+// appendFlattened resolves a and appends its flattened key/value pairs to out,
+// qualified by prefix. An empty group key is inlined: its children keep the
+// current prefix. Zero attributes and groups that contain no attributes are
+// elided, as the [slog.Handler] contract requires.
+func appendFlattened(out []flatAttr, a slog.Attr, prefix string) []flatAttr {
+	a.Value = a.Value.Resolve()
+	if a.Equal(slog.Attr{}) {
+		return out
+	}
 	if a.Value.Kind() == slog.KindGroup {
-		var out []string
+		childPrefix := prefix
+		if a.Key != "" {
+			childPrefix = joinKey(prefix, a.Key)
+		}
 		for _, sub := range a.Value.Group() {
-			key := sub.Key
-			if prefix != "" {
-				key = prefix + "." + sub.Key
-			}
-			if sub.Value.Kind() == slog.KindGroup {
-				out = append(out, flattenAttr(sub, key)...)
-			} else {
-				out = append(out, key+"="+sub.Value.String())
-			}
+			out = appendFlattened(out, sub, childPrefix)
 		}
 		return out
 	}
-	return []string{prefix + "=" + a.Value.String()}
+	return append(out, flatAttr{key: joinKey(prefix, a.Key), value: a.Value.String()})
+}
+
+// joinKey joins a dotted prefix and a key, avoiding empty path components.
+func joinKey(prefix, key string) string {
+	if prefix == "" {
+		return key
+	}
+	if key == "" {
+		return prefix
+	}
+	return prefix + "." + key
 }
