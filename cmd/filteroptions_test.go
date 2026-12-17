@@ -55,8 +55,10 @@ func Test_find_dioceseIDs(t *testing.T) {
 }
 
 // Test_run_exitCodeZero ensures a code-0 cli.ExitCoder is reported as success.
+//
+//nolint:paralleltest // stubs the package-level diocese fetch
 func Test_run_exitCodeZero(t *testing.T) {
-	t.Parallel()
+	stubDioceseOptions(t, map[int]string{1: "Foo"})
 
 	exit, err := run(t.Context(), []string{"matricula", "find", "--diocese-ids"}, &bytes.Buffer{}, &bytes.Buffer{}, &bytes.Buffer{})
 	if err != nil {

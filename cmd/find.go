@@ -7,7 +7,7 @@ import (
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/internal/exporter"
-	v "github.com/lsg551/matricula-online/internal/validators"
+	"github.com/lsg551/matricula-online/internal/ui"
 
 	"github.com/urfave/cli/v3"
 )
@@ -47,8 +47,8 @@ filters may not be accurate or result in undefined behaviour.`,
 			outputFlag(),
 			// TODO: implement the --parallel flag for this command.
 			// Prerequisite: the scraper needs to support this, because it returns
-			// a channel of results... Ideally, implement this in the scraper's http
-			// client
+			// an iterator of results... Ideally, implement this in the scraper's
+			// http client
 			// parallelFlag,
 			&cli.BoolFlag{
 				Name:   "diocese-ids",
@@ -71,14 +71,14 @@ filters may not be accurate or result in undefined behaviour.`,
 				Usage:       "filter by start year of available church books",
 				Category:    "filter",
 				HideDefault: true,
-				Validator:   v.WrapExit(v.ValidateYear, 1),
+				Validator:   validateYear,
 			},
 			&cli.IntFlag{
 				Name:        "year-end",
 				Usage:       "filter by end year of available church books",
 				Category:    "filter",
 				HideDefault: true,
-				Validator:   v.WrapExit(v.ValidateYear, 1),
+				Validator:   validateYear,
 			},
 		},
 	}
@@ -126,10 +126,10 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 	)
 
 	n := 0
-	hadError := false
+	failures := 0
 	for item := range results {
 		if item.Error != nil {
-			hadError = true
+			failures++
 			cliLogger.Error("", "error", item.Error)
 			continue
 		}
@@ -141,9 +141,20 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 	if err := ctx.Err(); err != nil {
 		return err // bubble context up to main
 	}
-	if n == 0 && !hadError {
+	if failures > 0 {
+		return cli.Exit(fmt.Errorf("search failed: %d error%s", failures, ui.Plural(failures, "s")), 1)
+	}
+	if n == 0 {
 		cliLogger.Info("no search results found")
 	}
 
+	return nil
+}
+
+// validateYear validates the 4-digit year filter flags.
+func validateYear(i int) error {
+	if i < 1000 || i > 2999 {
+		return fmt.Errorf("year must be between 1000 and 2999: %d", i)
+	}
 	return nil
 }

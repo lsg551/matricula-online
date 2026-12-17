@@ -3,10 +3,12 @@ package main
 import (
 	"context"
 	"fmt"
+	"log/slog"
 	"net/http"
 
 	"github.com/lsg551/matricula-online"
 	"github.com/lsg551/matricula-online/extract"
+	"github.com/lsg551/matricula-online/internal/httpclient"
 	"github.com/lsg551/matricula-online/internal/util"
 
 	"github.com/PuerkitoBio/goquery"
@@ -18,27 +20,29 @@ import (
 //
 // HACK: don't start a scraper, just get the raw and *empty* search page.
 var fetchDioceseOptions = func(ctx context.Context) (map[int]string, error) {
-	req, err := http.NewRequestWithContext(ctx, http.MethodGet, matricula.DefaultSearchURL, nil)
+	url := matricula.DefaultSearchURL
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, url, nil)
 	if err != nil {
-		return nil, fmt.Errorf("create request: %w", err)
+		return nil, fmt.Errorf("fetch diocese filter options from %s: create request: %w", url, err)
 	}
-	res, err := http.DefaultClient.Do(req)
+	client := httpclient.New(slog.Default())
+	res, err := client.Do(req)
 	if err != nil {
-		return nil, fmt.Errorf("get search page: %w", err)
+		return nil, fmt.Errorf("fetch diocese filter options from %s: %w", url, err)
 	}
 	defer res.Body.Close()
 	if res.StatusCode != http.StatusOK {
-		return nil, fmt.Errorf("get search page: status %d", res.StatusCode)
+		return nil, fmt.Errorf("fetch diocese filter options from %s: status %d", url, res.StatusCode)
 	}
 
 	s, err := goquery.NewDocumentFromReader(res.Body)
 	if err != nil {
-		return nil, fmt.Errorf("parse search page: %w", err)
+		return nil, fmt.Errorf("fetch diocese filter options from %s: parse search page: %w", url, err)
 	}
 
 	options, err := extract.SearchDioceseMap(s.Selection)
 	if err != nil {
-		return nil, fmt.Errorf("extract filter options: %w", err)
+		return nil, fmt.Errorf("fetch diocese filter options from %s: extract: %w", url, err)
 	}
 	return options, nil
 }
