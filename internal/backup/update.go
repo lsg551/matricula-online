@@ -64,57 +64,49 @@ func (b *Backup) UpdateCache(ctx context.Context) (<-chan CacheUpdateEvent, erro
 	go func() {
 		defer close(eventCh)
 
-		resultCh := s.SearchResults(ctx)
 		var (
 			total            int
 			hasSearchResults bool
 		)
 
-		for resultCh != nil {
-			select {
-			case <-ctx.Done():
-				return
-
-			case item, ok := <-resultCh:
-				if !ok {
-					resultCh = nil
-					continue
+		for item := range s.SearchResults(ctx) {
+			if item.Error != nil {
+				eventCh <- CacheUpdateEventError{
+					Error: fmt.Errorf("fetch search results: %w", item.Error),
 				}
+				continue
+			}
 
-				if item.Error != nil {
-					eventCh <- CacheUpdateEventError{
-						Error: fmt.Errorf("fetch search results: %w", item.Error),
-					}
-					continue
+			hasSearchResults = true
+
+			if total == 0 {
+				total = item.Total
+				eventCh <- CacheUpdateEventTotalKnown{Total: total}
+			}
+
+			if exists, err := isParishCached(ctx, db, item.Result.URL); err != nil {
+				eventCh <- CacheUpdateEventError{
+					Error: fmt.Errorf("check if parish %s is cached: %w", item.Result.URL, err),
 				}
-
-				hasSearchResults = true
-
-				if total == 0 {
-					total = item.Total
-					eventCh <- CacheUpdateEventTotalKnown{Total: total}
-				}
-
-				if exists, err := isParishCached(ctx, db, item.Result.URL); err != nil {
-					eventCh <- CacheUpdateEventError{
-						Error: fmt.Errorf("check if parish %s is cached: %w", item.Result.URL, err),
-					}
-					continue
-				} else if exists {
-					eventCh <- CacheUpdateEventRediscovered{
-						ParishURL: item.Result.URL,
-					}
-					continue
-				}
-
-				eventCh <- CacheUpdateEventNewParish{
+				continue
+			} else if exists {
+				eventCh <- CacheUpdateEventRediscovered{
 					ParishURL: item.Result.URL,
 				}
-
-				// NOTE: from now on, [CacheUpdateEventFinished] must be emitted once
-
-				processSearchResult(ctx, db, s, item.Result.URL, eventCh)
+				continue
 			}
+
+			eventCh <- CacheUpdateEventNewParish{
+				ParishURL: item.Result.URL,
+			}
+
+			// NOTE: from now on, [CacheUpdateEventFinished] must be emitted once
+
+			processSearchResult(ctx, db, s, item.Result.URL, eventCh)
+		}
+
+		if ctx.Err() != nil {
+			return
 		}
 
 		//nolint:staticcheck // SA9003: dead branch kept intentionally, open TODO

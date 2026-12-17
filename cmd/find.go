@@ -2,12 +2,10 @@ package main
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log/slog"
 
 	"github.com/lsg551/matricula-online"
-	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/exporter"
 	v "github.com/lsg551/matricula-online/internal/validators"
 
@@ -117,7 +115,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 	if filterStartYear != 0 || filterEndYear != 0 {
 		searchOptions = append(searchOptions, matricula.WithDateFilter(filterStartYear, filterEndYear))
 	}
-	resultCh := scraper.SearchResults(ctx, searchOptions...)
+	results := scraper.SearchResults(ctx, searchOptions...)
 	logger.Debug(
 		"applied search filters",
 		"place", filterPlace,
@@ -127,31 +125,24 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		"date_filter_active", filterStartYear != 0 || filterEndYear != 0,
 	)
 
-	for resultCh != nil {
-		select {
-		case <-ctx.Done():
-			// bubble context cancellation up to main
-			return ctx.Err()
-
-		case item, ok := <-resultCh:
-			if !ok {
-				resultCh = nil
-				continue
-			}
-			if item.Error != nil {
-				if errors.Is(item.Error, extract.ErrNoSearchResults) {
-					// a search that yields no results is a normal outcome, not
-					// an error
-					cliLogger.Info("no search results found")
-				} else {
-					cliLogger.Error("", "error", item.Error)
-				}
-				continue
-			}
-			if err := sink.Export(*item.Result); err != nil {
-				return cli.Exit(fmt.Errorf("export result %q: %w", item.Result.URL, err), 1)
-			}
+	n := 0
+	hadError := false
+	for item := range results {
+		if item.Error != nil {
+			hadError = true
+			cliLogger.Error("", "error", item.Error)
+			continue
 		}
+		n++
+		if err := sink.Export(*item.Result); err != nil {
+			return cli.Exit(fmt.Errorf("export result %q: %w", item.Result.URL, err), 1)
+		}
+	}
+	if err := ctx.Err(); err != nil {
+		return err // bubble context up to main
+	}
+	if n == 0 && !hadError {
+		cliLogger.Info("no search results found")
 	}
 
 	return nil

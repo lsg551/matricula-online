@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"iter"
 	"net/url"
 
 	"github.com/PuerkitoBio/goquery"
@@ -14,8 +15,8 @@ import (
 // SearchResult is an individual search result yielded by [Scraper.SearchResults].
 // The entity might only carry an error (check the Error field is non-nil).
 type SearchResult struct {
-	// Error is non-nil if an error was encountered while scraping or
-	// post-processing the search result.
+	// Error is non-nil if scraping or parsing a page or one of its results
+	// failed.
 	Error error
 	// Total is the number of search results.
 	Total int
@@ -33,35 +34,34 @@ type searchPage struct {
 	Done    bool
 }
 
-// SearchResults scrapes Matricula Online's [search results page].
+// SearchResults scrapes Matricula Online's [search results page] and returns an
+// iterator over [SearchResult]s.
 //
 // If no search criteria ([SearchOption]) are configured, the search may yield
 // all parishes/locations hosted on Matricula Online.
 //
-// A channel is returned, yielding [SearchResult]s, carrying errors or one of
-// of the following signals:
+// The sequence is pulled lazily, one page at a time. A search that finds
+// nothing yields no values and no error. Scraping or parsing failures are
+// yielded as [SearchResult]s with Error set; a fatal error ends the sequence.
 //
-//   - [extract.ErrNoSearchResults] if the search did not yield any results;
-//     the channel will be closed afterwards.
-//
-// The total number of results is included in each [SearchResult] and the
+// The total number of results is included in [SearchResult.Total] and the
 // current index of each result can be obtained from [SearchEntry.Index].
 //
 // [search results page]: https://data.matricula-online.eu/en/suchen/
-func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-chan SearchResult {
-	resultCh := make(chan SearchResult, 100) // buffer a few pages of results
-
-	go func() {
-		defer close(resultCh)
-
+func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) iter.Seq[SearchResult] {
+	return func(yield func(SearchResult) bool) {
 		var total int // number of results in total
 		nextURL := NewSearchURL(opts...)
 
-		for ctx.Err() == nil {
+		for {
+			if ctx.Err() != nil {
+				return
+			}
+
 			page, err := s.fetchSearchPage(ctx, nextURL)
 			if err != nil {
 				if ctx.Err() == nil {
-					resultCh <- SearchResult{Error: fmt.Errorf("search page: %w", err)}
+					yield(SearchResult{Error: fmt.Errorf("search page: %w", err)})
 				}
 				return
 			}
@@ -69,20 +69,37 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) <-cha
 			if total == 0 {
 				total = page.Total
 			}
-			for _, err := range page.Errors {
-				resultCh <- SearchResult{Error: err}
-			}
-			for _, r := range page.Results {
-				resultCh <- SearchResult{Total: total, Result: r}
+			if !yieldSearchPage(ctx, yield, page, total) {
+				return
 			}
 			if page.Done {
 				return
 			}
 			nextURL = page.Next
 		}
-	}()
+	}
+}
 
-	return resultCh
+// yieldSearchPage yields the errors and results of a single page. It reports
+// false once the consumer stopped the iteration or ctx is done.
+func yieldSearchPage(ctx context.Context, yield func(SearchResult) bool, page searchPage, total int) bool {
+	for _, err := range page.Errors {
+		if ctx.Err() != nil {
+			return false
+		}
+		if !yield(SearchResult{Error: err}) {
+			return false
+		}
+	}
+	for _, r := range page.Results {
+		if ctx.Err() != nil {
+			return false
+		}
+		if !yield(SearchResult{Total: total, Result: r}) {
+			return false
+		}
+	}
+	return true
 }
 
 // fetchSearchPage fetches and parses a single page of search results.
@@ -105,9 +122,8 @@ func (s *Scraper) fetchSearchPage(ctx context.Context, url string) (searchPage, 
 // single page, resolving the pagination href against baseURL.
 func (s *Scraper) parseSearchPage(baseURL string, page *goquery.Selection) (searchPage, error) {
 	results, errs := extract.SearchResults(page)
-	// a page with no results at all is signalled to the caller
 	if len(errs) == 1 && errors.Is(errs[0], extract.ErrNoSearchResults) {
-		return searchPage{}, errs[0]
+		return searchPage{Done: true}, nil
 	}
 
 	var total int

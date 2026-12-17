@@ -5,7 +5,6 @@ import (
 	"errors"
 	"reflect"
 	"testing"
-	"time"
 
 	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/replay"
@@ -66,14 +65,12 @@ func TestScraper_SearchResults_noResults(t *testing.T) {
 	t.Parallel()
 	s := testScraper(replay.New(t))
 
-	var gotErr error
+	var got []SearchResult
 	for res := range s.SearchResults(context.Background(), WithPlace("abcdefg")) {
-		if res.Error != nil {
-			gotErr = res.Error
-		}
+		got = append(got, res)
 	}
-	if !errors.Is(gotErr, extract.ErrNoSearchResults) {
-		t.Errorf("error = %v, want errors.Is %v", gotErr, extract.ErrNoSearchResults)
+	if len(got) != 0 {
+		t.Errorf("results = %+v, want none for an empty search", got)
 	}
 }
 
@@ -94,18 +91,61 @@ func TestScraper_SearchResults_error(t *testing.T) {
 
 func TestScraper_SearchResults_contextCanceled(t *testing.T) {
 	t.Parallel()
-	s := testScraper(replay.New(t))
+	srv := replay.New(t)
+	s := testScraper(srv)
 
 	ctx, cancel := context.WithCancel(context.Background())
 	cancel()
 
-	resultCh := s.SearchResults(ctx)
-	select {
-	case res, ok := <-resultCh:
-		if ok {
-			t.Errorf("expected the channel to close, got %+v", res)
-		}
-	case <-time.After(5 * time.Second):
-		t.Fatal("SearchResults did not close on a cancelled context")
+	var results []SearchResult
+	for res := range s.SearchResults(ctx) {
+		results = append(results, res)
+	}
+	if len(results) != 0 {
+		t.Errorf("results = %+v, want none on a cancelled context", results)
+	}
+	if got := len(srv.Requests()); got != 0 {
+		t.Errorf("requests = %d, want 0 on a cancelled context", got)
+	}
+}
+
+// TestScraper_SearchResults_cancelMidPage checks that cancelling while
+// consuming results stops the iteration promptly, without draining the rest of
+// the current page.
+func TestScraper_SearchResults_cancelMidPage(t *testing.T) {
+	t.Parallel()
+	s := testScraper(replay.New(t))
+
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+	n := 0
+	for range s.SearchResults(ctx) {
+		n++
+		cancel() // cancel from inside the consumer
+	}
+	if n != 1 {
+		t.Errorf("consumed %d results after cancellation, want 1", n)
+	}
+}
+
+// TestScraper_SearchResults_earlyBreak checks that breaking out of the range
+// loop stops the lazy iterator without fetching the next page.
+func TestScraper_SearchResults_earlyBreak(t *testing.T) {
+	t.Parallel()
+	srv := replay.New(t)
+	s := testScraper(srv)
+
+	var first SearchResult
+	found := false
+	for res := range s.SearchResults(context.Background()) {
+		first = res
+		found = true
+		break
+	}
+	if !found || first.Error != nil {
+		t.Fatalf("first result = %+v, want a search entry", first)
+	}
+	if got := len(srv.Requests()); got != 1 {
+		t.Errorf("requests = %d, want 1 (only the first page was fetched)", got)
 	}
 }
