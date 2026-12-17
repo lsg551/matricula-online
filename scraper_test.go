@@ -5,6 +5,7 @@ import (
 	"errors"
 	"flag"
 	"fmt"
+	"net/http"
 	"os"
 	"strings"
 	"testing"
@@ -51,8 +52,27 @@ func TestMain(m *testing.M) {
 func testScraper(srv *replay.Server) *Scraper {
 	return NewScraper(
 		WithBaseURL(srv.URL),
-		WithHTTPClient(*srv.Client()),
+		WithHTTPClient(srv.Client()),
 	)
+}
+
+// TestWithHTTPClient checks that a custom client is installed and that a nil
+// client leaves the default one in place.
+func TestWithHTTPClient(t *testing.T) {
+	t.Parallel()
+
+	custom := &http.Client{}
+	if got := NewScraper(WithHTTPClient(custom)); got.client != custom {
+		t.Error("NewScraper(WithHTTPClient(custom)) did not install the custom client")
+	}
+
+	def := NewScraper(WithHTTPClient(nil))
+	if def.client == nil {
+		t.Fatal("NewScraper(WithHTTPClient(nil)) left the scraper without an HTTP client")
+	}
+	if def.client == custom {
+		t.Error("NewScraper(WithHTTPClient(nil)) installed a custom client")
+	}
 }
 
 // document parses the recorded response body for the given URL.

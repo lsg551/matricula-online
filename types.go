@@ -11,6 +11,7 @@ package matricula
 // [types] package.
 
 import (
+	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/types"
 )
 
@@ -26,6 +27,9 @@ type ChurchRegister = types.ChurchRegister
 // Coordinates can be extracted for most parishes from the embedded map
 // on the parish page.
 type Coordinates = types.Coordinates
+
+// ImageSource is a single image of a church register.
+type ImageSource = extract.ImageSource
 
 // Parish represents the full information about a parish, including metadata,
 // coordinates, church registers and possibly an external reference, if no

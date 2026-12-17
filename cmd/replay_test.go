@@ -28,7 +28,7 @@ func withReplayScraper(ctx context.Context, srv *replay.Server) context.Context 
 	factory := scraperFactory(func(opts ...matricula.ScraperOption) *matricula.Scraper {
 		opts = append(opts,
 			matricula.WithBaseURL(srv.URL),
-			matricula.WithHTTPClient(*srv.Client()),
+			matricula.WithHTTPClient(srv.Client()),
 		)
 		return matricula.NewScraper(opts...)
 	})

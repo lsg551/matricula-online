@@ -133,7 +133,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 	client := httpclient.New(logger, httpclient.WithRetryStatus(statusSink.status))
 	s := newScraper(ctx,
 		matricula.WithLogger(logger),
-		matricula.WithHTTPClient(*client),
+		matricula.WithHTTPClient(client),
 	)
 
 	stats := &imageDownloadStats{

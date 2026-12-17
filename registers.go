@@ -26,7 +26,7 @@ import (
 // If url is not valid, [ErrInvalidURL] is returned. If url is valid but does
 // not point to a church register, another untyped error is returned. Other
 // errors may be returned for various network or parsing issues.
-func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]extract.ImageSource, error) {
+func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]ImageSource, error) {
 	u, err := NewURL(url)
 	if err != nil {
 		return nil, err
@@ -146,7 +146,7 @@ func WithConcurrency(concurrent int) ScrapeChurchRegisterImagesOption {
 // control this limit.
 func (s *Scraper) ChurchRegisterImages(
 	ctx context.Context,
-	urls []extract.ImageSource,
+	urls []ImageSource,
 	opts ...ScrapeChurchRegisterImagesOption,
 ) <-chan Image {
 	options := scrapeChurchRegisterImagesOptions{
