@@ -12,19 +12,19 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-// validateURL checks that the url is valid and of resource type t.
-// The parsed [matricula.URL] is returned if valid, otherwise an error.
-func validateURL(url string, t matricula.URLResource) (matricula.URL, error) {
+// validateURL parses a Matricula url and determines its resource level.
+// The parsed [matricula.URL] and its [matricula.URLResource] are returned if
+// the url is valid, otherwise an error.
+func validateURL(url string) (matricula.URL, matricula.URLResource, error) {
 	u, err := matricula.NewURL(url)
 	if err != nil {
-		return matricula.URL{}, err
+		return matricula.URL{}, 0, err
 	}
-	if r, err := u.Resource(); err != nil {
-		return matricula.URL{}, err
-	} else if r != t {
-		return matricula.URL{}, fmt.Errorf("url not a %s: %s", t.String(), url)
+	r, err := u.Resource()
+	if err != nil {
+		return matricula.URL{}, 0, err
 	}
-	return u, nil
+	return u, r, nil
 }
 
 // collectURLs validates each url string in input against the resource type t,
@@ -41,14 +41,17 @@ func collectURLs(input []string, t matricula.URLResource) ([]matricula.URL, int,
 	duplicates := 0
 
 	for i, u := range input {
-		url, err := validateURL(u, t)
+		url, resource, err := validateURL(u)
 		switch {
-		case err != nil && errors.Is(err, matricula.ErrInvalidURL):
+		case errors.Is(err, matricula.ErrInvalidURL):
 			return nil, 0, cli.Exit(fmt.Sprintf("invalid matricula url (#%d): %s", i+1, u), 1)
-		case err != nil && errors.Is(err, matricula.ErrUnknownResource):
-			return nil, 0, cli.Exit(fmt.Sprintf("url not a %s (#%d): %s", t.String(), i+1, u), 1)
+		case errors.Is(err, matricula.ErrUnknownResource):
+			return nil, 0, cli.Exit(fmt.Sprintf("cannot tell the resource level of url (#%d): %s", i+1, u), 1)
 		case err != nil:
-			return nil, 0, cli.Exit(fmt.Errorf("parsing url (#%d): %s: %w", i+1, u, err), 1)
+			return nil, 0, cli.Exit(fmt.Errorf("parse url (#%d): %w", i+1, err), 1)
+		}
+		if resource != t {
+			return nil, 0, cli.Exit(fmt.Sprintf("#%d: %s is a %s URL, expected a %s", i+1, u, resource, t), 1)
 		}
 
 		parts, err := url.Parts()
@@ -109,18 +112,6 @@ func readInput(r io.Reader) ([]string, error) {
 		return nil, fmt.Errorf("read: %w", err)
 	}
 	return lines, nil
-}
-
-// readStdin reads non-empty, trimmed lines from stdin-like input.
-//
-// Example:
-//
-//	urls, err := readStdin(os.Stdin)
-//
-// Note that this function should not be used when the reader/stream
-// is an interactive terminal, which should be checked beforehand.
-func readStdin(r io.Reader) ([]string, error) {
-	return readInput(r)
 }
 
 // =============================================================================

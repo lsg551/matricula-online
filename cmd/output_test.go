@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/lsg551/matricula-online/internal/exporter"
@@ -26,11 +27,12 @@ func Test_inferFormat(t *testing.T) {
 	t.Parallel()
 
 	type inferFormatTest struct {
-		name      string
-		path      string // user-provided value, usually --output <path>
-		want      string // expected exporter key
-		wantErr   bool
-		wantErrIs error
+		name           string
+		path           string // user-provided value, usually --output <path>
+		want           string // expected exporter key
+		wantErr        bool
+		wantErrIs      error
+		wantErrContain string
 	}
 
 	tests := []inferFormatTest{
@@ -93,34 +95,42 @@ func Test_inferFormat(t *testing.T) {
 		},
 		// --- negative test cases ---
 		{
-			name:      "json instead of jsonl suffix",
-			path:      "output.json",
-			wantErr:   true,
-			wantErrIs: ErrInvalidExportFormat,
+			name:           "json instead of jsonl suffix",
+			path:           "output.json",
+			wantErr:        true,
+			wantErrIs:      ErrInvalidExportFormat,
+			wantErrContain: `"output.json" (valid formats: csv, jsonl, mock, xml)`,
 		},
 		{
-			name:    "hidden file with no extension but name==format",
-			path:    "test/.jsonl",
-			wantErr: true,
+			name:           "hidden file with no extension but name==format",
+			path:           "test/.jsonl",
+			wantErr:        true,
+			wantErrIs:      ErrInvalidExportFormat,
+			wantErrContain: `"test/.jsonl" has no format extension`,
 		},
 		{
-			name:    "hidden file with no extension but name==format",
-			path:    ".csv",
-			want:    "",
-			wantErr: true,
+			name:           "hidden file with no extension but name==format",
+			path:           ".csv",
+			want:           "",
+			wantErr:        true,
+			wantErrIs:      ErrInvalidExportFormat,
+			wantErrContain: `".csv" has no format extension`,
 		},
 		{
-			name:      "invalid .xlsx extension",
-			path:      "output.xlsx",
-			want:      "",
-			wantErr:   true,
-			wantErrIs: ErrInvalidExportFormat,
+			name:           "invalid .xlsx extension",
+			path:           "output.xlsx",
+			want:           "",
+			wantErr:        true,
+			wantErrIs:      ErrInvalidExportFormat,
+			wantErrContain: `"output.xlsx" (valid formats: csv, jsonl, mock, xml)`,
 		},
 		{
-			name:    "no extension",
-			path:    "output",
-			want:    "",
-			wantErr: true,
+			name:           "no extension",
+			path:           "output",
+			want:           "",
+			wantErr:        true,
+			wantErrIs:      ErrInvalidExportFormat,
+			wantErrContain: `"output" has no format extension (valid formats: csv, jsonl, mock, xml)`,
 		},
 	}
 
@@ -143,6 +153,9 @@ func Test_inferFormat(t *testing.T) {
 			if tt.wantErrIs != nil && !errors.Is(gotErr, tt.wantErrIs) {
 				t.Fatalf("inferFormat() error = %v, wantErrIs %v", gotErr, tt.wantErrIs)
 			}
+			if tt.wantErrContain != "" && (gotErr == nil || !strings.Contains(gotErr.Error(), tt.wantErrContain)) {
+				t.Fatalf("inferFormat() error = %v, want it to contain %q", gotErr, tt.wantErrContain)
+			}
 			if gotErr == nil && got.Suffix() != tt.want {
 				t.Fatalf("inferFormat() got = %v, want %v", got.Suffix(), tt.want)
 			}
@@ -160,13 +173,14 @@ func Test_resolveExportFormat(t *testing.T) {
 	t.Parallel()
 
 	tests := []struct {
-		name      string
-		output    string // --output value
-		setFormat bool   // whether --format was explicitly set
-		format    string // --format value (only used if setFormat)
-		want      string // expected resolved format
-		wantErr   bool
-		wantErrIs error
+		name           string
+		output         string // --output value
+		setFormat      bool   // whether --format was explicitly set
+		format         string // --format value (only used if setFormat)
+		want           string // expected resolved format
+		wantErr        bool
+		wantErrIs      error
+		wantErrContain string
 	}{
 		{
 			name:      "--format set wins over --output extension",
@@ -193,22 +207,27 @@ func Test_resolveExportFormat(t *testing.T) {
 			want:   "mock",
 		},
 		{
-			name:      "unset format and unknown output extension errors",
-			output:    "out.xlsx",
-			wantErr:   true,
-			wantErrIs: ErrInvalidExportFormat,
+			name:           "unset format and unknown output extension errors",
+			output:         "out.xlsx",
+			wantErr:        true,
+			wantErrIs:      ErrInvalidExportFormat,
+			wantErrContain: `"out.xlsx" (valid formats: csv, jsonl, mock, xml)`,
 		},
 		{
-			name:    "unset format and output without extension errors",
-			output:  "out",
-			wantErr: true,
+			name:           "unset format and output without extension errors",
+			output:         "out",
+			wantErr:        true,
+			wantErrIs:      ErrInvalidExportFormat,
+			wantErrContain: `"out" has no format extension`,
 		},
 		{
-			name:      "--format set but not in registry errors",
-			output:    "out.csv",
-			setFormat: true,
-			format:    "nope", // not in mockRegistry
-			wantErr:   true,
+			name:           "--format set but not in registry errors",
+			output:         "out.csv",
+			setFormat:      true,
+			format:         "nope", // not in mockRegistry
+			wantErr:        true,
+			wantErrIs:      ErrInvalidExportFormat,
+			wantErrContain: `"nope" (valid formats: csv, jsonl, mock, xml)`,
 		},
 	}
 
@@ -229,6 +248,9 @@ func Test_resolveExportFormat(t *testing.T) {
 			}
 			if tt.wantErrIs != nil && !errors.Is(gotErr, tt.wantErrIs) {
 				t.Fatalf("resolveExportFormat() error = %v, wantErrIs %v", gotErr, tt.wantErrIs)
+			}
+			if tt.wantErrContain != "" && (gotErr == nil || !strings.Contains(gotErr.Error(), tt.wantErrContain)) {
+				t.Fatalf("resolveExportFormat() error = %v, want it to contain %q", gotErr, tt.wantErrContain)
 			}
 			if gotErr == nil && got.Suffix() != tt.want {
 				t.Fatalf("resolveExportFormat() got = %v, want %v", got.Suffix(), tt.want)

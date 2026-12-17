@@ -98,7 +98,7 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 
 	sink, err := newOutputSink(cmd, findCmdRegistry, cmd.Writer, logger)
 	if err != nil {
-		return cli.Exit(fmt.Errorf("create sink: %w", err), 1)
+		return cli.Exit(err, 1)
 	}
 	defer sink.Close()
 	logger.Debug(

@@ -51,9 +51,10 @@ func (nopCloser) Close() error { return nil }
 
 // inferFormat tries to infer [exporter.Exporter] from the given file path.
 // It looks up its file extension in the provided [exporter.Registry].
-// If no match is found, [ErrInvalidExportFormat] is returned. Dynamic errors
-// may be returned as well.
+// If no match is found, an error matching [ErrInvalidExportFormat] is
+// returned, naming the path and the valid formats.
 func inferFormat(path string, r exporter.Registry) (exporter.Exporter, error) {
+	validFormats := strings.Join(r.Suffixes(), ", ")
 	// Edge case: `.jsonl` (a hidden file with no extension but name == format)
 	// is resolved by [filepath.Ext] to `jsonl`. To prevent this from being
 	// misinterpreted as a valid format, the function checks that the stem of
@@ -62,14 +63,14 @@ func inferFormat(path string, r exporter.Registry) (exporter.Exporter, error) {
 	ext := filepath.Ext(base)
 	stem := strings.TrimSuffix(base, ext)
 	if ext == "" || stem == "" {
-		return nil, fmt.Errorf("parse output file extension: %s", path)
+		return nil, fmt.Errorf("%w: %q has no format extension (valid formats: %s)", ErrInvalidExportFormat, path, validFormats)
 	}
 	for suffix := range r {
 		if strings.EqualFold(ext[1:], suffix) {
 			return r[suffix], nil
 		}
 	}
-	return nil, ErrInvalidExportFormat
+	return nil, fmt.Errorf("%w: %q (valid formats: %s)", ErrInvalidExportFormat, path, validFormats)
 }
 
 // resolveExportFormat determines the effective export format for the given
@@ -87,7 +88,7 @@ func resolveExportFormat(cmd flagState, registry exporter.Registry, output, form
 		// --format is the source of truth and wins over --output.
 		exp, ok := registry.ExporterBySuffix(format)
 		if !ok {
-			return nil, fmt.Errorf("unknown format: %v", format)
+			return nil, fmt.Errorf("%w: %q (valid formats: %s)", ErrInvalidExportFormat, format, strings.Join(registry.Suffixes(), ", "))
 		}
 		return exp, nil
 	}

@@ -102,24 +102,6 @@ func Test_readInput(t *testing.T) {
 	}
 }
 
-// Test_readStdin tests the [readStdin] function.
-//
-// The internal logic is outsourced to [readInput] and [Test_readInput], so
-// there's not a lot to test here.
-func Test_readStdin(t *testing.T) {
-	t.Parallel()
-	stdin := bytes.NewBufferString("first\nsecond\n")
-
-	got, err := readStdin(stdin)
-	if err != nil {
-		t.Fatalf("readStdin() err=%v", err)
-	}
-	want := []string{"first", "second"}
-	if !reflect.DeepEqual(got, want) {
-		t.Fatalf("readStdin() got=%v want=%v", got, want)
-	}
-}
-
 // Test_streamIsTerminal tests the [streamIsTerminal] function.
 func Test_streamIsTerminal(t *testing.T) {
 	t.Parallel()
@@ -187,12 +169,13 @@ func Test_collectURLs_dedupe(t *testing.T) {
 	)
 
 	tests := []struct {
-		name       string
-		input      []string
-		resource   matricula.URLResource
-		want       []string
-		duplicates int
-		wantErr    bool
+		name           string
+		input          []string
+		resource       matricula.URLResource
+		want           []string
+		duplicates     int
+		wantErr        bool
+		wantErrContain string
 	}{
 		{
 			name:     "distinct registers keep their order",
@@ -232,16 +215,32 @@ func Test_collectURLs_dedupe(t *testing.T) {
 			duplicates: 1,
 		},
 		{
-			name:     "invalid url still fails",
-			input:    []string{"not a url"},
-			resource: matricula.URLResourceRegister,
-			wantErr:  true,
+			name:           "invalid url still fails",
+			input:          []string{"not a url"},
+			resource:       matricula.URLResourceRegister,
+			wantErr:        true,
+			wantErrContain: "invalid matricula url",
 		},
 		{
-			name:     "wrong resource still fails",
-			input:    []string{parish},
-			resource: matricula.URLResourceRegister,
-			wantErr:  true,
+			name:           "parish url passed where a register is expected",
+			input:          []string{parish},
+			resource:       matricula.URLResourceRegister,
+			wantErr:        true,
+			wantErrContain: "is a parish URL, expected a church register",
+		},
+		{
+			name:           "register url passed where a parish is expected",
+			input:          []string{register},
+			resource:       matricula.URLResourceParish,
+			wantErr:        true,
+			wantErrContain: "is a church register URL, expected a parish",
+		},
+		{
+			name:           "unknown resource level fails",
+			input:          []string{"https://data.matricula-online.eu/de/deutschland/"},
+			resource:       matricula.URLResourceParish,
+			wantErr:        true,
+			wantErrContain: "cannot tell the resource level",
 		},
 	}
 
@@ -252,6 +251,9 @@ func Test_collectURLs_dedupe(t *testing.T) {
 			if tt.wantErr {
 				if err == nil {
 					t.Fatalf("collectURLs() succeeded unexpectedly: %v", got)
+				}
+				if tt.wantErrContain != "" && !strings.Contains(err.Error(), tt.wantErrContain) {
+					t.Errorf("collectURLs() error = %v, want it to contain %q", err, tt.wantErrContain)
 				}
 				return
 			}
