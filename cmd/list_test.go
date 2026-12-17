@@ -5,6 +5,8 @@ import (
 	"encoding/json"
 	"errors"
 	"io"
+	"os"
+	"path/filepath"
 	"reflect"
 	"strings"
 	"testing"
@@ -86,6 +88,40 @@ func Test_list_bestEffort(t *testing.T) {
 	}
 	if got.URL != parishURL {
 		t.Errorf("output URL = %q, want %q (the scraped parish must still be exported)", got.URL, parishURL)
+	}
+}
+
+// Test_list_invalidURLKeepsOutputFile checks that an invalid URL aborts before
+// the output file is opened: the existing file must not be truncated.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_list_invalidURLKeepsOutputFile(t *testing.T) {
+	srv := replay.New(t)
+	ctx := withReplayScraper(t.Context(), srv)
+
+	out := filepath.Join(t.TempDir(), "existing.jsonl")
+	const want = "{\"keep\":\"me\"}\n"
+	if err := os.WriteFile(out, []byte(want), 0o600); err != nil {
+		t.Fatal(err)
+	}
+
+	var stdin, stdout, stderr bytes.Buffer
+	exit, err := run(ctx, []string{"matricula", "list", "-o", out, "not-a-url"}, &stdin, &stdout, &stderr)
+	if err == nil {
+		t.Fatal("run() succeeded unexpectedly, want an invalid URL error")
+	}
+	if exit == 0 {
+		t.Errorf("run() exit = %d, want non-zero", exit)
+	}
+	got, err := os.ReadFile(out)
+	if err != nil {
+		t.Fatalf("read output file: %v", err)
+	}
+	if string(got) != want {
+		t.Errorf("output file was modified: got %q, want %q", got, want)
+	}
+	if reqs := srv.Requests(); len(reqs) != 0 {
+		t.Errorf("expected no requests, got %v", reqs)
 	}
 }
 

@@ -66,17 +66,6 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		cliLogger  = cliLoggerFromCtx(ctx)
 	)
 
-	sink, err := newOutputSink(cmd, listCmdRegistry, cmd.Writer, logger)
-	if err != nil {
-		return cli.Exit(err, 1)
-	}
-	defer sink.Close()
-	logger.Debug(
-		"set output medium",
-		"output", cmd.String(outputFlagKey),
-		"exporter", sink.Exporter().Name(),
-	)
-
 	if len(input) == 0 {
 		if streamIsTerminal(cmd.Reader) {
 			return cli.Exit("no input urls provided via arguments or stdin", 1)
@@ -99,6 +88,17 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 	if duplicates > 0 {
 		cliLogger.Warn(fmt.Sprintf("ignoring %d duplicate url%s", duplicates, ui.Plural(duplicates, "s")))
 	}
+
+	sink, err := newOutputSink(cmd, listCmdRegistry, cmd.Writer, logger)
+	if err != nil {
+		return cli.Exit(err, 1)
+	}
+	defer sink.Close()
+	logger.Debug(
+		"set output medium",
+		"output", cmd.String(outputFlagKey),
+		"exporter", sink.Exporter().Name(),
+	)
 
 	if !cmd.IsSet(parallelFlagKey) {
 		concurrent = uint8(min(len(urls), listCmdDefaultConcurrency))
