@@ -62,6 +62,24 @@ func TestScraper_Parish_paginated(t *testing.T) {
 	}
 }
 
+// TestParishPaginationURLs_invertedRange checks that an inverted page range
+// yields no URLs instead of panicking.
+func TestParishPaginationURLs_invertedRange(t *testing.T) {
+	t.Parallel()
+
+	u, err := NewURL("https://data.matricula-online.eu/en/deutschland/muenster/alpen-st-ulrich/")
+	if err != nil {
+		t.Fatalf("NewURL: %v", err)
+	}
+	urls, err := parishPaginationURLs(u, 2, 0)
+	if err != nil {
+		t.Fatalf("parishPaginationURLs error: %v", err)
+	}
+	if len(urls) != 0 {
+		t.Errorf("parishPaginationURLs() = %v, want no URLs", urls)
+	}
+}
+
 func TestScraper_Parish_errors(t *testing.T) {
 	t.Parallel()
 

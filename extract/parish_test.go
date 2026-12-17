@@ -2,7 +2,10 @@ package extract
 
 import (
 	"reflect"
+	"strings"
 	"testing"
+
+	"github.com/PuerkitoBio/goquery"
 )
 
 // Multi-document tests for [Parish]
@@ -77,6 +80,33 @@ func TestParish_NoDocuments(t *testing.T) {
 
 	if _, err := Parish("https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/"); err == nil {
 		t.Errorf("expected error for no documents, got none")
+	}
+}
+
+// TestChurchRegisterPagination_noNumericLabels checks that a pagination bar
+// with only chevron controls (no numeric page labels) reports ok=false, so the
+// caller never builds a page range from zero. Regression test: it used to
+// return ok=true with end=0, which panicked in make([]string, 0, -1).
+func TestChurchRegisterPagination_noNumericLabels(t *testing.T) {
+	t.Parallel()
+
+	const html = `<ul class="pagination">
+		<li class="page-item"><a class="page-link"><span class="fa fa-chevron-left"></span></a></li>
+		<li class="page-item active"><span class="page-link"></span></li>
+		<li class="page-item"><a class="page-link"><span class="fa fa-chevron-right"></span></a></li>
+		<li class="page-item disabled"><span class="page-link">...</span></li>
+	</ul>`
+
+	doc, err := goquery.NewDocumentFromReader(strings.NewReader(html))
+	if err != nil {
+		t.Fatalf("parse html: %v", err)
+	}
+	end, ok, err := ChurchRegisterPagination(doc.Selection)
+	if err != nil {
+		t.Fatalf("ChurchRegisterPagination error: %v", err)
+	}
+	if ok || end != 0 {
+		t.Errorf("ChurchRegisterPagination() = (%d, %t), want (0, false)", end, ok)
 	}
 }
 

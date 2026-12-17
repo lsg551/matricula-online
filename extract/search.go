@@ -52,17 +52,27 @@ func SearchMetadata(s *goquery.Selection) (types.SearchYield, error) {
 		return meta, nil
 	}
 
-	// The last page number is in the second last <li>
-	lastPageLi := pagination.Eq(pagination.Length() - 2)
-	pagesStr := lastPageLi.First().Text()
-	if pagesStr == "" {
+	var maxPage int
+	for _, item := range pagination.EachIter() {
+		if item.HasClass("disabled") {
+			continue // ellipsis
+		}
+		pageStr := strings.TrimSpace(item.Text())
+		if pageStr == "" {
+			continue // chevron controls have no label
+		}
+		page, err := strconv.Atoi(pageStr)
+		if err != nil {
+			continue // non-numeric control, e.g. a chevron
+		}
+		if page > maxPage {
+			maxPage = page
+		}
+	}
+	if maxPage == 0 {
 		return meta, fmt.Errorf("extract number of pages from pagination: %q", pagination.Text())
 	}
-	numPages, err := util.SanitizeInt(pagesStr)
-	if err != nil {
-		return meta, fmt.Errorf("parse number of pages from pagination %q: %w", pagesStr, err)
-	}
-	meta.Pages = numPages
+	meta.Pages = maxPage
 
 	return meta, nil
 }

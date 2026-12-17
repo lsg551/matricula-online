@@ -12,6 +12,9 @@ import (
 // parishPaginationURLs generates the URLs for the paginated church register
 // listing of a parish, given the start and end page numbers (both inclusive).
 func parishPaginationURLs(parish URL, start, stop int) ([]string, error) {
+	if stop < start {
+		return nil, nil
+	}
 	urls := make([]string, 0, stop-start+1)
 	for page := start; page <= stop; page++ {
 		u, err := NewParishPaginationURL(parish, page)

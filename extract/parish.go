@@ -306,7 +306,7 @@ func ChurchRegisterPagination(page *goquery.Selection) (end int, ok bool, err er
 		}
 	}
 
-	return maxPageNum, true, nil
+	return maxPageNum, maxPageNum > 1, nil
 }
 
 // ==================== (7) convenience function  ====================
