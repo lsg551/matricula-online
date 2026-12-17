@@ -2,8 +2,10 @@ package main
 
 import (
 	"bytes"
+	"encoding/csv"
 	"encoding/json"
 	"reflect"
+	"strconv"
 	"strings"
 	"testing"
 
@@ -56,6 +58,48 @@ func Test_find(t *testing.T) {
 
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("find output does not match extract.SearchResults() (got %d, want %d)", len(got), len(want))
+	}
+}
+
+// Test_find_csv checks that CSV output contains exactly one header row followed
+// by one row per search result. Regression test: find exported one result at a
+// time, so the CSV exporter wrote the header before every row.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_find_csv(t *testing.T) {
+	srv := replay.New(t)
+	ctx := withReplayScraper(t.Context(), srv)
+
+	var stdin, stdout, stderr bytes.Buffer
+	_, err := run(ctx, []string{"matricula", "find", "-f", "csv"}, &stdin, &stdout, &stderr)
+	if err == nil {
+		t.Fatal("run() succeeded unexpectedly, want a terminating search error")
+	}
+
+	records, err := csv.NewReader(&stdout).ReadAll()
+	if err != nil {
+		t.Fatalf("parse csv output: %v\nstdout:\n%s", err, stdout.String())
+	}
+
+	res1, errs1 := extract.SearchResults(fixtureDoc(t, searchURL).Selection)
+	res2, errs2 := extract.SearchResults(fixtureDoc(t, searchURL2).Selection)
+	if len(errs1)+len(errs2) > 0 {
+		t.Fatalf("unexpected extraction errors: %v, %v", errs1, errs2)
+	}
+	want := [][]string{{"location", "name", "search_index", "url"}}
+	for _, e := range append(res1, res2...) {
+		want = append(want, []string{e.Location, e.Name, strconv.Itoa(e.Index), e.URL})
+	}
+
+	if !reflect.DeepEqual(records, want) {
+		headers := 0
+		for _, r := range records {
+			if reflect.DeepEqual(r, want[0]) {
+				headers++
+			}
+		}
+		t.Errorf("csv output: %d records (%d header rows), want %d records (1 header + %d rows)",
+			len(records), headers, len(want), len(want)-1)
 	}
 }
 

@@ -329,6 +329,63 @@ func TestCSVExporter_Export(t *testing.T) {
 	}
 }
 
+// TestCSVExporter_ExportTable covers [CSVExporter.ExportTable]: the header is
+// omitted when header is false, while the rows are identical to Export.
+func TestCSVExporter_ExportTable(t *testing.T) {
+	t.Parallel()
+
+	row := []string{"42", "true", "foo", "", "65535", "3.141592653589793", "1.5", "{0 1}", "{0 1}", "url"}
+
+	tests := []struct {
+		name   string
+		data   any
+		header bool
+		want   [][]string
+	}{
+		{
+			name:   "struct without header writes row only",
+			data:   csvTagsRow,
+			header: false,
+			want:   [][]string{row},
+		},
+		{
+			name:   "struct with header writes header and row",
+			data:   csvTagsRow,
+			header: true,
+			want:   [][]string{{"count", "enabled", "name", "nilptr", "port", "precise", "ratio", "sub", "subptr", "url"}, row},
+		},
+		{
+			name:   "slice without header writes rows only",
+			data:   []csvTags{csvTagsRow, csvTagsRow},
+			header: false,
+			want:   [][]string{row, row},
+		},
+		{
+			name:   "empty slice without header writes nothing",
+			data:   []csvTags{},
+			header: false,
+			want:   nil,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var buf bytes.Buffer
+			if err := (CSVExporter{}).ExportTable(&buf, tt.data, tt.header); err != nil {
+				t.Fatalf("ExportTable failed: %v", err)
+			}
+			got, err := csv.NewReader(&buf).ReadAll()
+			if err != nil {
+				t.Fatalf("parse exported csv: %v", err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("exported records = %+v, want %+v", got, tt.want)
+			}
+		})
+	}
+}
+
 // TestCSVExporter_Export_errors covers the error paths of [CSVExporter.Export].
 func TestCSVExporter_Export_errors(t *testing.T) {
 	t.Parallel()
