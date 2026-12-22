@@ -19,7 +19,6 @@ type plainExporter struct{ calls int }
 
 func (e *plainExporter) Name() string   { return "plain" }
 func (e *plainExporter) Suffix() string { return "txt" }
-func (e *plainExporter) TagKey() string { return "" }
 func (e *plainExporter) Export(w io.Writer, _ any) error {
 	e.calls++
 	_, err := io.WriteString(w, "row\n")

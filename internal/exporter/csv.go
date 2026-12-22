@@ -16,7 +16,6 @@ type CSVExporter struct{}
 
 func (e CSVExporter) Name() string   { return "CSV" }
 func (e CSVExporter) Suffix() string { return "csv" }
-func (e CSVExporter) TagKey() string { return "csv" }
 
 func (e CSVExporter) Export(w io.Writer, data any) error {
 	return e.ExportTable(w, data, true)

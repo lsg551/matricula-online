@@ -424,7 +424,4 @@ func TestCSVExporter_Metadata(t *testing.T) {
 	if got := enc.Suffix(); got != "csv" {
 		t.Errorf("Suffix() = %q, want %q", got, "csv")
 	}
-	if got := enc.TagKey(); got != "csv" {
-		t.Errorf("TagKey() = %q, want %q", got, "csv")
-	}
 }

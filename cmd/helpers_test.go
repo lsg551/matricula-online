@@ -39,7 +39,6 @@ type mockExporter struct {
 
 func (e mockExporter) Name() string   { return e.name }
 func (e mockExporter) Suffix() string { return e.suffix }
-func (e mockExporter) TagKey() string { return e.suffix }
 func (e mockExporter) Export(w io.Writer, data any) error {
 	return nil
 }

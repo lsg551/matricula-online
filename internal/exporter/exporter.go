@@ -10,7 +10,6 @@ import "io"
 type Exporter interface {
 	Name() string   // human-readable name
 	Suffix() string // file extension, e.g. "json" (without dot)
-	TagKey() string // struct tag key, e.g. "json"
 	// Export writes the provided data to the given writer in the exporter's format.
 	// It expects data to be a struct with appropriate struct tags.
 	Export(w io.Writer, data any) error
