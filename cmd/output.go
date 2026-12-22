@@ -135,12 +135,10 @@ func newOutputSink(cmd flagState, registry exporter.Registry, defaultOut io.Writ
 	if log != nil && explicit && output != outputStdout {
 		// --format wins; warn if it overrides a format inferred from --output
 		if inferred, ierr := inferFormat(output, registry); ierr == nil && inferred.Suffix() != exp.Suffix() {
-			log.Warn(
-				"--format overrides the format inferred from --output",
-				"format", exp.Suffix(),
-				"output", output,
-				"inferred_format", inferred.Suffix(),
-			)
+			log.Warn(fmt.Sprintf(
+				"--format %q overrides the format inferred from --output %q (%s)",
+				exp.Suffix(), output, inferred.Suffix(),
+			))
 		}
 	}
 
@@ -162,6 +160,17 @@ func newOutputSink(cmd flagState, registry exporter.Registry, defaultOut io.Writ
 		return nil, fmt.Errorf("create sink: %w", err)
 	}
 	return sink, nil
+}
+
+// finishSink closes sink and returns its error unless runErr already reports a
+// failure. It lets command handlers defer closing the output without dropping
+// a failed close (e.g. a truncated export on a full disk) when the run itself
+// succeeded.
+func finishSink(sink io.Closer, runErr error) error {
+	if closeErr := sink.Close(); closeErr != nil && runErr == nil {
+		return fmt.Errorf("close output: %w", closeErr)
+	}
+	return runErr
 }
 
 // =============================================================================

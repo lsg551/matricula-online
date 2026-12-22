@@ -84,7 +84,7 @@ filters may not be accurate or result in undefined behaviour.`,
 	}
 }
 
-func findParishes(ctx context.Context, cmd *cli.Command) error {
+func findParishes(ctx context.Context, cmd *cli.Command) (err error) {
 	var (
 		logger    = slog.Default()
 		cliLogger = cliLoggerFromCtx(ctx)
@@ -103,11 +103,11 @@ func findParishes(ctx context.Context, cmd *cli.Command) error {
 		)}
 	}
 
-	sink, err := newOutputSink(cmd, findCmdRegistry, cmd.Writer, logger)
+	sink, err := newOutputSink(cmd, findCmdRegistry, cmd.Writer, cliLogger)
 	if err != nil {
 		return cli.Exit(err, 1)
 	}
-	defer sink.Close()
+	defer func() { err = finishSink(sink, err) }()
 	logger.Debug(
 		"set output medium",
 		"output", cmd.String(outputFlagKey),

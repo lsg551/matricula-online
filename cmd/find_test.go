@@ -9,6 +9,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"path/filepath"
 	"reflect"
 	"strconv"
 	"strings"
@@ -105,6 +106,31 @@ func Test_find_csv(t *testing.T) {
 		}
 		t.Errorf("csv output: %d records (%d header rows), want %d records (1 header + %d rows)",
 			len(records), headers, len(want), len(want)-1)
+	}
+}
+
+// Test_find_formatOverrideWarning checks that overriding the format inferred
+// from --output is reported as a user-facing warning without verbose logging.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_find_formatOverrideWarning(t *testing.T) {
+	srv := replay.New(t)
+	ctx := withReplayScraper(t.Context(), srv)
+
+	out := filepath.Join(t.TempDir(), "results.csv")
+	var stdin, stdout, stderr bytes.Buffer
+	exit, err := run(ctx, []string{"matricula", "find", "--place", "abcdefg", "-f", "jsonl", "-o", out}, &stdin, &stdout, &stderr)
+	if err != nil {
+		t.Fatalf("run() error: %v\nstderr:\n%s", err, stderr.String())
+	}
+	if exit != 0 {
+		t.Errorf("run() exit = %d, want 0", exit)
+	}
+	got := stderr.String()
+	for _, want := range []string{"warning:", "overrides the format inferred from --output", "jsonl"} {
+		if !strings.Contains(got, want) {
+			t.Errorf("stderr does not contain %q:\n%s", want, got)
+		}
 	}
 }
 

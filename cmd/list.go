@@ -58,7 +58,7 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 
 // handleListCmd takes care of [listCmd], specifically parsing and validating
 // arguments and flags, before delegating the actual work to [listChurchRegisters].
-func handleListCmd(ctx context.Context, cmd *cli.Command) error {
+func handleListCmd(ctx context.Context, cmd *cli.Command) (err error) {
 	var (
 		input      = cmd.StringArgs("url")
 		concurrent = cmd.Uint8(parallelFlagKey)
@@ -89,11 +89,11 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) error {
 		cliLogger.Warn(fmt.Sprintf("ignoring %d duplicate url%s", duplicates, ui.Plural(duplicates, "s")))
 	}
 
-	sink, err := newOutputSink(cmd, listCmdRegistry, cmd.Writer, logger)
+	sink, err := newOutputSink(cmd, listCmdRegistry, cmd.Writer, cliLogger)
 	if err != nil {
 		return cli.Exit(err, 1)
 	}
-	defer sink.Close()
+	defer func() { err = finishSink(sink, err) }()
 	logger.Debug(
 		"set output medium",
 		"output", cmd.String(outputFlagKey),

@@ -138,5 +138,6 @@ func New(logger *slog.Logger, opts ...Option) *http.Client {
 		// covers all attempts of a logical request.
 		client.Transport = &statusTransport{next: client.Transport, tracker: tracker}
 	}
+	client.Transport = &userAgentTransport{next: client.Transport, userAgent: defaultUserAgent()}
 	return client
 }

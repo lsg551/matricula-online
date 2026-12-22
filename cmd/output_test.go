@@ -406,6 +406,60 @@ func Test_newOutputSink(t *testing.T) {
 	}
 }
 
+// closeFunc adapts a function to [io.Closer].
+type closeFunc func() error
+
+func (f closeFunc) Close() error { return f() }
+
+// Test_finishSink checks that a failed close is surfaced only when the run
+// itself did not already fail.
+func Test_finishSink(t *testing.T) {
+	t.Parallel()
+
+	prior := errors.New("prior failure")
+	closeErr := errors.New("disk full")
+	ok := closeFunc(func() error { return nil })
+	failing := closeFunc(func() error { return closeErr })
+
+	tests := []struct {
+		name      string
+		sink      io.Closer
+		runErr    error
+		wantNil   bool
+		wantIs    error
+		wantPrior bool
+	}{
+		{name: "close ok, no run error", sink: ok, wantNil: true},
+		{name: "close ok, prior error", sink: ok, runErr: prior, wantPrior: true},
+		{name: "close fails, no run error", sink: failing, wantIs: closeErr},
+		{name: "close fails, prior error wins", sink: failing, runErr: prior, wantPrior: true},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			got := finishSink(tt.sink, tt.runErr)
+			switch {
+			case tt.wantNil:
+				if got != nil {
+					t.Errorf("finishSink() = %v, want nil", got)
+				}
+			case tt.wantPrior:
+				if !errors.Is(got, prior) {
+					t.Errorf("finishSink() = %v, want the prior error %v", got, prior)
+				}
+			default:
+				if !errors.Is(got, tt.wantIs) {
+					t.Errorf("finishSink() = %v, want errors.Is %v", got, tt.wantIs)
+				}
+				if !strings.Contains(got.Error(), "close output") {
+					t.Errorf("finishSink() error = %v, want it to mention closing output", got)
+				}
+			}
+		})
+	}
+}
+
 // Test_newOutputSink_errors tests the error paths of [newOutputSink].
 func Test_newOutputSink_errors(t *testing.T) {
 	t.Parallel()
