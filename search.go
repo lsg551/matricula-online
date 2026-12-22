@@ -12,13 +12,19 @@ import (
 	"github.com/lsg551/matricula-online/extract"
 )
 
+// ErrSearchPage indicates that a search results page cannot be read, usually
+// because its metadata (result total and page count) is not parsable on the
+// first page.
+var ErrSearchPage = errors.New("search page could not be interpreted")
+
 // SearchResult is an individual search result yielded by [Scraper.SearchResults].
 // The entity might only carry an error (check the Error field is non-nil).
 type SearchResult struct {
 	// Error is non-nil if scraping or parsing a page or one of its results
 	// failed.
 	Error error
-	// Total is the number of search results.
+	// Total is the number of search results. It is 0 when the search yielded
+	// nothing or when the total could not be determined (see [ErrSearchPage]).
 	Total int
 	// Result is the actual search result, if no error occurred.
 	Result *SearchEntry
@@ -29,8 +35,12 @@ type searchPage struct {
 	// Results is the list of extracted results on the page (may be empty).
 	Results []*SearchEntry
 	Errors  []error // Best-effort failures.
-	Total   int     // Total is the number of search results.
-	Next    string  // Next is the next page's URL; empty when the search is done.
+	// MetaErr is the failure to read the page metadata (result total and page
+	// count), if any. Only the first page's total is authoritative, so it is
+	// surfaced as an error item on the first page only.
+	MetaErr error
+	Total   int    // Total is the number of search results.
+	Next    string // Next is the next page's URL; empty when the search is done.
 	Done    bool
 }
 
@@ -43,6 +53,8 @@ type searchPage struct {
 // The sequence is pulled lazily, one page at a time. A search that finds
 // nothing yields no values and no error. Scraping or parsing failures are
 // yielded as [SearchResult]s with Error set; a fatal error ends the sequence.
+// A page whose metadata cannot be parsed yields [ErrSearchPage] while any
+// results it did contain are still yielded anyway.
 //
 // The total number of results is included in [SearchResult.Total] and the
 // current index of each result can be obtained from [SearchEntry.Index].
@@ -52,6 +64,7 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) iter.
 	return func(yield func(SearchResult) bool) {
 		var total int // number of results in total
 		nextURL := NewSearchURL(opts...)
+		first := true
 
 		for {
 			if ctx.Err() != nil {
@@ -65,6 +78,17 @@ func (s *Scraper) SearchResults(ctx context.Context, opts ...SearchOption) iter.
 				}
 				return
 			}
+
+			// The result total comes from the first page. If its metadata is
+			// unreadable the total is unknown: report that once, keep the
+			// results.
+			if first && page.MetaErr != nil {
+				page.Errors = append(
+					[]error{fmt.Errorf("%w: %w", ErrSearchPage, page.MetaErr)},
+					page.Errors...,
+				)
+			}
+			first = false
 
 			if total == 0 {
 				total = page.Total
@@ -122,24 +146,47 @@ func (s *Scraper) fetchSearchPage(ctx context.Context, url string) (searchPage, 
 // single page, resolving the pagination href against baseURL.
 func (s *Scraper) parseSearchPage(baseURL string, page *goquery.Selection) (searchPage, error) {
 	results, errs := extract.SearchResults(page)
-	if len(errs) == 1 && errors.Is(errs[0], extract.ErrNoSearchResults) {
-		return searchPage{Done: true}, nil
-	}
+	noResults := len(errs) == 1 && errors.Is(errs[0], extract.ErrNoSearchResults)
 
 	var total int
-	yield, err := extract.SearchMetadata(page)
-	if err != nil {
-		s.log.Error("extract search yield", "error", err)
+	yield, metaErr := extract.SearchMetadata(page)
+	if metaErr != nil {
+		s.log.Error("extract search yield", "error", metaErr)
 	} else {
 		total = yield.Results
 		s.log.Debug("extract search yield", "total", total)
+	}
+
+	if noResults {
+		// An empty search renders a "no results" <h3> and no headline, so a
+		// metadata error is expected there. If the headline was readable and
+		// reports hits while no rows could be extracted, the page structure is
+		// not what the parser expects (upstream drift).
+		if metaErr == nil && total > 0 {
+			return searchPage{
+				Errors: []error{fmt.Errorf("%w: page reports %d results but none could be parsed", ErrSearchPage, total)},
+				Total:  total,
+				Done:   true,
+			}, nil
+		}
+		return searchPage{Done: true}, nil
+	}
+
+	sp := searchPage{Results: results, Errors: errs, Total: total}
+	if metaErr != nil {
+		sp.MetaErr = metaErr
+	} else if total > 0 && len(results) == 0 && len(errs) == 0 {
+		sp.Errors = append(sp.Errors, fmt.Errorf("%w: page reports %d results but none could be parsed", ErrSearchPage, total))
+		sp.Done = true
+		return sp, nil
 	}
 
 	pagination, err := extract.SearchPagination(page)
 	if err != nil {
 		if errors.Is(err, extract.ErrEndOfPagination) || errors.Is(err, extract.ErrNoPagination) {
 			s.log.Info(err.Error())
-			return searchPage{Results: results, Errors: errs, Total: total, Done: true}, nil
+			sp.Done = true
+			return sp, nil
 		}
 		return searchPage{}, err
 	}
@@ -148,7 +195,8 @@ func (s *Scraper) parseSearchPage(baseURL string, page *goquery.Selection) (sear
 	if err != nil {
 		return searchPage{}, err
 	}
-	return searchPage{Results: results, Errors: errs, Total: total, Next: next}, nil
+	sp.Next = next
+	return sp, nil
 }
 
 // resolveRelativeURL resolves the (relative) next-page href against baseURL.

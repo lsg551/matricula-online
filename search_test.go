@@ -3,12 +3,26 @@ package matricula
 import (
 	"context"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"testing"
 
 	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/replay"
 )
+
+// htmlScraper returns a scraper whose requests all receive the given HTML page.
+func htmlScraper(t *testing.T, page string) *Scraper {
+	t.Helper()
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = io.WriteString(w, page)
+	}))
+	t.Cleanup(srv.Close)
+	return NewScraper(WithBaseURL(srv.URL), WithHTTPClient(srv.Client()))
+}
 
 const (
 	// searchURL and searchURL2 are the query the scraper builds for a search
@@ -71,6 +85,66 @@ func TestScraper_SearchResults_noResults(t *testing.T) {
 	}
 	if len(got) != 0 {
 		t.Errorf("results = %+v, want none for an empty search", got)
+	}
+}
+
+// TestScraper_SearchResults_metadataError checks that an unreadable search
+// page headline yields one ErrSearchPage error item while the results on that
+// page are still yielded (the total is simply unknown).
+func TestScraper_SearchResults_metadataError(t *testing.T) {
+	t.Parallel()
+
+	const resultRow = `<a href="/en/deutschland/muenster/alpen-st-ulrich/">
+		<strong>1</strong>
+		<span class="text-primary">Alpen</span>
+		<span class="text-muted">Deutschland • Münster</span>
+	</a>`
+	// The headline div.search h4 is missing, but the result rows are valid.
+	page := `<html><body><div class="results">` + resultRow + `</div></body></html>`
+	s := htmlScraper(t, page)
+
+	var (
+		got  []*SearchEntry
+		errs []error
+	)
+	for res := range s.SearchResults(context.Background()) {
+		if res.Error != nil {
+			errs = append(errs, res.Error)
+			continue
+		}
+		got = append(got, res.Result)
+	}
+	if len(errs) != 1 || !errors.Is(errs[0], ErrSearchPage) {
+		t.Errorf("errors = %v, want exactly one matching ErrSearchPage", errs)
+	}
+	if len(got) != 1 || got[0].Name != "Alpen" {
+		t.Errorf("results = %+v, want the parsed result despite the metadata error", got)
+	}
+}
+
+// TestScraper_SearchResults_driftIsNotNoResults checks that a page whose
+// headline reports hits but whose result rows cannot be extracted yields
+// ErrSearchPage instead of being reported as an empty search.
+func TestScraper_SearchResults_driftIsNotNoResults(t *testing.T) {
+	t.Parallel()
+
+	// extract.SearchResults sees an <h3> but no result rows and returns its
+	// "no results" sentinel; the headline still says there are 42 hits.
+	const page = `<html><body><div class="search"><h3>Search not successful</h3><h4>42 hits</h4></div></body></html>`
+	s := htmlScraper(t, page)
+
+	var items []SearchResult
+	for res := range s.SearchResults(context.Background()) {
+		items = append(items, res)
+	}
+	if len(items) != 1 {
+		t.Fatalf("results = %+v, want exactly one error item", items)
+	}
+	if !errors.Is(items[0].Error, ErrSearchPage) {
+		t.Errorf("error = %v, want errors.Is %v", items[0].Error, ErrSearchPage)
+	}
+	if items[0].Result != nil {
+		t.Errorf("error item carries a result: %+v", items[0].Result)
 	}
 }
 

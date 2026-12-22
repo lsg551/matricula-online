@@ -2,9 +2,13 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"encoding/csv"
 	"encoding/json"
 	"errors"
+	"io"
+	"net/http"
+	"net/http/httptest"
 	"reflect"
 	"strconv"
 	"strings"
@@ -152,6 +156,55 @@ func Test_find_noResults(t *testing.T) {
 	}
 	if !strings.Contains(stderr.String(), "no search results found") {
 		t.Errorf("stderr should say no results were found:\n%s", stderr.String())
+	}
+}
+
+// Test_find_unreadablePage checks that an uninterpretable search page is
+// reported and exits non-zero, while the results it still contained are written.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_find_unreadablePage(t *testing.T) {
+	const page = `<html><body><div class="results"><a href="/en/deutschland/muenster/alpen-st-ulrich/">
+		<strong>1</strong>
+		<span class="text-primary">Alpen</span>
+		<span class="text-muted">Deutschland • Münster</span>
+	</a></div></body></html>`
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) {
+		w.Header().Set("Content-Type", "text/html; charset=utf-8")
+		_, _ = io.WriteString(w, page)
+	}))
+	t.Cleanup(srv.Close)
+
+	factory := scraperFactory(func(opts ...matricula.ScraperOption) *matricula.Scraper {
+		opts = append(opts,
+			matricula.WithBaseURL(srv.URL),
+			matricula.WithHTTPClient(srv.Client()),
+		)
+		return matricula.NewScraper(opts...)
+	})
+	ctx := context.WithValue(t.Context(), scraperFactoryKey{}, factory)
+
+	var stdin, stdout, stderr bytes.Buffer
+	exit, err := run(ctx, []string{"matricula", "find"}, &stdin, &stdout, &stderr)
+	if err == nil {
+		t.Fatal("run() succeeded unexpectedly, want a failed search")
+	}
+	if exit == 0 {
+		t.Errorf("run() exit = %d, want non-zero", exit)
+	}
+	if !strings.Contains(err.Error(), "search failed: 1 error") {
+		t.Errorf("run() error = %v, want it to report the failed search", err)
+	}
+	if !strings.Contains(stderr.String(), "error:") {
+		t.Errorf("stderr should report the error:\n%s", stderr.String())
+	}
+
+	var got matricula.SearchEntry
+	if err := json.Unmarshal(stdout.Bytes(), &got); err != nil {
+		t.Fatalf("decode output: %v\nstdout:\n%s", err, stdout.String())
+	}
+	if got.Name != "Alpen" {
+		t.Errorf("output result = %+v, want the parsed result to still be written", got)
 	}
 }
 
