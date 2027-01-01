@@ -58,9 +58,17 @@ jobs:
           echo "Stable tag '$tag' is not on main. Push it from main, or release it manually via workflow_dispatch."
           exit 1
 
+  ci:
+    name: CI
+    permissions:
+      contents: read
+    uses: ./.github/workflows/ci.yml
+    with:
+      ref: ${{ github.event.inputs.tag || github.ref }}
+
   goreleaser:
     name: Build and release with GoReleaser
-    needs: check-tag
+    needs: [check-tag, ci]
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
