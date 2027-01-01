@@ -60,7 +60,7 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 // arguments and flags, before delegating the actual work to [listChurchRegisters].
 func handleListCmd(ctx context.Context, cmd *cli.Command) (err error) {
 	var (
-		concurrent = cmd.Uint8(parallelFlagKey)
+		concurrent = cmd.Int(parallelFlagKey)
 		logger     = slog.Default()
 		cliLogger  = cliLoggerFromCtx(ctx)
 	)
@@ -99,7 +99,8 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) (err error) {
 
 // listChurchRegisters takes a slice of parish URLs and lists all church
 // registers for each parish, writing the output to the provided [io.Writer]
-// using the provided [exporter.Exporter] to format the output.
+// using the provided [exporter.Exporter] to format the output. At most
+// concurrentReqs parishes are scraped at the same time.
 //
 // Scraping is best-effort, so one failing parish does not abort the run: the
 // parishes that could be scraped are exported, each failure is reported to the
@@ -109,11 +110,11 @@ func listChurchRegisters(
 	ctx context.Context,
 	urls []matricula.URL,
 	sink exporter.Sink,
-	concurrentReqs uint8,
+	concurrentReqs int,
 	logger *slog.Logger,
 ) error {
 	g, ctx := errgroup.WithContext(ctx)
-	g.SetLimit(int(concurrentReqs))
+	g.SetLimit(concurrentReqs)
 	s := newScraper(ctx, matricula.WithLogger(logger))
 	cliLogger := cliLoggerFromCtx(ctx)
 	logger.Debug("created errgroup", "concurrency", concurrentReqs)

@@ -477,7 +477,7 @@ func Test_collectURLs_dedupe(t *testing.T) {
 // the arguments of list and about reading urls from STDIN: each command must
 // state the limit it really uses instead of "auto", list must ask for the
 // parish URLs it accepts, and get and list must say how their URLs can be read
-// from STDIN.
+// from STDIN. The example of find must leave no open question.
 //
 //nolint:paralleltest // run() uses process-wide CLI writers
 func Test_helpText(t *testing.T) {
@@ -485,16 +485,18 @@ func Test_helpText(t *testing.T) {
 		name string
 		args []string
 		want string // expected text; line breaks and padding are normalised away
+		// notWant is text the help must not contain; empty: nothing.
+		notWant string
 	}{
 		{
 			name: "get states its limit",
 			args: []string{"matricula", "get", "--help"},
-			want: "--parallel uint, -p uint number of parallel downloads (default: 32)",
+			want: "--parallel int, -p int number of parallel downloads (default: 32)",
 		},
 		{
 			name: "list states its limit",
 			args: []string{"matricula", "list", "--help"},
-			want: "--parallel uint, -p uint number of parishes fetched at once (default: 10)",
+			want: "--parallel int, -p int number of parishes fetched at once (default: 10)",
 		},
 		{
 			name: "list asks for parish URLs",
@@ -511,6 +513,12 @@ func Test_helpText(t *testing.T) {
 			args: []string{"matricula", "list", "--help"},
 			want: `read from STDIN, one per line: give no argument, or "-" in place of a URL`,
 		},
+		{
+			name:    "find explains its example without an open question",
+			args:    []string{"matricula", "find", "--help"},
+			want:    "When only --year-end is given, 1500 is the start year Matricula Online uses by default",
+			notWant: "(?)",
+		},
 	}
 
 	for _, tt := range tests {
@@ -524,6 +532,57 @@ func Test_helpText(t *testing.T) {
 			help := strings.Join(strings.Fields(stdout.String()), " ")
 			if !strings.Contains(help, tt.want) {
 				t.Errorf("help does not contain %q:\n%s", tt.want, help)
+			}
+			if tt.notWant != "" && strings.Contains(help, tt.notWant) {
+				t.Errorf("help contains %q:\n%s", tt.notWant, help)
+			}
+		})
+	}
+}
+
+// Test_parallelRange checks that get and list reject a --parallel value
+// outside 1 to 255 with a message that states the range, before any request.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_parallelRange(t *testing.T) {
+	tests := []struct {
+		command string
+		value   string // the value given to --parallel
+	}{
+		{command: "get", value: "0"},
+		{command: "get", value: "300"},
+		{command: "list", value: "0"},
+		{command: "list", value: "300"},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.command+" -p "+tt.value, func(t *testing.T) {
+			srv := replay.New(t)
+			ctx := withReplayScraper(t.Context(), srv)
+
+			args := []string{"matricula", tt.command}
+			if tt.command == "get" {
+				// get tests its output location first; keep that test out of
+				// the repository directory.
+				args = append(args, "-o", t.TempDir())
+			}
+			args = append(args, "-p", tt.value)
+			var stdin, stdout, stderr bytes.Buffer
+			exit, err := run(ctx, args, &stdin, &stdout, &stderr)
+
+			wantErr := "'parallel' must be between 1 and 255: " + tt.value
+			if exit != 1 {
+				t.Errorf("run() exit = %d, want 1", exit)
+			}
+			if err == nil || !strings.Contains(err.Error(), wantErr) {
+				t.Errorf("run() error = %v, want it to contain %q", err, wantErr)
+			}
+			if got := stdout.String(); got != "" {
+				t.Errorf("run() printed output although the value was rejected:\n%s", got)
+			}
+			if requests := srv.Requests(); len(requests) != 0 {
+				t.Errorf("run() made %d request(s), although the value was rejected:\n%s",
+					len(requests), strings.Join(requests, "\n"))
 			}
 		})
 	}

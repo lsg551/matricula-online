@@ -196,7 +196,8 @@ func newFormatFlag(r exporter.Registry) *cli.StringFlag {
 		ValidateDefaults: true,
 		Validator: func(s string) error {
 			if _, ok := r[s]; !ok {
-				return cli.Exit(fmt.Errorf("unknown exporter format: %v", s), 1)
+				return cli.Exit(fmt.Errorf("%w: %q (valid formats: %s)",
+					ErrInvalidExportFormat, s, strings.Join(r.Suffixes(), ", ")), 1)
 			}
 			return nil
 		},

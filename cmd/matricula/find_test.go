@@ -261,6 +261,31 @@ func Test_find_invertedYearRange(t *testing.T) {
 	}
 }
 
+// Test_find_unknownFormat checks that a --format value find does not provide
+// is rejected with an error that names the valid formats, before any request
+// is made.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_find_unknownFormat(t *testing.T) {
+	srv := replay.New(t)
+	ctx := withReplayScraper(t.Context(), srv)
+
+	var stdin, stdout, stderr bytes.Buffer
+	exit, err := run(ctx, []string{"matricula", "find", "--format", "xml"}, &stdin, &stdout, &stderr)
+	if err == nil {
+		t.Fatal("run() succeeded unexpectedly, want a validation error")
+	}
+	if exit != 1 {
+		t.Errorf("run() exit = %d, want 1", exit)
+	}
+	if want := `invalid export format: "xml" (valid formats: csv, jsonl)`; !strings.Contains(err.Error(), want) {
+		t.Errorf("run() error = %v, want it to contain %q", err, want)
+	}
+	if reqs := srv.Requests(); len(reqs) != 0 {
+		t.Errorf("expected no requests, got %v", reqs)
+	}
+}
+
 // Test_find_invalidYear checks that both year filters reject out-of-range
 // values, naming the flag that was actually passed, before any request is made.
 //

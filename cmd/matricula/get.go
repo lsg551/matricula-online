@@ -83,7 +83,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		logger     = slog.Default()
 		cliLogger  = cliLoggerFromCtx(ctx)
 		printStats = cmd.Bool(statsFlagKey)
-		concurrent = cmd.Uint8(parallelFlagKey)
+		concurrent = cmd.Int(parallelFlagKey)
 		// used to guide the user to their final output location
 		userDirPath string
 	)
@@ -186,7 +186,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		imagesCh := s.ChurchRegisterImages(
 			ctx,
 			sources,
-			matricula.WithConcurrency(int(concurrent)),
+			matricula.WithConcurrency(concurrent),
 		)
 
 		worker := func() {
@@ -214,7 +214,7 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		// At most one writer per image that can be in flight at the same
 		// time: a register with fewer images than --parallel allows does
 		// not start idle writers.
-		for range min(int(concurrent), totalReqs) {
+		for range min(concurrent, totalReqs) {
 			wg.Add(1)
 			go worker()
 		}

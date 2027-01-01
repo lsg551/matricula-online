@@ -30,9 +30,9 @@ written to STDOUT by default unless --output is specified.
 Example:
 	matricula find --place "Chemnitz" --year-end 1871
 	
-Free-text search will return results broadly matching the search term "Chemnitz"
-and the end year filter will try to match parishes that have church registers
-available until 1871 (?).
+This searches for "Chemnitz" and limits the results to church registers from
+the years 1500 to 1871. When only --year-end is given, 1500 is the start year
+Matricula Online uses by default.
 
 	matricula find
 

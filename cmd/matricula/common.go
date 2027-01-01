@@ -216,21 +216,23 @@ func inputURLs(args []string, r io.Reader) ([]string, error) {
 //
 // =============================================================================
 
-// newParallelFlag creates a new [cli.Uint8Flag] for --parallel/-p. The flag's
+// newParallelFlag creates a new [cli.IntFlag] for --parallel/-p. The flag's
 // value is the maximum number of tasks a command runs at the same time, and
 // the help shows it as the default: with fewer tasks than that, only as many
-// run at once. Note that "parallel" is used synonymously with "concurrent"
-// as a user-facing term, but it is concurrency that is being controlled.
-func newParallelFlag(usage string, defaultValue uint8) *cli.Uint8Flag {
-	return &cli.Uint8Flag{
+// run at once. The value must be from 1 to 255; other values are rejected
+// with a message that states the range. Note that "parallel" is used
+// synonymously with "concurrent" as a user-facing term, but it is concurrency
+// that is being controlled.
+func newParallelFlag(usage string, defaultValue int) *cli.IntFlag {
+	return &cli.IntFlag{
 		Name:             parallelFlagKey,
 		Aliases:          []string{"p"},
 		Usage:            usage,
 		Value:            defaultValue,
 		ValidateDefaults: true,
-		Validator: func(u uint8) error {
-			if u == 0 {
-				return cli.Exit(fmt.Errorf("'parallel' must be at least 1: %d", u), 1)
+		Validator: func(n int) error {
+			if n < 1 || n > 255 {
+				return cli.Exit(fmt.Errorf("'parallel' must be between 1 and 255: %d", n), 1)
 			}
 			return nil
 		},

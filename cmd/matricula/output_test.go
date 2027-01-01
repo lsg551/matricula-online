@@ -259,6 +259,22 @@ func Test_resolveExportFormat(t *testing.T) {
 	}
 }
 
+// Test_newFormatFlag_unknownFormat checks that the validator of the --format
+// flag rejects a format the registry does not provide: the error matches
+// [ErrInvalidExportFormat], like the errors for an unknown output extension,
+// and names the valid formats.
+func Test_newFormatFlag_unknownFormat(t *testing.T) {
+	t.Parallel()
+
+	err := newFormatFlag(mockRegistry).Validator("nope")
+	if !errors.Is(err, ErrInvalidExportFormat) {
+		t.Fatalf("Validator() error = %v, want it to match ErrInvalidExportFormat", err)
+	}
+	if want := `invalid export format: "nope" (valid formats: csv, jsonl, mock, xml)`; err.Error() != want {
+		t.Errorf("Validator() error = %q, want %q", err, want)
+	}
+}
+
 // mockCmd is a lightweight mock for the [cli.Command] struct, implementing the
 // [flagState] interface.
 type mockCmd struct {
