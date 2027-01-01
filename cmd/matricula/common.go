@@ -5,6 +5,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/lsg551/matricula-online"
@@ -93,6 +95,47 @@ func streamIsTerminal(s any) bool {
 		return isatty.IsTerminal(f.Fd())
 	}
 	return false
+}
+
+// probeFilePrefix is the name prefix of the file that [checkWritable] creates
+// to test a location.
+const probeFilePrefix = ".matricula-"
+
+// checkWritable reports whether files can be created below dir. dir itself
+// does not have to exist: the closest existing directory on the way to it is
+// tested by creating a file there, which is removed again. No directory is
+// created; [get] creates them when it saves the first image.
+func checkWritable(dir string) error {
+	existing := dir
+	for {
+		info, err := os.Stat(existing)
+		if err == nil {
+			if !info.IsDir() {
+				return fmt.Errorf("%s is not a directory", existing)
+			}
+			break
+		}
+		if !errors.Is(err, os.ErrNotExist) {
+			return err
+		}
+		// existing is missing, so a directory could be created there: the
+		// test moves on to its parent.
+		parent := filepath.Dir(existing)
+		if parent == existing {
+			return err // the root itself is missing
+		}
+		existing = parent
+	}
+
+	f, err := os.CreateTemp(existing, probeFilePrefix+"*")
+	if err != nil {
+		return fmt.Errorf("cannot create a file in %s: %w", existing, err)
+	}
+	err = f.Close()
+	if rmErr := os.Remove(f.Name()); err == nil {
+		err = rmErr
+	}
+	return err
 }
 
 // readInput reads lines from the [io.Reader] until EOF and returns non-empty,

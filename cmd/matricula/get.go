@@ -104,6 +104,12 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		userDirPath = p
 	}
 
+	// Refuse an output location where no image can be saved before the first
+	// request, so that a doomed run makes none.
+	if err := checkWritable(userDirPath); err != nil {
+		return cli.Exit(fmt.Errorf("cannot save images to %s: %w", userDirPath, err), 1)
+	}
+
 	if len(input) == 0 {
 		if streamIsTerminal(cmd.Reader) {
 			return cli.Exit("no input urls provided via arguments or stdin", 1)

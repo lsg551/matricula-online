@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"io/fs"
 	"log/slog"
 	"net/http"
 	"os"
@@ -448,6 +449,166 @@ func Test_get_imageWriters(t *testing.T) {
 			if counter.max != want {
 				t.Errorf("got %d image writers for %d images and --parallel %d, want %d",
 					counter.max, len(sources), limit, want)
+			}
+		})
+	}
+}
+
+// listDir returns the names of the entries of dir, in the order [os.ReadDir]
+// gives them.
+func listDir(t *testing.T, dir string) []string {
+	t.Helper()
+
+	entries, err := os.ReadDir(dir)
+	if err != nil {
+		t.Fatalf("read %s: %v", dir, err)
+	}
+	names := make([]string, 0, len(entries))
+	for _, e := range entries {
+		names = append(names, e.Name())
+	}
+	return names
+}
+
+// probeFiles returns the files below dir that [checkWritable] creates to test
+// a location. A run must not leave any of them behind.
+func probeFiles(t *testing.T, dir string) []string {
+	t.Helper()
+
+	var found []string
+	err := filepath.WalkDir(dir, func(path string, d fs.DirEntry, err error) error {
+		if err != nil {
+			return err
+		}
+		if strings.HasPrefix(d.Name(), probeFilePrefix) {
+			found = append(found, path)
+		}
+		return nil
+	})
+	if err != nil {
+		t.Fatalf("walk %s: %v", dir, err)
+	}
+	return found
+}
+
+// Test_get_unwritableOutput checks that get refuses an output location where
+// no image can be saved before it makes any request, and that the refused run
+// leaves the location as it was.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_get_unwritableOutput(t *testing.T) {
+	tests := []struct {
+		name   string
+		output func(t *testing.T, base string) string // returns the output location
+		skip   func(t *testing.T)                     // nil: the case runs everywhere
+	}{
+		{
+			name: "below a regular file",
+			output: func(t *testing.T, base string) string {
+				file := filepath.Join(base, "file")
+				if err := os.WriteFile(file, []byte("not a directory"), 0o600); err != nil {
+					t.Fatalf("create %s: %v", file, err)
+				}
+				return filepath.Join(file, "sub")
+			},
+		},
+		{
+			name: "in a directory without write permission",
+			output: func(t *testing.T, base string) string {
+				dir := filepath.Join(base, "locked")
+				if err := os.Mkdir(dir, 0o500); err != nil {
+					t.Fatalf("create %s: %v", dir, err)
+				}
+				t.Cleanup(func() { _ = os.Chmod(dir, 0o700) })
+				return filepath.Join(dir, "sub")
+			},
+			skip: func(t *testing.T) {
+				if runtime.GOOS == "windows" {
+					t.Skip("directory permissions are not enforced on Windows")
+				}
+				if os.Geteuid() == 0 {
+					t.Skip("root may write to any directory")
+				}
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			if tt.skip != nil {
+				tt.skip(t)
+			}
+			base := t.TempDir()
+			out := tt.output(t, base)
+			before := listDir(t, base)
+
+			srv := replay.New(t)
+			ctx := withReplayScraper(t.Context(), srv)
+
+			var stdin, stdout, stderr bytes.Buffer
+			exit, err := run(ctx, []string{"matricula", "get", "-o", out, registerURL}, &stdin, &stdout, &stderr)
+
+			if exit != 1 {
+				t.Errorf("run() exit = %d, want 1", exit)
+			}
+			if err == nil || !strings.Contains(err.Error(), "cannot save images to") {
+				t.Errorf("run() error = %v, want it to say that images cannot be saved", err)
+			}
+			if got := stdout.String(); got != "" {
+				t.Errorf("run() printed a summary although nothing was downloaded:\n%s", got)
+			}
+			if requests := srv.Requests(); len(requests) != 0 {
+				t.Errorf("run() made %d request(s) before it refused the output location, want 0:\n%s",
+					len(requests), strings.Join(requests, "\n"))
+			}
+			if got := listDir(t, base); !reflect.DeepEqual(got, before) {
+				t.Errorf("the run changed %s:\n before: %v\n after:  %v", base, before, got)
+			}
+		})
+	}
+}
+
+// Test_get_outputLocation checks that get accepts an output location that
+// exists and one that does not exist yet, saves the image below it in both
+// cases, and leaves nothing else behind there.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_get_outputLocation(t *testing.T) {
+	tests := []struct {
+		name     string
+		existing bool // the output location exists before the run
+	}{
+		{name: "existing directory", existing: true},
+		{name: "missing directories", existing: false},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			base := t.TempDir()
+			out := filepath.Join(base, "new", "directories")
+			if tt.existing {
+				out = filepath.Join(base, "existing")
+				if err := os.Mkdir(out, 0o700); err != nil {
+					t.Fatalf("create %s: %v", out, err)
+				}
+			}
+
+			srv := replay.New(t)
+			ctx := withReplayScraper(t.Context(), srv)
+
+			var stdin, stdout, stderr bytes.Buffer
+			_, _ = run(ctx, []string{"matricula", "get", "-o", out, registerURL}, &stdin, &stdout, &stderr)
+
+			path := filepath.Join(out, "oesterreich", "wien", "hoebersdorf", "01-01", filepath.Base(imageURL))
+			got, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("read the image below %s: %v", out, err)
+			}
+			if want := replay.Body(t, imageURL); !bytes.Equal(got, want) {
+				t.Errorf("the saved image does not match the recorded image")
+			}
+			if left := probeFiles(t, base); len(left) > 0 {
+				t.Errorf("checking the output location left files behind: %v", left)
 			}
 		})
 	}
