@@ -7,6 +7,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 
 	"github.com/lsg551/matricula-online"
@@ -155,6 +156,58 @@ func readInput(r io.Reader) ([]string, error) {
 		return nil, fmt.Errorf("read: %w", err)
 	}
 	return lines, nil
+}
+
+// stdinArg is the argument that stands for the urls read from standard input.
+const stdinArg = "-"
+
+// errNoInputURLs is the error of a command that was given no url, neither as
+// an argument nor on standard input.
+var errNoInputURLs = errors.New("no input urls provided via arguments or stdin")
+
+// isTerminalis the same as [streamIsTerminal].
+// NOTE: It's intentionally aliased via a variable so that a test can report a
+// terminal, which the test runners on CI do not have.
+var isTerminal = streamIsTerminal
+
+// inputURLs returns the urls a command works on. Each argument is a url,
+// except for "-" ([stdinArg]), which is replaced by the urls read from r, one
+// per line. Without any argument, the urls are read from r as well.
+//
+// r is read only when an argument is "-" or when there is no argument, and
+// never when it is a terminal: a command that waited for input there would
+// look stuck.
+func inputURLs(args []string, r io.Reader) ([]string, error) {
+	dash := slices.Contains(args, stdinArg)
+	if len(args) > 0 && !dash {
+		return args, nil // urls given as arguments only: r is not read
+	}
+	if isTerminal(r) {
+		if dash {
+			return nil, errors.New("cannot read urls from standard input because it is a terminal")
+		}
+		return nil, errNoInputURLs
+	}
+	lines, err := readInput(r)
+	if err != nil {
+		return nil, err
+	}
+	// Without an argument, the urls come from r as with "-".
+	if len(args) == 0 {
+		args = []string{stdinArg}
+	}
+	urls := make([]string, 0, len(args)+len(lines))
+	for _, arg := range args {
+		if arg == stdinArg {
+			urls = append(urls, lines...)
+		} else {
+			urls = append(urls, arg)
+		}
+	}
+	if len(urls) == 0 {
+		return nil, errNoInputURLs
+	}
+	return urls, nil
 }
 
 // =============================================================================

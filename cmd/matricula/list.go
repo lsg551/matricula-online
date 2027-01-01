@@ -27,9 +27,9 @@ func listCmd() *cli.Command {
 		Name:   "list",
 		Action: handleListCmd,
 		Usage:  "list church registers of a parish",
-		Description: `List all church registers available for the specified parish URL(s). Or leave
-empty to read from STDIN (separated by newline). Output is written to STDOUT by
-default unless --output is specified.
+		Description: `List all church registers available for the specified parish URL(s). The URL(s)
+can also be read from STDIN, one per line: give no argument, or "-" in place of
+a URL. Output is written to STDOUT by default unless --output is specified.
 	
 Example:
 	matricula list https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/
@@ -60,24 +60,14 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 // arguments and flags, before delegating the actual work to [listChurchRegisters].
 func handleListCmd(ctx context.Context, cmd *cli.Command) (err error) {
 	var (
-		input      = cmd.StringArgs("url")
 		concurrent = cmd.Uint8(parallelFlagKey)
 		logger     = slog.Default()
 		cliLogger  = cliLoggerFromCtx(ctx)
 	)
 
-	if len(input) == 0 {
-		if streamIsTerminal(cmd.Reader) {
-			return cli.Exit("no input urls provided via arguments or stdin", 1)
-		}
-		stdin, err := readInput(cmd.Reader)
-		if err != nil {
-			return cli.Exit(err, 1)
-		}
-		if len(stdin) == 0 {
-			return cli.Exit("no input urls provided via arguments or stdin", 1)
-		}
-		input = stdin
+	input, err := inputURLs(cmd.StringArgs("url"), cmd.Reader)
+	if err != nil {
+		return cli.Exit(err, 1)
 	}
 	logger.Debug("collected input urls", "count", len(input))
 

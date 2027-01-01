@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"io"
 	"os"
 	"reflect"
@@ -9,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/lsg551/matricula-online"
+	"github.com/lsg551/matricula-online/internal/replay"
 	"github.com/mattn/go-isatty"
 )
 
@@ -97,6 +99,203 @@ func Test_readInput(t *testing.T) {
 			}
 			if !reflect.DeepEqual(got, tt.want) {
 				t.Fatalf("readInput() got=%v want=%v", got, tt.want)
+			}
+		})
+	}
+}
+
+// errMustNotRead fails a read from a reader that stands for a standard input
+// that must not be read.
+var errMustNotRead = errors.New("standard input was read")
+
+// mustNotRead is an [io.Reader] that fails on every read.
+type mustNotRead struct{}
+
+func (mustNotRead) Read([]byte) (int, error) { return 0, errMustNotRead }
+
+// Test_inputURLs covers how [inputURLs] turns arguments and standard input
+// into urls: urls given as arguments only, "-" in every position, and the
+// cases that leave no url at all.
+func Test_inputURLs(t *testing.T) {
+	t.Parallel()
+	tests := []struct {
+		name string
+		args []string
+		// stdin is what the reader provides. With noRead, the reader fails
+		// on every read instead: standard input must not be read at all.
+		stdin  string
+		noRead bool
+		want   []string
+		// wantErr is text the error must contain; empty: no error.
+		wantErr string
+	}{
+		{
+			name:   "urls as arguments only",
+			args:   []string{"a", "b"},
+			noRead: true,
+			want:   []string{"a", "b"},
+		},
+		{
+			name:  "no arguments",
+			stdin: "a\nb\n",
+			want:  []string{"a", "b"},
+		},
+		{
+			name:  "no arguments, blank lines and spaces",
+			stdin: " a \n\n\t\nb",
+			want:  []string{"a", "b"},
+		},
+		{
+			name:  `"-" alone`,
+			args:  []string{"-"},
+			stdin: "a\nb\n",
+			want:  []string{"a", "b"},
+		},
+		{
+			name:  `"-" after a url`,
+			args:  []string{"a", "-"},
+			stdin: "b\nc\n",
+			want:  []string{"a", "b", "c"},
+		},
+		{
+			name:  `"-" before a url`,
+			args:  []string{"-", "a"},
+			stdin: "b\n",
+			want:  []string{"b", "a"},
+		},
+		{
+			name:  `"-" between urls`,
+			args:  []string{"a", "-", "b"},
+			stdin: "c\n",
+			want:  []string{"a", "c", "b"},
+		},
+		{
+			name:  `"-" twice`,
+			args:  []string{"-", "-"},
+			stdin: "a\n",
+			want:  []string{"a", "a"},
+		},
+		{
+			name:    `"-" without urls on standard input`,
+			args:    []string{"-"},
+			wantErr: "no input urls provided via arguments or stdin",
+		},
+		{
+			name: `"-" without urls on standard input, next to a url`,
+			args: []string{"a", "-"},
+			want: []string{"a"},
+		},
+		{
+			name:    "no arguments and no urls on standard input",
+			wantErr: "no input urls provided via arguments or stdin",
+		},
+		{
+			name:    `"-" and a reader that fails`,
+			args:    []string{"-"},
+			noRead:  true,
+			wantErr: errMustNotRead.Error(),
+		},
+		{
+			name:    "no arguments and a reader that fails",
+			noRead:  true,
+			wantErr: errMustNotRead.Error(),
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+			var r io.Reader = strings.NewReader(tt.stdin)
+			if tt.noRead {
+				r = mustNotRead{}
+			}
+			got, err := inputURLs(tt.args, r)
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Fatalf("inputURLs() error = %v, want it to contain %q", err, tt.wantErr)
+				}
+				return
+			}
+			if err != nil {
+				t.Fatalf("inputURLs() error = %v", err)
+			}
+			if !reflect.DeepEqual(got, tt.want) {
+				t.Errorf("inputURLs() = %q, want %q", got, tt.want)
+			}
+		})
+	}
+}
+
+// Test_stdinIsTerminal checks that get and list do not read from a terminal:
+// with "-" they say that they cannot, and without any url argument they keep
+// saying that no url was given. Both stop before their first request. The
+// test runners on CI have no terminal, so [isTerminal] reports one for this
+// test. Standard input is a reader that fails on every read, so a run that
+// reads it anyway fails the test instead of looking stopped.
+//
+//nolint:paralleltest // changes the package variable isTerminal; run() uses process-wide CLI writers
+func Test_stdinIsTerminal(t *testing.T) {
+	saved := isTerminal
+	isTerminal = func(any) bool { return true }
+	t.Cleanup(func() { isTerminal = saved })
+
+	tests := []struct {
+		name    string
+		command string
+		args    []string // url arguments of the command
+		wantErr string
+	}{
+		{
+			name:    `get with "-"`,
+			command: "get",
+			args:    []string{"-"},
+			wantErr: "cannot read urls from standard input because it is a terminal",
+		},
+		{
+			name:    "get without arguments",
+			command: "get",
+			wantErr: "no input urls provided via arguments or stdin",
+		},
+		{
+			name:    `list with "-"`,
+			command: "list",
+			args:    []string{"-"},
+			wantErr: "cannot read urls from standard input because it is a terminal",
+		},
+		{
+			name:    "list without arguments",
+			command: "list",
+			wantErr: "no input urls provided via arguments or stdin",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := replay.New(t)
+			ctx := withReplayScraper(t.Context(), srv)
+
+			args := []string{"matricula", tt.command}
+			if tt.command == "get" {
+				// get tests its output location first; keep that test out of
+				// the repository directory.
+				args = append(args, "-o", t.TempDir())
+			}
+			args = append(args, tt.args...)
+			var stdout, stderr bytes.Buffer
+			exit, err := run(ctx, args, mustNotRead{}, &stdout, &stderr)
+
+			if exit != 1 {
+				t.Errorf("run() exit = %d, want 1", exit)
+			}
+			if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+				t.Errorf("run() error = %v, want it to contain %q", err, tt.wantErr)
+			}
+			if got := stdout.String(); got != "" {
+				t.Errorf("run() printed output although no url was given:\n%s", got)
+			}
+			if requests := srv.Requests(); len(requests) != 0 {
+				t.Errorf("run() made %d request(s), although no url was given:\n%s",
+					len(requests), strings.Join(requests, "\n"))
 			}
 		})
 	}
@@ -274,9 +473,11 @@ func Test_collectURLs_dedupe(t *testing.T) {
 	}
 }
 
-// Test_helpText checks what the help tells the user about --parallel and
-// about the arguments of list: each command must state the limit it really
-// uses instead of "auto", and list must ask for the parish URLs it accepts.
+// Test_helpText checks what the help tells the user about --parallel, about
+// the arguments of list and about reading urls from STDIN: each command must
+// state the limit it really uses instead of "auto", list must ask for the
+// parish URLs it accepts, and get and list must say how their URLs can be read
+// from STDIN.
 //
 //nolint:paralleltest // run() uses process-wide CLI writers
 func Test_helpText(t *testing.T) {
@@ -299,6 +500,16 @@ func Test_helpText(t *testing.T) {
 			name: "list asks for parish URLs",
 			args: []string{"matricula", "list", "--help"},
 			want: "matricula list [options] parish URL(s) to list church registers for",
+		},
+		{
+			name: "get says how urls are read from STDIN",
+			args: []string{"matricula", "get", "--help"},
+			want: `read from STDIN, one per line: give no argument, or "-" in place of a URL`,
+		},
+		{
+			name: "list says how urls are read from STDIN",
+			args: []string{"matricula", "list", "--help"},
+			want: `read from STDIN, one per line: give no argument, or "-" in place of a URL`,
 		},
 	}
 

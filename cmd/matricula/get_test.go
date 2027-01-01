@@ -366,6 +366,97 @@ func Test_get_duplicateURLs(t *testing.T) {
 	}
 }
 
+// Test_get_stdinArg checks that the argument "-" stands for the urls read
+// from standard input: "get -" downloads what "get <url>" downloads, and "-"
+// may stand next to url arguments. When neither side provides a url, get
+// fails before its first request.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_get_stdinArg(t *testing.T) {
+	tests := []struct {
+		name  string
+		args  []string // url arguments of get
+		stdin string
+		// wantErr is text the returned error must contain. Empty: the run
+		// downloads. It still fails, because only one image of the register
+		// is recorded.
+		wantErr    string
+		wantStdout string
+		wantStderr string
+	}{
+		{
+			name:       `"-" alone`,
+			args:       []string{"-"},
+			stdin:      registerURL + "\n",
+			wantStdout: "Images succeeded: 1",
+		},
+		{
+			name:       `"-" next to a url argument`,
+			args:       []string{registerURL, "-"},
+			stdin:      registerURL + "\n",
+			wantStdout: "Download of 1 church register",
+			wantStderr: "ignoring 1 duplicate url",
+		},
+		{
+			name:    `"-" without urls on standard input`,
+			args:    []string{"-"},
+			wantErr: "no input urls provided via arguments or stdin",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := replay.New(t)
+			out := t.TempDir()
+			ctx := withReplayScraper(t.Context(), srv)
+
+			var stdin, stdout, stderr bytes.Buffer
+			stdin.WriteString(tt.stdin)
+			args := append([]string{"matricula", "get", "-o", out}, tt.args...)
+			exit, err := run(ctx, args, &stdin, &stdout, &stderr)
+
+			if exit != 1 {
+				t.Errorf("run() exit = %d, want 1", exit)
+			}
+			if err == nil {
+				t.Error("run() error = nil, want an error")
+			}
+
+			if tt.wantErr != "" {
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("run() error = %v, want it to contain %q", err, tt.wantErr)
+				}
+				if got := stdout.String(); got != "" {
+					t.Errorf("run() printed a summary although no url was given:\n%s", got)
+				}
+				if requests := srv.Requests(); len(requests) != 0 {
+					t.Errorf("run() made %d request(s), although no url was given:\n%s",
+						len(requests), strings.Join(requests, "\n"))
+				}
+				return
+			}
+
+			if want := tt.wantStdout; !strings.Contains(stdout.String(), want) {
+				t.Errorf("stdout does not contain %q:\n%s", want, stdout.String())
+			}
+			if want := tt.wantStderr; !strings.Contains(stderr.String(), want) {
+				t.Errorf("stderr does not contain %q:\n%s", want, stderr.String())
+			}
+			path := filepath.Join(out, "oesterreich", "wien", "hoebersdorf", "01-01", filepath.Base(imageURL))
+			got, err := os.ReadFile(path)
+			if err != nil {
+				t.Fatalf("read the image below %s: %v", out, err)
+			}
+			if want := replay.Body(t, imageURL); !bytes.Equal(got, want) {
+				t.Errorf("the saved image does not match the recorded image")
+			}
+			if requests := srv.Requests(); len(requests) == 0 {
+				t.Error("run() made no request, although a url was given")
+			}
+		})
+	}
+}
+
 // imageWriterCounter is an [http.RoundTripper] that counts the goroutines
 // saving images while [get] runs. While the last requests are answered, it
 // reads the number from the goroutine stacks and keeps the highest count.

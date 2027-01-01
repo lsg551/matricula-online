@@ -28,8 +28,8 @@ func getCmd() *cli.Command {
 		Name:  "get",
 		Usage: "download a church register",
 		Description: `Download one or more church registers. Provide the URL(s) of a church register
-as an argument(s) or leave empty to read from STDIN (separated by newline). The
-images will be saved to disk.
+as an argument(s). The URL(s) can also be read from STDIN, one per line: give no
+argument, or "-" in place of a URL. The images will be saved to disk.
 
 Example:
   matricula get https://data.matricula-online.eu/de/deutschland/dresden/chemnitz/02/
@@ -74,12 +74,11 @@ type imageDownloadStats struct {
 	bytes           atomic.Int64 // total bytes downloaded
 }
 
-// get is a subcommand that scrapes a church register page by its URL.
-// For simplicity, it expects either a single URL as an argument or '-' to read
-// multiple URLs from STDIN (one URL per line).
+// get is a subcommand that downloads church registers by their urls. The urls
+// are given as arguments, or are read from STDIN, one per line, when no url is
+// given as an argument or an argument is "-" (see [inputURLs]).
 func get(ctx context.Context, cmd *cli.Command) error {
 	var (
-		input      = cmd.StringArgs("url")
 		outdir     = cmd.String("output")
 		logger     = slog.Default()
 		cliLogger  = cliLoggerFromCtx(ctx)
@@ -110,18 +109,9 @@ func get(ctx context.Context, cmd *cli.Command) error {
 		return cli.Exit(fmt.Errorf("cannot save images to %s: %w", userDirPath, err), 1)
 	}
 
-	if len(input) == 0 {
-		if streamIsTerminal(cmd.Reader) {
-			return cli.Exit("no input urls provided via arguments or stdin", 1)
-		}
-		stdin, err := readInput(cmd.Reader)
-		if err != nil {
-			return cli.Exit(err, 1)
-		}
-		if len(stdin) == 0 {
-			return cli.Exit("no input urls provided via arguments or stdin", 1)
-		}
-		input = stdin
+	input, err := inputURLs(cmd.StringArgs("url"), cmd.Reader)
+	if err != nil {
+		return cli.Exit(err, 1)
 	}
 
 	urls, duplicates, err := collectURLs(input, matricula.URLResourceRegister)

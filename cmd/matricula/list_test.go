@@ -44,6 +44,89 @@ func Test_list(t *testing.T) {
 	}
 }
 
+// Test_list_stdinArg checks that the argument "-" stands for the urls read
+// from standard input: "list -" prints what "list <url>" prints, and "-" may
+// stand next to url arguments. When neither side provides a url, list fails
+// before its first request.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_list_stdinArg(t *testing.T) {
+	// the reference: list with the url as an argument
+	var stdin, stdout, stderr bytes.Buffer
+	exit, err := run(withReplayScraper(t.Context(), replay.New(t)), []string{"matricula", "list", parishURL}, &stdin, &stdout, &stderr)
+	if err != nil || exit != 0 {
+		t.Fatalf("list with the url as an argument: exit = %d, err = %v\nstderr:\n%s", exit, err, stderr.String())
+	}
+	reference := stdout.String()
+	if reference == "" {
+		t.Fatal("list with the url as an argument printed nothing")
+	}
+
+	tests := []struct {
+		name       string
+		args       []string // url arguments of list
+		stdin      string
+		wantErr    string // text the returned error must contain; empty: the run must succeed
+		wantStderr string
+	}{
+		{
+			name:  `"-" alone`,
+			args:  []string{"-"},
+			stdin: parishURL + "\n",
+		},
+		{
+			name:       `"-" next to a url argument`,
+			args:       []string{parishURL, "-"},
+			stdin:      parishURL + "\n",
+			wantStderr: "ignoring 1 duplicate url",
+		},
+		{
+			name:    `"-" without urls on standard input`,
+			args:    []string{"-"},
+			wantErr: "no input urls provided via arguments or stdin",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			srv := replay.New(t)
+			ctx := withReplayScraper(t.Context(), srv)
+
+			var stdin, stdout, stderr bytes.Buffer
+			stdin.WriteString(tt.stdin)
+			args := append([]string{"matricula", "list"}, tt.args...)
+			exit, err := run(ctx, args, &stdin, &stdout, &stderr)
+
+			if tt.wantErr != "" {
+				if exit != 1 {
+					t.Errorf("run() exit = %d, want 1", exit)
+				}
+				if err == nil || !strings.Contains(err.Error(), tt.wantErr) {
+					t.Errorf("run() error = %v, want it to contain %q", err, tt.wantErr)
+				}
+				if got := stdout.String(); got != "" {
+					t.Errorf("run() printed output although no url was given:\n%s", got)
+				}
+				if requests := srv.Requests(); len(requests) != 0 {
+					t.Errorf("run() made %d request(s), although no url was given:\n%s",
+						len(requests), strings.Join(requests, "\n"))
+				}
+				return
+			}
+
+			if err != nil || exit != 0 {
+				t.Fatalf("run() exit = %d, err = %v\nstderr:\n%s", exit, err, stderr.String())
+			}
+			if got := stdout.String(); got != reference {
+				t.Errorf("output differs from that of list with the url as an argument:\ngot:\n%s", got)
+			}
+			if want := tt.wantStderr; want != "" && !strings.Contains(stderr.String(), want) {
+				t.Errorf("stderr does not contain %q:\n%s", want, stderr.String())
+			}
+		})
+	}
+}
+
 // Test_list_bestEffort checks that a failing parish does not abort the whole
 // run: the parish that could be scraped is still exported, and the command
 // exits non-zero to report the failure.
