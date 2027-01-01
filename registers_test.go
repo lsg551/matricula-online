@@ -4,8 +4,13 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
+	"net/http"
 	"reflect"
+	"runtime"
+	"sync"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -156,5 +161,306 @@ func TestScraper_ChurchRegisterImages_contextCanceled(t *testing.T) {
 		}
 	case <-time.After(5 * time.Second):
 		t.Fatal("ChurchRegisterImages did not close on a cancelled context")
+	}
+}
+
+// imageTransport is an [http.RoundTripper] that stands in for the image host.
+// Every request gets a response with an empty body. The transport records its
+// requests and keeps track of the response bodies until they are closed.
+type imageTransport struct {
+	// missing lists URLs that are answered with 404 instead of 200. It is
+	// filled before the first request and not changed afterwards.
+	missing map[string]bool
+	// rendezvous, when greater than zero, keeps that many requests inside
+	// [imageTransport.RoundTrip] until all of them have arrived. A scraper
+	// that downloads fewer images at the same time never gets past it.
+	rendezvous int
+
+	mu       sync.Mutex
+	requests []string       // requested URLs, in arrival order
+	inFlight int            // requests currently inside RoundTrip
+	open     int            // response bodies handed out and not closed yet
+	bodies   []*trackedBody // every response body handed out
+	maxHeld  int            // highest number of in-flight requests plus open bodies
+
+	arrived atomic.Int32  // requests that reached the rendezvous
+	gate    chan struct{} // closed once the rendezvous count is reached
+}
+
+func newImageTransport(rendezvous int) *imageTransport {
+	return &imageTransport{
+		rendezvous: rendezvous,
+		gate:       make(chan struct{}),
+	}
+}
+
+func (tr *imageTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	tr.mu.Lock()
+	tr.requests = append(tr.requests, req.URL.String())
+	tr.inFlight++
+	tr.maxHeld = max(tr.maxHeld, tr.inFlight+tr.open)
+	tr.mu.Unlock()
+
+	if tr.rendezvous > 0 {
+		if int(tr.arrived.Add(1)) == tr.rendezvous {
+			close(tr.gate)
+		}
+		select {
+		case <-tr.gate:
+		case <-req.Context().Done():
+			tr.mu.Lock()
+			tr.inFlight--
+			tr.mu.Unlock()
+			return nil, req.Context().Err()
+		}
+	}
+
+	body := &trackedBody{tr: tr}
+
+	tr.mu.Lock()
+	tr.inFlight--
+	tr.open++
+	tr.bodies = append(tr.bodies, body)
+	tr.mu.Unlock()
+
+	status := http.StatusOK
+	if tr.missing[req.URL.String()] {
+		status = http.StatusNotFound
+	}
+
+	return &http.Response{
+		StatusCode: status,
+		Header:     make(http.Header),
+		Body:       body,
+		Request:    req,
+	}, nil
+}
+
+// waitOpen fails the test unless exactly n response bodies are open (handed
+// out and not yet closed) within five seconds.
+func (tr *imageTransport) waitOpen(t *testing.T, n int) {
+	t.Helper()
+
+	deadline := time.Now().Add(5 * time.Second)
+	for {
+		tr.mu.Lock()
+		got := tr.open
+		tr.mu.Unlock()
+		if got == n {
+			return
+		}
+		if time.Now().After(deadline) {
+			t.Fatalf("%d response bodies are open, want %d", got, n)
+		}
+		time.Sleep(time.Millisecond)
+	}
+}
+
+// trackedBody is the empty response body of an [imageTransport] response.
+type trackedBody struct {
+	tr     *imageTransport
+	closed bool
+	closes int
+}
+
+func (b *trackedBody) Read(_ []byte) (int, error) { return 0, io.EOF }
+
+func (b *trackedBody) Close() error {
+	b.tr.mu.Lock()
+	defer b.tr.mu.Unlock()
+
+	b.closes++
+	if !b.closed {
+		b.closed = true
+		b.tr.open--
+	}
+	return nil
+}
+
+// imageSources returns n image sources with distinct URLs.
+func imageSources(n int) []extract.ImageSource {
+	sources := make([]extract.ImageSource, n)
+	for i := range sources {
+		sources[i] = extract.ImageSource{
+			Label: fmt.Sprintf("page %d", i),
+			URL:   fmt.Sprintf("https://img.example.com/%d.jpg", i),
+		}
+	}
+	return sources
+}
+
+// assertBodiesClosedOnce fails the test unless every response body handed out
+// was closed exactly once: neither left open nor closed twice.
+func (tr *imageTransport) assertBodiesClosedOnce(t *testing.T) {
+	t.Helper()
+
+	tr.mu.Lock()
+	defer tr.mu.Unlock()
+
+	for i, b := range tr.bodies {
+		if b.closes != 1 {
+			t.Errorf("response body %d closed %d times, want 1", i, b.closes)
+		}
+	}
+}
+
+// TestScraper_ChurchRegisterImages_concurrencyLimit checks that the scraper
+// downloads as many images at the same time as allowed, and never holds more
+// requests and open bodies than that.
+func TestScraper_ChurchRegisterImages_concurrencyLimit(t *testing.T) {
+	t.Parallel()
+
+	const (
+		concurrent = 3
+		images     = 10
+	)
+	tr := newImageTransport(concurrent)
+	s := NewScraper(WithHTTPClient(&http.Client{Transport: tr}))
+	sources := imageSources(images)
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	delivered := make([]int, images)
+	for img := range s.ChurchRegisterImages(ctx, sources, WithConcurrency(concurrent)) {
+		if img.Error != nil {
+			t.Errorf("image %d: unexpected error: %v", img.Index, img.Error)
+			continue
+		}
+		delivered[img.Index]++
+		if err := img.Body.Close(); err != nil {
+			t.Errorf("image %d: close body: %v", img.Index, err)
+		}
+	}
+
+	for index, got := range delivered {
+		if got != 1 {
+			t.Errorf("image %d delivered %d times, want 1", index, got)
+		}
+	}
+	if tr.maxHeld != concurrent {
+		t.Errorf("max requests in flight plus open bodies = %d, want %d", tr.maxHeld, concurrent)
+	}
+	tr.assertBodiesClosedOnce(t)
+}
+
+// TestScraper_ChurchRegisterImages_cancelClosesUndelivered checks that images
+// nobody receives are cleaned up once the caller cancels: their bodies are
+// closed, the channel is closed and no further request is made.
+func TestScraper_ChurchRegisterImages_cancelClosesUndelivered(t *testing.T) {
+	t.Parallel()
+
+	const concurrent = 3
+	// The rendezvous makes the workers hold `concurrent` images at the same
+	// time, each waiting for a receiver that never comes.
+	tr := newImageTransport(concurrent)
+	s := NewScraper(WithHTTPClient(&http.Client{Transport: tr}))
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	imgCh := s.ChurchRegisterImages(ctx, imageSources(8), WithConcurrency(concurrent))
+	tr.waitOpen(t, concurrent)
+
+	cancel()
+
+	// Nobody receives, so the scraper has to close the bodies itself.
+	tr.waitOpen(t, 0)
+	select {
+	case _, ok := <-imgCh:
+		if ok {
+			t.Error("received an image after cancelling")
+		}
+	case <-time.After(5 * time.Second):
+		t.Fatal("ChurchRegisterImages did not close the channel after cancelling")
+	}
+
+	tr.mu.Lock()
+	requests := len(tr.requests)
+	tr.mu.Unlock()
+	if requests != concurrent {
+		t.Errorf("%d requests made, want %d: none may start after cancelling", requests, concurrent)
+	}
+	tr.assertBodiesClosedOnce(t)
+}
+
+// TestScraper_ChurchRegisterImages_deliversErrors checks that every image url
+// yields exactly one result when downloads fail in between.
+func TestScraper_ChurchRegisterImages_deliversErrors(t *testing.T) {
+	t.Parallel()
+
+	const (
+		concurrent = 3
+		images     = 6
+	)
+	sources := imageSources(images)
+
+	tr := newImageTransport(0)
+	tr.missing = make(map[string]bool)
+	for i := 0; i < images; i += 2 {
+		tr.missing[sources[i].URL] = true
+	}
+	s := NewScraper(WithHTTPClient(&http.Client{Transport: tr}))
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	results := make(map[string]Image, images)
+	for img := range s.ChurchRegisterImages(ctx, sources, WithConcurrency(concurrent)) {
+		if _, dup := results[img.URL]; dup {
+			t.Errorf("image %s delivered more than once", img.URL)
+		}
+		if img.Body != nil {
+			img.Body.Close()
+		}
+		results[img.URL] = img
+	}
+
+	if len(results) != images {
+		t.Fatalf("got %d images, want %d", len(results), images)
+	}
+	for _, source := range sources {
+		img := results[source.URL]
+		if tr.missing[source.URL] {
+			if !errors.Is(img.Error, ErrHTTPStatus) {
+				t.Errorf("missing image %s: error = %v, want errors.Is %v", source.URL, img.Error, ErrHTTPStatus)
+			}
+			if img.Body != nil {
+				t.Errorf("missing image %s: got a body", source.URL)
+			}
+			continue
+		}
+		if img.Error != nil {
+			t.Errorf("image %s: unexpected error: %v", source.URL, img.Error)
+		}
+	}
+	tr.assertBodiesClosedOnce(t)
+}
+
+// TestScraper_ChurchRegisterImages_workerCount checks that the number of
+// goroutines does not grow with the number of images: the scraper runs a
+// fixed pool of workers, not one goroutine per image.
+func TestScraper_ChurchRegisterImages_workerCount(t *testing.T) {
+	t.Parallel()
+
+	const (
+		concurrent = 2
+		images     = 200
+	)
+	tr := newImageTransport(0)
+	s := NewScraper(WithHTTPClient(&http.Client{Transport: tr}))
+
+	goroutines := runtime.NumGoroutine()
+	imgCh := s.ChurchRegisterImages(t.Context(), imageSources(images), WithConcurrency(concurrent))
+
+	// Receive `concurrent` images and keep their bodies open. All download
+	// slots stay taken, so the scraper cannot work on the other images.
+	for range concurrent {
+		<-imgCh
+	}
+
+	// Allowed: one goroutine per held image, blocked on its next download
+	// slot, and the goroutine that closes the channel.
+	if grew := runtime.NumGoroutine() - goroutines; grew > images/4 {
+		t.Errorf("%d goroutines started for %d images; the number must not grow with the images", grew, images)
 	}
 }

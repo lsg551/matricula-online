@@ -106,12 +106,12 @@ type ScrapeChurchRegisterImagesOption func(*scrapeChurchRegisterImagesOptions)
 // WithConcurrency controls how many download connections are allowed to exist
 // at the same time before new ones can be made. The concurrency is end-to-end,
 // meaning a "download connection" starts with the HTTP request and ends when
-// the response body is fully read and closed.
+// the response body is fully read and closed. [Scraper.ChurchRegisterImages]
+// therefore never holds more than this many requests and response bodies at
+// once, and starts no more download goroutines than that.
 //
-// This also directly affects the channel size of [Image]s returned by
-// [Scraper.ChurchRegisterImages]. [Image.Body] must be closed within the HTTP
-// timeout; otherwise the context will be cancelled. The caller should therefore
-// ensure enough reading capacity of the channel.
+// Read and close [Image.Body] promptly: the timeout of the HTTP client also
+// applies to reading the body.
 //
 // If not set, the default value is 1.
 func WithConcurrency(concurrent int) ScrapeChurchRegisterImagesOption {
@@ -120,10 +120,12 @@ func WithConcurrency(concurrent int) ScrapeChurchRegisterImagesOption {
 	}
 }
 
-// ChurchRegisterImages downloads the given image urls and yields the image data
-// over a channel containing [Image]s.
-// Use [Scraper.ChurchRegisterSources] first to obtain the image urls
-// [extract.ImageSource].
+// ChurchRegisterImages downloads the given image urls and yields the images
+// over a channel. Use [Scraper.ChurchRegisterSources] first to obtain the
+// image urls ([ImageSource]).
+//
+// Up to [WithConcurrency] images are downloaded at the same time. The channel
+// is closed once every url has been handled.
 //
 // Example:
 //
@@ -141,9 +143,15 @@ func WithConcurrency(concurrent int) ScrapeChurchRegisterImagesOption {
 //	    img.Body.Close()
 //	}
 //
-// Note that a new request is only made after the previous response body has
-// been read from [Image.Body] and been closed. Use [WithConcurrency] to
-// control this limit.
+// Callers must keep receiving from the channel until it is closed, or cancel
+// ctx. A worker that has downloaded an image waits for a receiver before it
+// starts another download, so a caller that stops receiving without cancelling
+// stalls the download. Once ctx is cancelled, the channel is closed and every
+// body that was not handed over is closed by the scraper; a handed over
+// [Image] remains the caller's to close.
+//
+// Note that a new request is only made after a previous response body has
+// been read from [Image.Body] and been closed.
 func (s *Scraper) ChurchRegisterImages(
 	ctx context.Context,
 	urls []ImageSource,
@@ -160,60 +168,36 @@ func (s *Scraper) ChurchRegisterImages(
 	var (
 		wg    sync.WaitGroup
 		sem   = semaphore.NewWeighted(int64(options.concurrent))
-		outCh = make(chan Image, options.concurrent)
+		outCh = make(chan Image)
+		// jobs holds the index of every image that still needs to be
+		// downloaded.
+		jobs = make(chan int, len(urls))
 	)
+	for index := range urls {
+		jobs <- index
+	}
+	close(jobs)
 
-	for index, source := range urls {
+	for range min(options.concurrent, len(urls)) {
 		wg.Go(func() {
-			if err := sem.Acquire(ctx, 1); err != nil {
-				return // only errors if the context is cancelled
-			}
-			release := func() { sem.Release(1) }
+			for index := range jobs {
+				if err := sem.Acquire(ctx, 1); err != nil {
+					return // only errors if the context is cancelled
+				}
 
-			req, err := s.newRequest(
-				ctx,
-				http.MethodGet,
-				source.URL,
-				nil,
-			)
-			if err != nil {
-				release()
-				outCh <- Image{URL: source.URL, Error: fmt.Errorf("create request: %w", err)}
-				return
-			}
+				img := s.fetchImage(ctx, urls[index], index, func() { sem.Release(1) })
 
-			resp, err := s.client.Do(req)
-			if err != nil {
-				release()
-				outCh <- Image{URL: source.URL, Error: fmt.Errorf("fetch image: %w", err)}
-				return
-			}
-
-			if resp.StatusCode != http.StatusOK {
-				resp.Body.Close()
-				release()
-				outCh <- Image{URL: source.URL, Error: &HTTPStatusError{StatusCode: resp.StatusCode}}
-				return
-			}
-
-			body := newReleasingReadCloser(resp.Body, release)
-
-			img := Image{
-				Name:            source.Label,
-				URL:             source.URL,
-				Index:           index,
-				ResponseHeaders: resp.Header,
-				ContentLength:   resp.ContentLength,
-				Body:            body,
-			}
-
-			select {
-			case outCh <- img:
-				// From now on, the caller is responsible for closing...
-			case <-ctx.Done():
-				// close body + release semaphore
-				_ = body.Close()
-				return
+				select {
+				case outCh <- img:
+					// Handed over: from now on, the caller is responsible
+					// for closing the body.
+				case <-ctx.Done():
+					// Nobody will receive this image.
+					if img.Body != nil {
+						_ = img.Body.Close()
+					}
+					return
+				}
 			}
 		})
 	}
@@ -224,4 +208,42 @@ func (s *Scraper) ChurchRegisterImages(
 	}()
 
 	return outCh
+}
+
+// fetchImage downloads the image at the given index of the register. The
+// caller must hold a download slot and pass release, which gives the slot
+// back: right away if the download failed, otherwise not before the body of
+// the returned [Image] is closed.
+func (s *Scraper) fetchImage(ctx context.Context, source ImageSource, index int, release func()) Image {
+	req, err := s.newRequest(
+		ctx,
+		http.MethodGet,
+		source.URL,
+		nil,
+	)
+	if err != nil {
+		release()
+		return Image{URL: source.URL, Error: fmt.Errorf("create request: %w", err)}
+	}
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		release()
+		return Image{URL: source.URL, Error: fmt.Errorf("fetch image: %w", err)}
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		resp.Body.Close()
+		release()
+		return Image{URL: source.URL, Error: &HTTPStatusError{StatusCode: resp.StatusCode}}
+	}
+
+	return Image{
+		Name:            source.Label,
+		URL:             source.URL,
+		Index:           index,
+		ResponseHeaders: resp.Header,
+		ContentLength:   resp.ContentLength,
+		Body:            newReleasingReadCloser(resp.Body, release),
+	}
 }
