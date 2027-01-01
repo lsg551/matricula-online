@@ -49,7 +49,7 @@ filters may not be accurate or result in undefined behaviour.`,
 			// Prerequisite: the scraper needs to support this, because it returns
 			// an iterator of results... Ideally, implement this in the scraper's
 			// http client
-			// parallelFlag,
+			// newParallelFlag("number of pages fetched at once", 1),
 			&cli.BoolFlag{
 				Name:   "diocese-ids",
 				Usage:  "show available diocese IDs for filtering and exit",

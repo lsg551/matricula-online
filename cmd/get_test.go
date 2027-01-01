@@ -4,14 +4,23 @@ import (
 	"bytes"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"log/slog"
+	"net/http"
 	"os"
 	"path/filepath"
+	"reflect"
+	"regexp"
+	"runtime"
+	"strconv"
 	"strings"
+	"sync"
 	"testing"
+	"time"
 
 	"github.com/lsg551/matricula-online"
+	"github.com/lsg551/matricula-online/extract"
 	"github.com/lsg551/matricula-online/internal/replay"
 )
 
@@ -353,5 +362,93 @@ func Test_get_duplicateURLs(t *testing.T) {
 	}
 	if got := stdout.String(); !strings.Contains(got, "Download of 1 church register") {
 		t.Errorf("summary does not use the deduplicated count:\n%s", got)
+	}
+}
+
+// imageWriterCounter is an [http.RoundTripper] that counts the goroutines
+// saving images while [get] runs. While the last requests are answered, it
+// reads the number from the goroutine stacks and keeps the highest count.
+type imageWriterCounter struct {
+	next    http.RoundTripper
+	writers *regexp.Regexp // matches a stack frame of a goroutine started by get
+	// requests is the number of requests get is expected to make. By the
+	// time the last ones are answered, every image writer has started and
+	// none has finished.
+	requests int
+	stack    []byte // scratch space for the goroutine stacks, reused
+
+	mu       sync.Mutex
+	answered int
+	max      int
+}
+
+func (c *imageWriterCounter) RoundTrip(req *http.Request) (*http.Response, error) {
+	// Give get time to start all its image writers before they are counted.
+	time.Sleep(5 * time.Millisecond)
+	resp, err := c.next.RoundTrip(req)
+
+	c.mu.Lock()
+	defer c.mu.Unlock()
+	c.answered++
+	if c.answered > c.requests-5 {
+		n := runtime.Stack(c.stack, true)
+		c.max = max(c.max, len(c.writers.FindAllString(string(c.stack[:n]), -1)))
+	}
+	return resp, err
+}
+
+// Test_get_imageWriters checks that get starts only as many goroutines to save
+// images as it can use: the smaller of --parallel and the number of images in
+// the register.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers; also counts goroutines of this process
+func Test_get_imageWriters(t *testing.T) {
+	srv := replay.New(t)
+	sources, err := extract.SourceURLs(fixtureDoc(t, registerURL).Selection)
+	if err != nil {
+		t.Fatalf("extract source urls: %v", err)
+	}
+
+	// A goroutine started by get runs one of get's closures, so its stack
+	// contains a frame that is named after get.
+	getFunc := runtime.FuncForPC(reflect.ValueOf(get).Pointer()).Name()
+	writers := regexp.MustCompile(`(?m)^` + regexp.QuoteMeta(getFunc) + `\.func\d+\(`)
+
+	for _, limit := range []int{255, 8} {
+		t.Run(fmt.Sprintf("parallel %d", limit), func(t *testing.T) {
+			// One request for the register page, then one per image. The
+			// stacks of a few hundred goroutines fit comfortably.
+			counter := &imageWriterCounter{
+				next:     srv.Client().Transport,
+				writers:  writers,
+				requests: 1 + len(sources),
+				stack:    make([]byte, 2<<20),
+			}
+			factory := scraperFactory(func(opts ...matricula.ScraperOption) *matricula.Scraper {
+				opts = append(opts,
+					matricula.WithBaseURL(srv.URL),
+					matricula.WithHTTPClient(&http.Client{Transport: counter}),
+				)
+				return matricula.NewScraper(opts...)
+			})
+			ctx := context.WithValue(t.Context(), scraperFactoryKey{}, factory)
+
+			var stdin, stdout, stderr bytes.Buffer
+			args := []string{
+				"matricula", "get", "-o", t.TempDir(), "--no-progress",
+				"-p", strconv.Itoa(limit), registerURL,
+			}
+			// Only one image of the register is recorded, so the download is
+			// incomplete. That does not matter for the number of writers.
+			if _, err := run(ctx, args, &stdin, &stdout, &stderr); err == nil {
+				t.Fatal("run() succeeded unexpectedly, want an incomplete-download error")
+			}
+
+			want := min(limit, len(sources))
+			if counter.max != want {
+				t.Errorf("got %d image writers for %d images and --parallel %d, want %d",
+					counter.max, len(sources), limit, want)
+			}
+		})
 	}
 }

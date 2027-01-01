@@ -215,7 +215,10 @@ func get(ctx context.Context, cmd *cli.Command) error {
 			}
 		}
 
-		for range concurrent {
+		// At most one writer per image that can be in flight at the same
+		// time: a register with fewer images than --parallel allows does
+		// not start idle writers.
+		for range min(int(concurrent), totalReqs) {
 			wg.Add(1)
 			go worker()
 		}

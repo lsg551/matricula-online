@@ -120,17 +120,17 @@ func readInput(r io.Reader) ([]string, error) {
 //
 // =============================================================================
 
-// newParallelFlag creates a new [cli.Uint8Flag] for --parallel/-p.
-//
-// It's identical to the global value [parallelFlag], except it allows to set
-// the usage text and the default value.
+// newParallelFlag creates a new [cli.Uint8Flag] for --parallel/-p. The flag's
+// value is the maximum number of tasks a command runs at the same time, and
+// the help shows it as the default: with fewer tasks than that, only as many
+// run at once. Note that "parallel" is used synonymously with "concurrent"
+// as a user-facing term, but it is concurrency that is being controlled.
 func newParallelFlag(usage string, defaultValue uint8) *cli.Uint8Flag {
 	return &cli.Uint8Flag{
 		Name:             parallelFlagKey,
 		Aliases:          []string{"p"},
 		Usage:            usage,
 		Value:            defaultValue,
-		DefaultText:      "auto",
 		ValidateDefaults: true,
 		Validator: func(u uint8) error {
 			if u == 0 {
@@ -153,19 +153,6 @@ var (
 // urfave/cli keeps per-run state (parsed value, set/unset markers) on the flag
 // value, so sharing instances between runs would leak state (e.g. --progress
 // followed by --no-progress in the same process).
-
-// parallelFlag optionally controls concurrency of tasks; has a default value of
-// 1, which is more like a fallback. Implementing commands should determine an
-// appropriate default (e.g., > 1) if
-//
-//	cmd.IsSet(parallelFlagKey) == false
-//
-// The default text therefore shows "auto". Note that "parallel" is used
-// synonymously with "concurrent" as a user-facing term, but most often it's
-// actually concurreny that's being controlled here.
-func parallelFlag() *cli.Uint8Flag {
-	return newParallelFlag("number of parallel tasks", 1)
-}
 
 // statsFlag controls whether to print stats about the operation. Default is
 // true.

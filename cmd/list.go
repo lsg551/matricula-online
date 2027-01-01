@@ -17,9 +17,9 @@ var listCmdRegistry = exporter.Registry{
 	"jsonl": exporter.JSONLines{},
 }
 
-// Number of concurrent goroutines to request and parse parish registers by
-// default. Also the maximum concurrency level if the user does not specify
-// one explicitly and.
+// listCmdDefaultConcurrency is the default of --parallel: the maximum number
+// of parishes that are requested and parsed at the same time. With fewer
+// parish URLs, only as many are fetched at once.
 const listCmdDefaultConcurrency = 10
 
 func listCmd() *cli.Command {
@@ -42,13 +42,13 @@ span, type, etc.), for the parish of Chemnitz, Germany.`,
 				Name:      "url",
 				Min:       0,
 				Max:       -1,
-				UsageText: "church register URL(s) to list church registers for",
+				UsageText: "parish URL(s) to list church registers for",
 			},
 		},
 		Flags: []cli.Flag{
 			newFormatFlag(listCmdRegistry),
 			outputFlag(),
-			parallelFlag(),
+			newParallelFlag("number of parishes fetched at once", listCmdDefaultConcurrency),
 			// TODO: optionally add --progress that show a progress bar (tty)
 			// or prints messages (non-tty) to stderr; could be useful if a lot
 			// of parish urls are provided
@@ -99,11 +99,6 @@ func handleListCmd(ctx context.Context, cmd *cli.Command) (err error) {
 		"output", cmd.String(outputFlagKey),
 		"exporter", sink.Exporter().Name(),
 	)
-
-	if !cmd.IsSet(parallelFlagKey) {
-		concurrent = uint8(min(len(urls), listCmdDefaultConcurrency))
-		logger.Debug("auto-set concurrency level", "concurrency", concurrent)
-	}
 
 	if err := listChurchRegisters(ctx, urls, sink, concurrent, logger); err != nil {
 		return err

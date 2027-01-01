@@ -273,3 +273,47 @@ func Test_collectURLs_dedupe(t *testing.T) {
 		})
 	}
 }
+
+// Test_helpText checks what the help tells the user about --parallel and
+// about the arguments of list: each command must state the limit it really
+// uses instead of "auto", and list must ask for the parish URLs it accepts.
+//
+//nolint:paralleltest // run() uses process-wide CLI writers
+func Test_helpText(t *testing.T) {
+	tests := []struct {
+		name string
+		args []string
+		want string // expected text; line breaks and padding are normalised away
+	}{
+		{
+			name: "get states its limit",
+			args: []string{"matricula", "get", "--help"},
+			want: "--parallel uint, -p uint number of parallel downloads (default: 32)",
+		},
+		{
+			name: "list states its limit",
+			args: []string{"matricula", "list", "--help"},
+			want: "--parallel uint, -p uint number of parishes fetched at once (default: 10)",
+		},
+		{
+			name: "list asks for parish URLs",
+			args: []string{"matricula", "list", "--help"},
+			want: "matricula list [options] parish URL(s) to list church registers for",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			var stdin, stdout, stderr bytes.Buffer
+			exit, err := run(t.Context(), tt.args, &stdin, &stdout, &stderr)
+			if err != nil || exit != 0 {
+				t.Fatalf("run() exit = %d, err = %v\nstderr:\n%s", exit, err, stderr.String())
+			}
+
+			help := strings.Join(strings.Fields(stdout.String()), " ")
+			if !strings.Contains(help, tt.want) {
+				t.Errorf("help does not contain %q:\n%s", tt.want, help)
+			}
+		})
+	}
+}
