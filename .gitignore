@@ -33,7 +33,7 @@ go.work.sum
 
 # binary
 bin/
-matricula
+/matricula
 
 # drift-test report artifact
 build/
