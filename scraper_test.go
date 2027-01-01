@@ -2,6 +2,7 @@ package matricula
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -72,6 +73,74 @@ func TestWithHTTPClient(t *testing.T) {
 	}
 	if def.client == custom {
 		t.Error("NewScraper(WithHTTPClient(nil)) installed a custom client")
+	}
+}
+
+// statusTransport is an [http.RoundTripper] that answers every request with
+// the same status code and an empty body.
+type statusTransport struct {
+	status int
+}
+
+func (tr statusTransport) RoundTrip(req *http.Request) (*http.Response, error) {
+	return &http.Response{
+		StatusCode: tr.status,
+		Header:     make(http.Header),
+		Body:       http.NoBody,
+		Request:    req,
+	}, nil
+}
+
+// TestScraper_fetchHTML_status checks that only HTTP 200 counts as a page.
+// Every other status, also a 2xx or 3xx one, must be reported as
+// [ErrHTTPStatus] instead of being parsed as an empty page.
+func TestScraper_fetchHTML_status(t *testing.T) {
+	t.Parallel()
+
+	tests := []struct {
+		name   string
+		status int
+		ok     bool
+	}{
+		{name: "ok", status: http.StatusOK, ok: true},
+		{name: "no content", status: http.StatusNoContent},
+		{name: "partial content", status: http.StatusPartialContent},
+		{name: "redirect without target", status: http.StatusFound},
+		{name: "not found", status: http.StatusNotFound},
+		{name: "server error", status: http.StatusInternalServerError},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			client := &http.Client{Transport: statusTransport{status: tt.status}}
+			doc, err := NewScraper(WithHTTPClient(client)).fetchHTML(context.Background(), registerURL)
+
+			if tt.ok {
+				if err != nil {
+					t.Fatalf("fetchHTML() failed: %v", err)
+				}
+				if doc == nil {
+					t.Fatal("fetchHTML() returned no document")
+				}
+				return
+			}
+
+			if !errors.Is(err, ErrHTTPStatus) {
+				t.Fatalf("fetchHTML() error = %v, want errors.Is %v", err, ErrHTTPStatus)
+			}
+			var statusErr *HTTPStatusError
+			if !errors.As(err, &statusErr) {
+				t.Fatalf("fetchHTML() error = %v, want a *HTTPStatusError", err)
+			}
+			if statusErr.StatusCode != tt.status {
+				t.Errorf("HTTPStatusError.StatusCode = %d, want %d", statusErr.StatusCode, tt.status)
+			}
+			if doc != nil {
+				t.Error("fetchHTML() returned a document together with an error")
+			}
+		})
 	}
 }
 

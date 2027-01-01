@@ -122,7 +122,7 @@ func (s *Scraper) fetchHTML(ctx context.Context, url string) (*goquery.Document,
 	}
 	defer resp.Body.Close()
 
-	if resp.StatusCode < 200 || resp.StatusCode >= 400 {
+	if resp.StatusCode != http.StatusOK {
 		return nil, &HTTPStatusError{StatusCode: resp.StatusCode}
 	}
 
