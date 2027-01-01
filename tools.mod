@@ -17,7 +17,6 @@ tool (
 	github.com/lsg551/matricula-online/internal/ui
 	github.com/lsg551/matricula-online/internal/ui/backupui
 	github.com/lsg551/matricula-online/internal/util
-	github.com/lsg551/matricula-online/internal/validators
 	github.com/lsg551/matricula-online/types
 	golang.org/x/vuln/cmd/govulncheck
 )
