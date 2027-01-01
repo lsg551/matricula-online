@@ -28,7 +28,7 @@ builds:
     env:
       - CGO_ENABLED=0
     ldflags:
-      - -s -w -X 'github.com/lsg551/matricula-online/internal/config.Version={{.Version}}' -X 'github.com/lsg551/matricula-online/internal/config.Revision={{.ShortCommit}}' -X 'github.com/lsg551/matricula-online/internal/config.BuildDate={{.Date}}'
+      - -s -w -X 'github.com/lsg551/matricula-online/internal/config.Version={{.Tag}}' -X 'github.com/lsg551/matricula-online/internal/config.Revision={{.ShortCommit}}' -X 'github.com/lsg551/matricula-online/internal/config.BuildDate={{.Date}}'
     # Only `-experimental` prerelease tags include the experimental code
     # (e.g. the backup feature); `-rc` and stable tags build prod only.
     tags:
