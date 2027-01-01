@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"log/slog"
@@ -76,7 +77,11 @@ func newCmd() *cli.Command {
 		Name:    "matricula",
 		Usage:   "download data from data.matricula-online.eu",
 		Version: config.Version,
-		Suggest: true, // TODO: what does this do?
+		// Adds "Did you mean …?" to the "No help topic" error of the help
+		// command ("matricula help gst"). The suggestion for an unknown
+		// command comes from the root's Action, and misspelled flags are
+		// never suggested (this CLI handles usage errors itself).
+		Suggest: true,
 		Description: `matricula is a command line interface to scrape data from data.matricula-online.eu,
 a website hosting digitised church registers from various central European regions.
 
@@ -86,6 +91,20 @@ documentation, including usage examples, please see the docs at:
 
 	Docs: https://lsg551.github.io/matricula-online`,
 		Commands: subcommands(),
+		// Without an argument the root shows its help. An argument that names
+		// no command is a usage error. (The default action of urfave/cli treats
+		// it as a missing help topic and exits with code 3.)
+		Action: func(_ context.Context, cmd *cli.Command) error {
+			name := cmd.Args().First()
+			if name == "" {
+				return cli.ShowRootCommandHelp(cmd)
+			}
+			err := fmt.Sprintf("unknown command %q", name)
+			if suggestion := cli.SuggestCommand(cmd.Commands, name); suggestion != "" {
+				err += ". " + fmt.Sprintf(cli.SuggestDidYouMeanTemplate, suggestion)
+			}
+			return usageError{errors.New(err)}
+		},
 		Before: func(ctx context.Context, cmd *cli.Command) (context.Context, error) {
 			// NOTE: os.Interrupt == syscall.SIGINT (but cross-platform)
 			sigCtx, stop := signal.NotifyContext(ctx, os.Interrupt, syscall.SIGTERM)

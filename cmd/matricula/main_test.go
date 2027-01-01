@@ -2,6 +2,7 @@ package main
 
 import (
 	"bytes"
+	"errors"
 	"testing"
 )
 
@@ -16,6 +17,7 @@ func Test_run(t *testing.T) {
 		args         []string     // command-line arguments to pass to main
 		wantExitCode int          // expected exit code (0 for success, non-zero for failure)
 		wantErr      errTestFn    // expected error
+		wantUsageErr bool         // the error must be a [usageError], which main prints as "Incorrect usage: …"
 		wantStdout   streamTestFn // expected standard output (if any)
 		wantStderr   streamTestFn // expected standard error output (if any)
 	}{
@@ -33,8 +35,18 @@ func Test_run(t *testing.T) {
 		{
 			name:         "unknown command errors",
 			args:         append(args, "unknowncmd"),
-			wantExitCode: 3,
-			wantErr:      errContains("No help topic for"),
+			wantExitCode: 1,
+			wantErr:      errContains(`unknown command "unknowncmd"`),
+			wantUsageErr: true,
+			wantStdout:   isEmpty,
+			wantStderr:   isEmpty, // run returns an error, main prints it to stderr...
+		},
+		{
+			name:         "unknown command suggests the closest one",
+			args:         append(args, "gst"),
+			wantExitCode: 1,
+			wantErr:      errContains(`unknown command "gst". Did you mean "get"?`),
+			wantUsageErr: true,
 			wantStdout:   isEmpty,
 			wantStderr:   isEmpty, // run returns an error, main prints it to stderr...
 		},
@@ -64,6 +76,11 @@ func Test_run(t *testing.T) {
 			}
 			if err := tt.wantErr(t, err); err != nil {
 				t.Errorf("run() error check: %v", err)
+			}
+			if tt.wantUsageErr {
+				if _, ok := errors.AsType[usageError](err); !ok {
+					t.Errorf("run() error = %T, want a usageError", err)
+				}
 			}
 			if err := tt.wantStdout(t, &stdout); err != nil {
 				t.Errorf("stdout validation failed: %v", err)
