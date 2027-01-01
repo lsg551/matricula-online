@@ -16,12 +16,12 @@ default: build
 # Build an optimised `matricula` binary for your OS
 [group("build")]
 build:
-    CGO_ENABLED=0 go build -o matricula -ldflags "-s -w {{ linker_flags }}" ./cmd
+    CGO_ENABLED=0 go build -o matricula -ldflags "-s -w {{ linker_flags }}" ./cmd/matricula
 
 # Build a development binary with `experimental` enabled for your OS
 [group("build")]
 dev:
-    CGO_ENABLED=0 go build -o matricula {{ ldflags }} -tags=experimental ./cmd
+    CGO_ENABLED=0 go build -o matricula {{ ldflags }} -tags=experimental ./cmd/matricula
 
 # Run all static checks as CI does
 [group("tools")]

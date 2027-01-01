@@ -7,7 +7,7 @@ toolchain go1.27.5
 tool (
 	github.com/golangci/golangci-lint/v2/cmd/golangci-lint
 	github.com/lsg551/matricula-online
-	github.com/lsg551/matricula-online/cmd
+	github.com/lsg551/matricula-online/cmd/matricula
 	github.com/lsg551/matricula-online/extract
 	github.com/lsg551/matricula-online/internal/backup
 	github.com/lsg551/matricula-online/internal/config

@@ -48,7 +48,7 @@ irm https://raw.githubusercontent.com/lsg551/matricula-online/main/install.ps1 |
 If you have Go installed, you can also install the latest version:
 
 ```bash
-go install github.com/lsg551/matricula-online/cmd@latest
+go install github.com/lsg551/matricula-online/cmd/matricula@latest
 ```
 
 (Or specify a version with the `@v0.1.0` syntax.)
