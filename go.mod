@@ -6,8 +6,8 @@ toolchain go1.27.5
 
 require (
 	charm.land/bubbles/v2 v2.2.2
-	charm.land/bubbletea/v2 v2.3.0
-	charm.land/lipgloss/v2 v2.1.1
+	charm.land/bubbletea/v2 v2.4.2
+	charm.land/lipgloss/v2 v2.1.2
 	github.com/PuerkitoBio/goquery v1.14.0
 	github.com/adrg/xdg v0.5.3
 	github.com/charmbracelet/colorprofile v0.4.3
@@ -15,10 +15,10 @@ require (
 	github.com/lmittmann/tint v1.2.1
 	github.com/lsg551/tabula v0.1.0-alpha.2
 	github.com/mattn/go-isatty v0.0.24
-	github.com/ncruces/go-sqlite3 v0.39.0
+	github.com/ncruces/go-sqlite3 v0.39.1
 	github.com/ncruces/go-sqlite3/gormlite v0.34.0
 	github.com/schollz/progressbar/v3 v3.19.1
-	github.com/urfave/cli/v3 v3.15.0
+	github.com/urfave/cli/v3 v3.17.1
 	golang.org/x/image v0.49.0
 	golang.org/x/mod v0.44.0
 	golang.org/x/net v0.65.0
@@ -30,7 +30,7 @@ require (
 	github.com/andybalholm/cascadia v1.3.5 // indirect
 	github.com/bits-and-blooms/bitset v1.30.0 // indirect
 	github.com/charmbracelet/harmonica v0.2.0 // indirect
-	github.com/charmbracelet/ultraviolet v0.0.0-20261204153200-39a299002c94 // indirect
+	github.com/charmbracelet/ultraviolet v0.0.0-20261229025949-248a43a2084f // indirect
 	github.com/charmbracelet/x/ansi v0.12.0 // indirect
 	github.com/charmbracelet/x/term v0.2.2 // indirect
 	github.com/charmbracelet/x/termios v0.1.1 // indirect
@@ -44,7 +44,7 @@ require (
 	github.com/mattn/go-runewidth v0.0.33 // indirect
 	github.com/mitchellh/colorstring v0.0.0-20190213212951-d06e56a500db // indirect
 	github.com/muesli/cancelreader v0.2.2 // indirect
-	github.com/ncruces/go-sqlite3-wasm/v6 v6.8.35500 // indirect
+	github.com/ncruces/go-sqlite3-wasm/v6 v6.9.35500 // indirect
 	github.com/ncruces/julianday v1.0.0 // indirect
 	github.com/rivo/uniseg v0.4.8-0.20261110175422-3a370411ca06 // indirect
 	github.com/xo/terminfo v1.3.1 // indirect
