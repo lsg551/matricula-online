@@ -8,11 +8,6 @@ scraping parish metadata or indexing all available parishes and church
 registers on Matricula Online. The CLI also supports automated backups that
 regularly check for new parishes/church registers and download them.
 
-> [!WARNING]
->
-> matricula-online is currently in a early development phase with prereleases
-> only. Expect bugs and breaking changes.
-
 ## Installation
 
 #### GitHub Releases
