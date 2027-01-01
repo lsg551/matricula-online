@@ -88,10 +88,12 @@ func TestScraper_Parish_errors(t *testing.T) {
 			name:    "invalid url host",
 			url:     "https://example.com/sl/slovenia/maribor/braslovce/",
 			wantErr: ErrInvalidURL,
+			notErr:  ErrUnexpectedResource,
 		},
 		{
 			name:    "wrong resource level",
 			url:     "https://data.matricula-online.eu/en/oesterreich/wien/hoebersdorf/01-01/",
+			wantErr: ErrUnexpectedResource,
 			wantSub: "expected parish",
 		},
 		{

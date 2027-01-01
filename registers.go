@@ -24,8 +24,9 @@ import (
 //	srcs, err := scraper.ChurchRegisterSources(context.Background(), url)
 //
 // If url is not valid, [ErrInvalidURL] is returned. If url is valid but does
-// not point to a church register, another untyped error is returned. Other
-// errors may be returned for various network or parsing issues.
+// not point to a church register, an error matching [ErrUnexpectedResource] is
+// returned. Other errors may be returned for various network or parsing
+// issues.
 func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]ImageSource, error) {
 	u, err := NewURL(url)
 	if err != nil {
@@ -34,7 +35,7 @@ func (s *Scraper) ChurchRegisterSources(ctx context.Context, url string) ([]Imag
 	if r, err := u.Resource(); err != nil {
 		return nil, err
 	} else if r != URLResourceRegister {
-		return nil, fmt.Errorf("invalid url: expected church register, got %s", r)
+		return nil, fmt.Errorf("invalid url: %w", &UnexpectedResourceError{Expected: URLResourceRegister, Got: r})
 	}
 
 	req, err := s.newRequest(ctx, http.MethodGet, u.String(), nil)

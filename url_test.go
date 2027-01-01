@@ -4,6 +4,8 @@ import (
 	"errors"
 	"net/url"
 	"testing"
+
+	"github.com/lsg551/matricula-online/internal/replay"
 )
 
 var pos = []string{
@@ -226,6 +228,73 @@ func TestSearchURL(t *testing.T) {
 			t.Errorf("for options %v, expected URL parameters %v, got %v", test.options, expectedParams, resultParams)
 		}
 
+	}
+}
+
+// TestUnexpectedResourceError checks that a function which expects a URL of
+// one resource level returns an [UnexpectedResourceError] for a valid URL of
+// the other level: the error matches [ErrUnexpectedResource] and carries both
+// levels.
+func TestUnexpectedResourceError(t *testing.T) {
+	t.Parallel()
+
+	const parishURL = "https://data.matricula-online.eu/en/oesterreich/wien/hoebersdorf/"
+	tests := []struct {
+		name     string
+		expected URLResource // the level the function expects
+		call     func(t *testing.T, url string) error
+	}{
+		{
+			name:     "Parish",
+			expected: URLResourceParish,
+			call: func(t *testing.T, url string) error {
+				_, err := testScraper(replay.New(t)).Parish(t.Context(), url)
+				return err
+			},
+		},
+		{
+			name:     "ChurchRegisterSources",
+			expected: URLResourceRegister,
+			call: func(t *testing.T, url string) error {
+				_, err := testScraper(replay.New(t)).ChurchRegisterSources(t.Context(), url)
+				return err
+			},
+		},
+		{
+			name:     "NewParishPaginationURL",
+			expected: URLResourceParish,
+			call: func(t *testing.T, url string) error {
+				_, err := NewParishPaginationURL(mustParseURL(t, url), 2)
+				return err
+			},
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			t.Parallel()
+
+			// a valid URL of the level the function does not expect
+			wrong, got := parishURL, URLResourceParish
+			if tt.expected == URLResourceParish {
+				wrong, got = registerURL, URLResourceRegister
+			}
+			err := tt.call(t, wrong)
+			if !errors.Is(err, ErrUnexpectedResource) {
+				t.Fatalf("error for a %s URL = %v, want errors.Is %v", got, err, ErrUnexpectedResource)
+			}
+			var unexpected *UnexpectedResourceError
+			if !errors.As(err, &unexpected) {
+				t.Fatalf("error for a %s URL = %v, want a *UnexpectedResourceError", got, err)
+			}
+			if unexpected.Expected != tt.expected || unexpected.Got != got {
+				t.Errorf("UnexpectedResourceError = expected %v, got %v; want expected %v, got %v",
+					unexpected.Expected, unexpected.Got, tt.expected, got)
+			}
+			if want := "expected " + tt.expected.String() + ", got " + got.String(); unexpected.Error() != want {
+				t.Errorf("UnexpectedResourceError.Error() = %q, want %q", unexpected.Error(), want)
+			}
+		})
 	}
 }
 

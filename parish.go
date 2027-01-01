@@ -62,8 +62,9 @@ func (s *Scraper) fetchParish(ctx context.Context, urls ...string) ([]*goquery.D
 // This scrapes the metadata of [Križevci pri Ljutomeru], a parish in Slovenia.
 //
 // If url is not valid, [ErrInvalidURL] is returned. If url is valid but does
-// not point to a parish, another untyped error is returned. Other errors may be
-// returned for various network or parsing issues.
+// not point to a parish, an error matching [ErrUnexpectedResource] is
+// returned. Other errors may be returned for various network or parsing
+// issues.
 //
 // [Križevci pri Ljutomeru]: https://data.matricula-online.eu/en/slovenia/maribor/krizevci-pri-ljutomeru/
 func (s *Scraper) Parish(ctx context.Context, url string) (*Parish, error) {
@@ -74,7 +75,7 @@ func (s *Scraper) Parish(ctx context.Context, url string) (*Parish, error) {
 	if r, err := u.Resource(); err != nil {
 		return nil, err
 	} else if r != URLResourceParish {
-		return nil, fmt.Errorf("invalid url: expected parish, got %s", r)
+		return nil, fmt.Errorf("invalid url: %w", &UnexpectedResourceError{Expected: URLResourceParish, Got: r})
 	}
 
 	html, err := s.fetchHTML(ctx, u.String())

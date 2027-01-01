@@ -47,10 +47,12 @@ func TestScraper_ChurchRegisterSources_errors(t *testing.T) {
 			name:    "invalid url host",
 			url:     "https://example.com/en/oesterreich/wien/hoebersdorf/01-01/",
 			wantErr: ErrInvalidURL,
+			notErr:  ErrUnexpectedResource,
 		},
 		{
 			name:    "wrong resource level",
 			url:     "https://data.matricula-online.eu/sl/slovenia/maribor/braslovce/",
+			wantErr: ErrUnexpectedResource,
 			wantSub: "expected church register",
 		},
 		{

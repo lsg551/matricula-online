@@ -33,6 +33,10 @@ var (
 	// ErrUnknownResource is returned when the resource level of a URL cannot
 	// be determined.
 	ErrUnknownResource = errors.New("undetermined resource level")
+	// ErrUnexpectedResource is returned when a URL is valid but does not point
+	// to the kind of resource a function expects, for example a parish URL
+	// where a church register is needed.
+	ErrUnexpectedResource = errors.New("unexpected resource level")
 )
 
 // URLResource denotes the level of the resource hierarchy in a Matricula [URL].
@@ -61,6 +65,21 @@ func (r URLResource) String() string {
 		return "unknown"
 	}
 }
+
+// UnexpectedResourceError is returned when a URL is valid but does not point
+// to the kind of resource the function expected. It matches
+// [ErrUnexpectedResource] via [errors.Is].
+type UnexpectedResourceError struct {
+	Expected URLResource
+	Got      URLResource
+}
+
+func (e *UnexpectedResourceError) Error() string {
+	return fmt.Sprintf("expected %s, got %s", e.Expected, e.Got)
+}
+
+// Is lets [errors.Is] treat this as [ErrUnexpectedResource].
+func (e *UnexpectedResourceError) Is(target error) bool { return target == ErrUnexpectedResource }
 
 // URLParts are the components of a Matricula [URL].
 // Not all [URL]s will have all parts set, depending on the [URLResource] level.
@@ -216,6 +235,9 @@ func NewSearchURL(opts ...SearchOption) string {
 // Each page has a distinct URL, beginning with page 2 appending a URL parameter
 // `?page=2` to the parish URL.
 //
+// If parish is a valid URL of another resource level, an error matching
+// [ErrUnexpectedResource] is returned.
+//
 // [Status Animarum]: https://data.matricula-online.eu/de/deutschland/muenster/0-status-animarum
 func NewParishPaginationURL(parish URL, page int) (string, error) {
 	if page == 0 {
@@ -225,7 +247,7 @@ func NewParishPaginationURL(parish URL, page int) (string, error) {
 	if r, err := parish.Resource(); err != nil {
 		return "", fmt.Errorf("determine resource level: %w", err)
 	} else if r != URLResourceParish {
-		return "", fmt.Errorf("expected parish URL, got %s URL", r)
+		return "", &UnexpectedResourceError{Expected: URLResourceParish, Got: r}
 	}
 
 	if page == 1 {

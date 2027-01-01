@@ -160,11 +160,13 @@ type errCase struct {
 	url     string
 	wantErr error  // matched with errors.Is, when set
 	wantSub string // matched as a substring, when set
+	notErr  error  // must not match with errors.Is, when set
 }
 
 // runErrCases runs each case and asserts the shared error contract: fn must
-// return an error matching wantErr/wantSub. fn is called with the subtest's
-// *testing.T so it can create its own replay server and assert on the result.
+// return an error matching wantErr/wantSub and not matching notErr. fn is
+// called with the subtest's *testing.T so it can create its own replay server
+// and assert on the result.
 func runErrCases(t *testing.T, cases []errCase, fn func(t *testing.T, url string) error) {
 	t.Helper()
 	for _, tt := range cases {
@@ -179,6 +181,9 @@ func runErrCases(t *testing.T, cases []errCase, fn func(t *testing.T, url string
 			}
 			if tt.wantSub != "" && !strings.Contains(err.Error(), tt.wantSub) {
 				t.Errorf("error = %v, want substring %q", err, tt.wantSub)
+			}
+			if tt.notErr != nil && errors.Is(err, tt.notErr) {
+				t.Errorf("error = %v, must not match %v", err, tt.notErr)
 			}
 		})
 	}
